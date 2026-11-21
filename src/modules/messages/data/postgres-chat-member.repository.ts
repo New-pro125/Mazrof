@@ -3,7 +3,7 @@ import { inject, injectable } from 'inversify';
 import { CORE_TYPES } from '@/core/container/core.types.js';
 import { PostgresErrorInspector } from '@/core/database/database.error-inspector.js';
 import type { AppDatabase } from '@/core/database/database.provider.js';
-import { chatMembers } from '@/core/database/schema/index.js';
+import { chatMembers, chats } from '@/core/database/schema/index.js';
 import { PersistenceException, UniqueConstraintException } from '@/core/errors/repository.error.js';
 import {
   ChatMemberMapper,
@@ -77,7 +77,7 @@ export class PostgresChatMemberRepository implements ChatMemberRepository {
       const rows = await this.db
         .select(chatMemberSelection)
         .from(chatMembers)
-        .where(eq(chatMembers.chatId, chatId))
+        .where(and(eq(chatMembers.chatId, chatId), isNull(chatMembers.leftAt)))
         .orderBy(asc(chatMembers.joinedAt), asc(chatMembers.userId));
 
       return rows.map((row) => this.mapper.toRecord(row));
@@ -95,7 +95,7 @@ export class PostgresChatMemberRepository implements ChatMemberRepository {
       const rows = await this.db
         .select(chatMemberSelection)
         .from(chatMembers)
-        .where(inArray(chatMembers.chatId, [...chatIds]));
+        .where(and(inArray(chatMembers.chatId, [...chatIds]), isNull(chatMembers.leftAt)));
 
       return rows.map((row) => this.mapper.toRecord(row));
     } catch (error) {
@@ -113,6 +113,133 @@ export class PostgresChatMemberRepository implements ChatMemberRepository {
       return rows.length > 0;
     } catch (error) {
       throw new PersistenceException('Failed to remove chat member', { cause: error });
+    }
+  }
+
+  async countActive(chatId: string): Promise<number> {
+    try {
+      const rows = await this.db
+        .select({ count: sql<number>`count(*)::int` })
+        .from(chatMembers)
+        .where(and(eq(chatMembers.chatId, chatId), isNull(chatMembers.leftAt)));
+
+      return rows[0]?.count ?? 0;
+    } catch (error) {
+      throw new PersistenceException('Failed to count active chat members', { cause: error });
+    }
+  }
+
+  async softLeave(chatId: string, userId: string, at: Date): Promise<boolean> {
+    try {
+      const rows = await this.db
+        .update(chatMembers)
+        .set({ leftAt: at })
+        .where(
+          and(
+            eq(chatMembers.chatId, chatId),
+            eq(chatMembers.userId, userId),
+            isNull(chatMembers.leftAt),
+          ),
+        )
+        .returning({ userId: chatMembers.userId });
+
+      return rows.length > 0;
+    } catch (error) {
+      throw new PersistenceException('Failed to leave chat', { cause: error });
+    }
+  }
+
+  async reactivate(chatId: string, userId: string): Promise<ChatMemberRecord> {
+    try {
+      const rows = await this.db
+        .insert(chatMembers)
+        .values({ chatId, userId, role: 'member' })
+        .onConflictDoUpdate({
+          target: [chatMembers.chatId, chatMembers.userId],
+          set: { leftAt: null, joinedAt: sql`now()` },
+        })
+        .returning(chatMemberSelection);
+
+      const row = rows[0];
+
+      if (!row) {
+        throw new PersistenceException('PostgreSQL did not return the reactivated membership');
+      }
+
+      return this.mapper.toRecord(row);
+    } catch (error) {
+      if (error instanceof PersistenceException) {
+        throw error;
+      }
+
+      throw new PersistenceException('Failed to reactivate chat member', { cause: error });
+    }
+  }
+
+  async addMany(
+    chatId: string,
+    userIds: readonly string[],
+    maxMembers: number,
+  ): Promise<{ added: ChatMemberRecord[]; full: boolean }> {
+    const uniqueIds = [...new Set(userIds)];
+
+    if (uniqueIds.length === 0) {
+      return { added: [], full: false };
+    }
+
+    try {
+      return await this.db.transaction(async (tx) => {
+        const locked = await tx
+          .select({ id: chats.id })
+          .from(chats)
+          .where(eq(chats.id, chatId))
+          .limit(1)
+          .for('update');
+
+        if (!locked[0]) {
+          throw new PersistenceException('Failed to add group members: chat not found');
+        }
+
+        const active = await tx
+          .select({ userId: chatMembers.userId })
+          .from(chatMembers)
+          .where(and(eq(chatMembers.chatId, chatId), isNull(chatMembers.leftAt)));
+        const activeIds = new Set(active.map((row) => row.userId));
+        const newcomers = uniqueIds.filter((id) => !activeIds.has(id));
+
+        if (activeIds.size + newcomers.length > maxMembers) {
+          return { added: [], full: true };
+        }
+
+        const added: ChatMemberRecord[] = [];
+
+        for (const userId of newcomers) {
+          const rows = await tx
+            .insert(chatMembers)
+            .values({ chatId, userId, role: 'member' })
+            .onConflictDoUpdate({
+              target: [chatMembers.chatId, chatMembers.userId],
+              set: { leftAt: null, joinedAt: sql`now()` },
+            })
+            .returning(chatMemberSelection);
+
+          const row = rows[0];
+
+          if (!row) {
+            throw new PersistenceException('PostgreSQL did not return the added membership');
+          }
+
+          added.push(this.mapper.toRecord(row));
+        }
+
+        return { added, full: false };
+      });
+    } catch (error) {
+      if (error instanceof PersistenceException) {
+        throw error;
+      }
+
+      throw new PersistenceException('Failed to add group members', { cause: error });
     }
   }
 

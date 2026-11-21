@@ -1,4 +1,4 @@
-import { desc, eq } from 'drizzle-orm';
+import { and, desc, eq, isNull } from 'drizzle-orm';
 import { inject, injectable } from 'inversify';
 import { CORE_TYPES } from '@/core/container/core.types.js';
 import { PostgresErrorInspector } from '@/core/database/database.error-inspector.js';
@@ -109,6 +109,50 @@ export class PostgresChatRepository implements ChatRepository {
     }
   }
 
+  async createGroup(
+    input: CreateChatInput,
+    ownerId: string,
+    memberIds: readonly string[],
+  ): Promise<ChatRecord> {
+    try {
+      return await this.db.transaction(async (tx) => {
+        const rows = await tx
+          .insert(chats)
+          .values({
+            type: input.type,
+            title: input.title,
+            directKey: input.directKey,
+            createdBy: input.createdBy,
+          })
+          .returning(chatSelection);
+
+        const row = rows[0];
+
+        if (!row) {
+          throw new PersistenceException('PostgreSQL did not return the created group');
+        }
+
+        const uniqueIds = [...new Set([ownerId, ...memberIds])];
+
+        await tx.insert(chatMembers).values(
+          uniqueIds.map((userId) => ({
+            chatId: row.id,
+            userId,
+            role: userId === ownerId ? ('owner' as const) : ('member' as const),
+          })),
+        );
+
+        return this.mapper.toRecord(row);
+      });
+    } catch (error) {
+      if (error instanceof PersistenceException) {
+        throw error;
+      }
+
+      throw new PersistenceException('Failed to create group', { cause: error });
+    }
+  }
+
   async findById(id: string): Promise<ChatRecord | null> {
     try {
       const rows = await this.db.select(chatSelection).from(chats).where(eq(chats.id, id)).limit(1);
@@ -139,7 +183,7 @@ export class PostgresChatRepository implements ChatRepository {
         .select(chatSelection)
         .from(chats)
         .innerJoin(chatMembers, eq(chatMembers.chatId, chats.id))
-        .where(eq(chatMembers.userId, userId))
+        .where(and(eq(chatMembers.userId, userId), isNull(chatMembers.leftAt)))
         .orderBy(desc(chats.updatedAt), desc(chats.id));
 
       return rows.map((row) => this.mapper.toRecord(row));

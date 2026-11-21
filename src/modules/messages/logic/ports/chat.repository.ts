@@ -17,12 +17,22 @@ export interface ChatRepository {
    */
   createWithMembers(input: CreateChatInput, memberIds: readonly string[]): Promise<ChatRecord>;
 
+  /** Creates a group and its owner/member rows in one transaction. */
+  createGroup(
+    input: CreateChatInput,
+    ownerId: string,
+    memberIds: readonly string[],
+  ): Promise<ChatRecord>;
+
   findById(id: string): Promise<ChatRecord | null>;
 
   /** Looks up the single direct chat for a deterministic pair key. */
   findDirectByKey(directKey: string): Promise<ChatRecord | null>;
 
-  /** Chats the user is a member of, most recently updated first. */
+  /**
+   * Active chats the user belongs to, most recently updated first.
+   * Left memberships are excluded.
+   */
   listByUser(userId: string): Promise<ChatRecord[]>;
 
   /** Deletes a chat and, by cascade, its members and messages. */

@@ -645,4 +645,88 @@ describe('Messaging repositories', () => {
     expect(await pins.deleteExpired(new Date(), 1)).toBe(0);
     expect((await pins.list(chat.id, alice.id)).map((pin) => pin.messageId)).toEqual([active.id]);
   });
+
+  it('creates a group with an owner role and member roles in one transaction', async () => {
+    const owner = await auth.createUser();
+    const guest = await auth.createUser();
+    const chat = await chats.createGroup(
+      { type: 'group', title: 'Team', directKey: null, createdBy: owner.id },
+      owner.id,
+      [guest.id, guest.id],
+    );
+
+    const rows = await members.listByChat(chat.id);
+    expect(rows).toHaveLength(2);
+    expect(rows.find((row) => row.userId === owner.id)?.role).toBe('owner');
+    expect(rows.find((row) => row.userId === guest.id)?.role).toBe('member');
+  });
+
+  it('soft-leaves, reuses the row on reactivation, and keeps per-user state', async () => {
+    const owner = await auth.createUser();
+    const guest = await auth.createUser();
+    const chat = await chats.createGroup(
+      { type: 'group', title: 'Team', directKey: null, createdBy: owner.id },
+      owner.id,
+      [guest.id],
+    );
+
+    await members.markRead(chat.id, guest.id, '00000000-0000-7000-8000-000000000001');
+    await members.setMute(chat.id, guest.id, new Date(), null);
+    await members.setSelfDestructPreset(chat.id, guest.id, '7d');
+    const before = await members.find(chat.id, guest.id);
+    expect(before).not.toBeNull();
+
+    expect(await members.softLeave(chat.id, guest.id, new Date())).toBe(true);
+    expect(await members.softLeave(chat.id, guest.id, new Date())).toBe(false);
+    expect(await members.listByChat(chat.id)).toHaveLength(1);
+    expect(await chats.listByUser(guest.id)).toHaveLength(0);
+    expect(await members.countActive(chat.id)).toBe(1);
+
+    await new Promise((resolve) => setTimeout(resolve, 5));
+    const reactivated = await members.reactivate(chat.id, guest.id);
+    expect(reactivated.leftAt).toBeNull();
+    expect(reactivated.lastReadMessageId).toBe(before?.lastReadMessageId);
+    expect(reactivated.mutedAt).toEqual(before?.mutedAt);
+    expect(reactivated.selfDestructPreset).toBe('7d');
+    expect(reactivated.joinedAt.getTime()).toBeGreaterThan(before!.joinedAt.getTime());
+    expect(await members.countActive(chat.id)).toBe(2);
+  });
+
+  it('adds many members atomically and reports a full group without writes', async () => {
+    const owner = await auth.createUser();
+    const first = await auth.createUser();
+    const second = await auth.createUser();
+    const chat = await chats.createGroup(
+      { type: 'group', title: 'Team', directKey: null, createdBy: owner.id },
+      owner.id,
+      [],
+    );
+
+    const added = await members.addMany(chat.id, [first.id, second.id], 3);
+    expect(added.full).toBe(false);
+    expect(added.added).toHaveLength(2);
+
+    const full = await members.addMany(chat.id, [(await auth.createUser()).id], 3);
+    expect(full).toEqual({ added: [], full: true });
+    expect(await members.listByChat(chat.id)).toHaveLength(3);
+  });
+
+  it('serializes concurrent adds so the cap cannot be exceeded', async () => {
+    const owner = await auth.createUser();
+    const first = await auth.createUser();
+    const second = await auth.createUser();
+    const chat = await chats.createGroup(
+      { type: 'group', title: 'Team', directKey: null, createdBy: owner.id },
+      owner.id,
+      [],
+    );
+
+    const results = await Promise.all([
+      members.addMany(chat.id, [first.id], 2),
+      members.addMany(chat.id, [second.id], 2),
+    ]);
+
+    expect(results.filter((result) => !result.full)).toHaveLength(1);
+    expect(await members.countActive(chat.id)).toBe(2);
+  });
 });

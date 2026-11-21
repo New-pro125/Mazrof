@@ -714,6 +714,31 @@ describe('Messaging repositories', () => {
     expect(await members.listByChat(chat.id)).toHaveLength(3);
   });
 
+  it('treats a case-variant of an active member as already present', async () => {
+    const owner = await auth.createUser();
+    const guest = await auth.createUser();
+    const next = await auth.createUser();
+    const chat = await chats.createGroup(
+      { type: 'group', title: 'Team', directKey: null, createdBy: owner.id },
+      owner.id,
+      [guest.id],
+    );
+    const before = await members.find(chat.id, guest.id);
+    expect(before).not.toBeNull();
+    if (!before) {
+      throw new Error('Expected the guest membership before the duplicate add');
+    }
+
+    const duplicate = await members.addMany(chat.id, [guest.id.toUpperCase()], 3);
+    expect(duplicate).toEqual({ added: [], full: false });
+    const after = await members.find(chat.id, guest.id);
+    expect(after?.joinedAt.getTime()).toBe(before.joinedAt.getTime());
+
+    const added = await members.addMany(chat.id, [next.id], 3);
+    expect(added.full).toBe(false);
+    expect(added.added).toHaveLength(1);
+  });
+
   it('serializes concurrent adds so the cap cannot be exceeded', async () => {
     const owner = await auth.createUser();
     const first = await auth.createUser();

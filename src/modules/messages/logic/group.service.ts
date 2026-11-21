@@ -47,19 +47,20 @@ export class GroupService {
     title: string,
     references: readonly string[],
   ): Promise<ChatView> {
-    const memberIds = await this.resolve(ownerId, references);
+    const owner = ownerId.toLowerCase();
+    const memberIds = await this.resolve(owner, references);
 
     if (memberIds.length + 1 > this.config.groups.maxMembers) {
       throw new GroupFullException();
     }
 
     const chat = await this.chats.createGroup(
-      { type: 'group', title, directKey: null, createdBy: ownerId },
-      ownerId,
+      { type: 'group', title, directKey: null, createdBy: owner },
+      owner,
       memberIds,
     );
 
-    return this.chatService.view(chat, ownerId);
+    return this.chatService.view(chat, owner);
   }
 
   async listMembers(viewerId: string, chatId: string): Promise<GroupMemberView[]> {
@@ -91,13 +92,17 @@ export class GroupService {
     await this.requireGroup(chatId);
     await this.requireOwner(chatId, ownerId);
 
-    if (userId === ownerId) {
+    const target = await this.members.find(chatId, userId);
+
+    if (!target) {
+      throw new NotFoundException('Group member not found');
+    }
+
+    if (target.role === 'owner') {
       throw new OwnerCannotLeaveException('The group owner cannot be removed');
     }
 
-    const target = await this.members.find(chatId, userId);
-
-    if (!target || target.leftAt !== null) {
+    if (target.leftAt !== null) {
       throw new NotFoundException('Group member not found');
     }
 
@@ -145,6 +150,7 @@ export class GroupService {
   }
 
   private async resolve(ownerId: string, references: readonly string[]): Promise<string[]> {
+    const owner = ownerId.toLowerCase();
     const invalid: string[] = [];
     const uuids: string[] = [];
     const names: { original: string; normalized: string }[] = [];
@@ -154,7 +160,7 @@ export class GroupService {
       const normalized = value.replace(/^@/, '').toLowerCase();
 
       if (GROUP_MEMBER_UUID_PATTERN.test(value)) {
-        uuids.push(value);
+        uuids.push(value.toLowerCase());
       } else if (GROUP_USERNAME_PATTERN.test(normalized)) {
         names.push({ original: reference, normalized });
       } else {
@@ -162,7 +168,7 @@ export class GroupService {
       }
     }
 
-    const candidateUuids = uuids.filter((id) => id !== ownerId);
+    const candidateUuids = uuids.filter((id) => id !== owner);
     const summaries =
       candidateUuids.length === 0 ? [] : await this.users.findSummaries(candidateUuids);
     const knownIds = new Set(summaries.map((summary) => summary.id));
@@ -191,9 +197,11 @@ export class GroupService {
 
     const ids = [
       ...new Set([...candidateUuids, ...resolvedNames.filter((id): id is string => id !== null)]),
-    ].filter((id) => id !== ownerId);
+    ]
+      .map((id) => id.toLowerCase())
+      .filter((id) => id !== owner);
 
-    const blocked = await Promise.all(ids.map((id) => this.blocks.isBlockedBetween(ownerId, id)));
+    const blocked = await Promise.all(ids.map((id) => this.blocks.isBlockedBetween(owner, id)));
 
     if (blocked.some(Boolean)) {
       throw new UserBlockedException();

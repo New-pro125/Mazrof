@@ -25,9 +25,12 @@ export const openDirectChatSchema = z.object({
   participantId: z.uuid(),
 });
 
+/** PostgreSQL UUIDs are case-insensitive; keep comparisons canonical in the app. */
+const canonicalUuidSchema = z.uuid().transform((value) => value.toLowerCase());
+
 /** Route parameters for chat-scoped operations. */
 export const chatParamsSchema = z.object({
-  chatId: z.uuid(),
+  chatId: canonicalUuidSchema,
 });
 
 /** Body for advancing a chat's read watermark. An absent id means "up to now". */
@@ -145,7 +148,8 @@ export const groupMemberRefSchema = z
       GROUP_MEMBER_UUID_PATTERN.test(value) ||
       GROUP_USERNAME_PATTERN.test(value.replace(/^@/, '').toLowerCase()),
     'Must be a user id or username',
-  );
+  )
+  .transform((value) => (GROUP_MEMBER_UUID_PATTERN.test(value) ? value.toLowerCase() : value));
 
 export const createGroupSchema = z.object({
   title: z.string().trim().min(1).max(128),
@@ -157,7 +161,7 @@ export const addGroupMembersSchema = z.object({
 });
 
 /** Route parameters for a member-targeting group operation. */
-export const memberParamsSchema = chatParamsSchema.extend({ userId: z.uuid() });
+export const memberParamsSchema = chatParamsSchema.extend({ userId: canonicalUuidSchema });
 
 export type ListMentionsQuerySchema = z.infer<typeof listMentionsQuerySchema>;
 export type SendMessageSchema = z.infer<typeof sendMessageSchema>;

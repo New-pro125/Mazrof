@@ -14,6 +14,8 @@ import type { ChatMemberRepository } from '@/modules/messages/logic/ports/chat-m
 
 const OWNER = '00000000-0000-7000-8000-000000000001';
 const GUEST = '00000000-0000-7000-8000-000000000002';
+const HEX_OWNER = 'aaaaaaaa-0000-7000-8000-000000000001';
+const HEX_GUEST = 'bbbbbbbb-0000-7000-8000-000000000002';
 
 function makeService(maxMembers = 3) {
   const chats = {
@@ -168,5 +170,38 @@ describe('GroupService', () => {
     members.find.mockResolvedValue({ role: 'member', leftAt: null });
     await service.leave(chat().id, GUEST);
     expect(members.softLeave).toHaveBeenCalledWith(chat().id, GUEST, expect.any(Date));
+  });
+
+  it('refuses owner removal through a case-variant UUID', async () => {
+    const { service, chats, members } = makeService();
+    chats.findById.mockResolvedValue(chat());
+    members.find.mockResolvedValue({ role: 'owner', leftAt: null });
+
+    await expect(
+      service.removeMember(HEX_OWNER, chat().id, HEX_OWNER.toUpperCase()),
+    ).rejects.toBeInstanceOf(OwnerCannotLeaveException);
+    expect(members.softLeave).not.toHaveBeenCalled();
+  });
+
+  it('canonicalizes uppercase UUID references before resolution and persistence', async () => {
+    const { service, chats, users, blocks, chatService } = makeService();
+    users.findSummaries.mockResolvedValue([
+      { id: HEX_GUEST, username: null, displayName: 'B', avatarKey: null },
+    ]);
+    blocks.isBlockedBetween.mockResolvedValue(false);
+    chats.createGroup.mockResolvedValue(chat());
+    chatService.view.mockResolvedValue({ id: chat().id });
+
+    await service.createGroup(HEX_OWNER, 'Team', [
+      HEX_GUEST.toUpperCase(),
+      HEX_OWNER.toUpperCase(),
+    ]);
+
+    expect(users.findSummaries).toHaveBeenCalledWith([HEX_GUEST]);
+    expect(chats.createGroup).toHaveBeenCalledWith(
+      { type: 'group', title: 'Team', directKey: null, createdBy: HEX_OWNER },
+      HEX_OWNER,
+      [HEX_GUEST],
+    );
   });
 });

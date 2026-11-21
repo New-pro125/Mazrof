@@ -9,14 +9,36 @@ export interface ChatMemberRepository {
 
   find(chatId: string, userId: string): Promise<ChatMemberRecord | null>;
 
-  /** Members of a chat, oldest membership first. */
+  /** Active members of a chat, oldest membership first. Left members are excluded. */
   listByChat(chatId: string): Promise<ChatMemberRecord[]>;
 
-  /** Memberships for several chats, used to hydrate chat lists without N+1 queries. */
+  /**
+   * Active memberships for several chats, used to hydrate chat lists without
+   * N+1 queries. Left members are excluded.
+   */
   listByChats(chatIds: readonly string[]): Promise<ChatMemberRecord[]>;
 
   /** Returns whether a membership row was removed. */
   remove(chatId: string, userId: string): Promise<boolean>;
+
+  /** Active memberships only (`left_at IS NULL`). */
+  countActive(chatId: string): Promise<number>;
+
+  /** Marks an active membership as left; returns whether a row changed. */
+  softLeave(chatId: string, userId: string, at: Date): Promise<boolean>;
+
+  /** Reuses a left row, clearing `left_at` while preserving role and preferences. */
+  reactivate(chatId: string, userId: string): Promise<ChatMemberRecord>;
+
+  /**
+   * Locks the chat row, checks the active-member cap, then adds or reactivates
+   * everyone in one transaction. `full` means no rows were written.
+   */
+  addMany(
+    chatId: string,
+    userIds: readonly string[],
+    maxMembers: number,
+  ): Promise<{ added: ChatMemberRecord[]; full: boolean }>;
 
   /**
    * Advances the read watermark only when `messageId` is newer than the stored

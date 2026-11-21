@@ -9,6 +9,16 @@ export interface ChatMemberRepository {
 
   find(chatId: string, userId: string): Promise<ChatMemberRecord | null>;
 
+  /**
+   * Changes the role of an active membership only. Returns null when no active
+   * membership exists. No other membership field is modified.
+   */
+  setRole(
+    chatId: string,
+    userId: string,
+    role: ChatMemberRole,
+  ): Promise<ChatMemberRecord | null>;
+
   /** Active members of a chat, oldest membership first. Left members are excluded. */
   listByChat(chatId: string): Promise<ChatMemberRecord[]>;
 

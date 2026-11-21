@@ -72,6 +72,30 @@ export class PostgresChatMemberRepository implements ChatMemberRepository {
     }
   }
 
+  async setRole(
+    chatId: string,
+    userId: string,
+    role: ChatMemberRole,
+  ): Promise<ChatMemberRecord | null> {
+    try {
+      const rows = await this.db
+        .update(chatMembers)
+        .set({ role })
+        .where(
+          and(
+            eq(chatMembers.chatId, chatId),
+            eq(chatMembers.userId, userId),
+            isNull(chatMembers.leftAt),
+          ),
+        )
+        .returning(chatMemberSelection);
+
+      return rows[0] ? this.mapper.toRecord(rows[0]) : null;
+    } catch (error) {
+      throw new PersistenceException('Failed to set chat member role', { cause: error });
+    }
+  }
+
   async listByChat(chatId: string): Promise<ChatMemberRecord[]> {
     try {
       const rows = await this.db

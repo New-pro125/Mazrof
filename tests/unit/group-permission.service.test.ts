@@ -27,18 +27,18 @@ function membership(
 function setup(chatType: 'group' | 'direct' = 'group') {
   const chats = { findById: vi.fn(async () => ({ id: CHAT, type: chatType })) };
   const members = {
-    find: vi.fn(async (_chatId: string, userId: string): Promise<ChatMemberRecord | null> => {
+    find: vi.fn((_chatId: string, userId: string) => {
       switch (userId) {
         case OWNER:
-          return membership(OWNER, 'owner');
+          return Promise.resolve(membership(OWNER, 'owner'));
         case ADMIN:
-          return membership(ADMIN, 'admin');
+          return Promise.resolve(membership(ADMIN, 'admin'));
         case OTHER_ADMIN:
-          return membership(OTHER_ADMIN, 'admin');
+          return Promise.resolve(membership(OTHER_ADMIN, 'admin'));
         case MEMBER:
-          return membership(MEMBER, 'member');
+          return Promise.resolve(membership(MEMBER, 'member'));
         default:
-          return null;
+          return Promise.resolve(null);
       }
     }),
   };

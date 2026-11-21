@@ -1,11 +1,19 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { AppConfig } from '@/core/config/app.config.js';
-import { GroupFullException, OwnerCannotLeaveException } from '@/core/errors/domain.error.js';
+import {
+  GroupFullException,
+  OwnerCannotLeaveException,
+  OwnerRoleImmutableException,
+} from '@/core/errors/domain.error.js';
 import { ForbiddenException, NotFoundException } from '@/core/errors/http.error.js';
 import type { UserBlockReader } from '@/core/privacy/user-block.reader.js';
 import type { UserSummaryReader } from '@/core/users/user-summary.reader.js';
 import type { UsernameReader } from '@/core/users/username.reader.js';
 import type { ChatService } from '@/modules/messages/logic/chat.service.js';
+import {
+  ChatMemberRecord,
+  type ChatMemberRole,
+} from '@/modules/messages/logic/entities/chat-member-record.js';
 import type { ChatRecord } from '@/modules/messages/logic/entities/chat-record.js';
 import { GroupService as GroupServiceClass } from '@/modules/messages/logic/group.service.js';
 import type { MessagingPolicy } from '@/modules/messages/logic/messaging-policy.service.js';
@@ -28,6 +36,7 @@ function makeService(maxMembers = 3) {
     listByChat: vi.fn(),
     addMany: vi.fn(),
     softLeave: vi.fn(),
+    setRole: vi.fn(),
   };
   const chatService = { view: vi.fn() };
   const policy = { requireMember: vi.fn() };
@@ -59,6 +68,20 @@ const chat = (): ChatRecord =>
     createdAt: new Date(),
     updatedAt: new Date(),
   }) as ChatRecord;
+
+function membership(
+  userId: string,
+  role: ChatMemberRole,
+  leftAt: Date | null = null,
+): ChatMemberRecord {
+  return new ChatMemberRecord(
+    '00000000-0000-7000-8000-000000000010',
+    userId,
+    role,
+    new Date(),
+    leftAt,
+  );
+}
 
 describe('GroupService', () => {
   beforeEach(() => {
@@ -202,6 +225,103 @@ describe('GroupService', () => {
       { type: 'group', title: 'Team', directKey: null, createdBy: HEX_OWNER },
       HEX_OWNER,
       [HEX_GUEST],
+    );
+  });
+
+  it('promotes and demotes an active member idempotently', async () => {
+    const { service, chats, members, users } = makeService();
+    let targetRole: 'member' | 'admin' = 'member';
+
+    chats.findById.mockResolvedValue(chat());
+    members.find.mockImplementation(
+      async (_chatId: string, userId: string): Promise<ChatMemberRecord | null> =>
+        userId === OWNER ? membership(OWNER, 'owner') : membership(GUEST, targetRole),
+    );
+    members.setRole.mockImplementation(
+      async (_chatId: string, userId: string, role: ChatMemberRole): Promise<ChatMemberRecord> => {
+        targetRole = role as 'member' | 'admin';
+        return membership(userId, targetRole);
+      },
+    );
+    users.findSummaries.mockImplementation(async (ids: readonly string[]) =>
+      ids.map((id) => ({ id, username: null, displayName: 'Guest', avatarKey: null })),
+    );
+
+    const promoted = await service.promoteAdmin(OWNER, chat().id, GUEST);
+    expect(promoted.role).toBe('admin');
+    expect(members.setRole).toHaveBeenCalledWith(chat().id, GUEST, 'admin');
+
+    const repeatedPromote = await service.promoteAdmin(OWNER, chat().id, GUEST);
+    expect(repeatedPromote.role).toBe('admin');
+    expect(members.setRole).toHaveBeenCalledTimes(1);
+
+    const demoted = await service.demoteAdmin(OWNER, chat().id, GUEST);
+    expect(demoted.role).toBe('member');
+    expect(members.setRole).toHaveBeenCalledWith(chat().id, GUEST, 'member');
+
+    const repeatedDemote = await service.demoteAdmin(OWNER, chat().id, GUEST);
+    expect(repeatedDemote.role).toBe('member');
+    expect(members.setRole).toHaveBeenCalledTimes(2);
+  });
+
+  it('refuses role changes by non-owners and against the owner', async () => {
+    const { service, chats, members } = makeService();
+
+    chats.findById.mockResolvedValue(chat());
+    members.find.mockResolvedValue(membership(OWNER, 'member'));
+    await expect(service.promoteAdmin(GUEST, chat().id, GUEST)).rejects.toBeInstanceOf(
+      ForbiddenException,
+    );
+    expect(members.setRole).not.toHaveBeenCalled();
+
+    members.find.mockResolvedValue(membership(OWNER, 'owner'));
+    await expect(service.promoteAdmin(OWNER, chat().id, OWNER)).rejects.toBeInstanceOf(
+      OwnerRoleImmutableException,
+    );
+    await expect(service.demoteAdmin(OWNER, chat().id, OWNER)).rejects.toBeInstanceOf(
+      OwnerRoleImmutableException,
+    );
+    expect(members.setRole).not.toHaveBeenCalled();
+  });
+
+  it('maps missing, soft-left, and non-group role targets to 404', async () => {
+    const { service, chats, members } = makeService();
+
+    chats.findById.mockResolvedValue(chat());
+    members.find
+      .mockResolvedValueOnce(membership(OWNER, 'owner'))
+      .mockResolvedValueOnce(null);
+    await expect(service.promoteAdmin(OWNER, chat().id, GUEST)).rejects.toBeInstanceOf(
+      NotFoundException,
+    );
+
+    members.find.mockReset();
+    members.find
+      .mockResolvedValueOnce(membership(OWNER, 'owner'))
+      .mockResolvedValueOnce(membership(GUEST, 'member', new Date()));
+    await expect(service.promoteAdmin(OWNER, chat().id, GUEST)).rejects.toBeInstanceOf(
+      NotFoundException,
+    );
+
+    chats.findById.mockResolvedValue({ ...chat(), type: 'direct' });
+    await expect(service.promoteAdmin(OWNER, chat().id, GUEST)).rejects.toBeInstanceOf(
+      NotFoundException,
+    );
+    expect(members.setRole).not.toHaveBeenCalled();
+  });
+
+  it('maps a null setRole result to 404', async () => {
+    const { service, chats, members } = makeService();
+
+    chats.findById.mockResolvedValue(chat());
+    members.find.mockImplementation(
+      async (_chatId: string, userId: string): Promise<ChatMemberRecord | null> =>
+        userId === OWNER ? membership(OWNER, 'owner') : membership(GUEST, 'member'),
+    );
+    members.setRole.mockResolvedValue(null);
+
+    await expect(service.promoteAdmin(OWNER, chat().id, GUEST)).rejects.toBeInstanceOf(
+      NotFoundException,
     );
   });
 });

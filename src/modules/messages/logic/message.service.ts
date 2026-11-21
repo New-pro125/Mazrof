@@ -14,6 +14,7 @@ import {
 } from '@/core/errors/http.error.js';
 import type { IncomingMediaUpload, MediaAccess } from '@/core/media/media-access.port.js';
 import type { DraftService } from '@/modules/messages/logic/draft.service.js';
+import type { GroupPermissionService } from '@/modules/messages/logic/group-permission.service.js';
 import type { MediaKind, MessageRecord } from '@/modules/messages/logic/entities/message-record.js';
 import { SelfDestructTimer } from '@/modules/messages/logic/entities/self-destruct-timer.js';
 import type { MediaKindPolicy } from '@/modules/messages/logic/media-kind.policy.js';
@@ -84,12 +85,15 @@ export class MessageService {
     @inject(MESSAGES_TYPES.DraftService) private readonly drafts: DraftService,
     @inject(MESSAGES_TYPES.MentionService) private readonly mentions: MentionService,
     @inject(CORE_TYPES.Logger) private readonly logger: Logger,
+    @inject(MESSAGES_TYPES.GroupPermissionService)
+    private readonly permissions: GroupPermissionService,
   ) {}
 
   async send(userId: string, chatId: string, input: SendMessageInput): Promise<MessageRecord> {
     // Secret chats carry ciphertext only, so no ordinary text or reply is allowed.
     await this.rejectSecretChat(chatId);
     await this.policy.requireMember(chatId, userId);
+    await this.permissions.assertCanPost(chatId, userId);
     await this.policy.assertChatUnblocked(chatId, userId);
 
     if (input.replyToMessageId !== undefined) {
@@ -123,6 +127,7 @@ export class MessageService {
   ): Promise<MessageRecord> {
     await this.rejectSecretChat(chatId);
     await this.policy.requireMember(chatId, userId);
+    await this.permissions.assertCanPost(chatId, userId);
     await this.policy.assertChatUnblocked(chatId, userId);
 
     if (input.replyToMessageId !== undefined) {
@@ -165,6 +170,7 @@ export class MessageService {
   ): Promise<MessageRecord> {
     await this.rejectSecretChat(chatId);
     await this.policy.requireMember(chatId, userId);
+    await this.permissions.assertCanPost(chatId, userId);
     await this.policy.assertChatUnblocked(chatId, userId);
 
     if (input.replyToMessageId !== undefined) {
@@ -258,6 +264,7 @@ export class MessageService {
   async list(userId: string, chatId: string, query: ListMessagesQuery): Promise<MessageRecord[]> {
     await this.policy.requireMember(chatId, userId);
     await this.policy.assertChatUnblocked(chatId, userId);
+    await this.permissions.assertCanDownload(chatId, userId);
 
     return this.messages.listByChat(chatId, query);
   }
@@ -272,7 +279,7 @@ export class MessageService {
     await this.policy.requireMember(chatId, userId);
 
     const message = await this.requireMessage(chatId, messageId);
-    this.assertSender(message, userId);
+    await this.assertCanModify(chatId, message, userId);
 
     if (message.deletedAt !== null) {
       throw new BadRequestException('Deleted messages cannot be edited');
@@ -298,7 +305,7 @@ export class MessageService {
     await this.policy.requireMember(chatId, userId);
 
     const message = await this.requireMessage(chatId, messageId);
-    this.assertSender(message, userId);
+    await this.assertCanModify(chatId, message, userId);
 
     const mediaId = message.media?.mediaId ?? null;
 
@@ -320,7 +327,9 @@ export class MessageService {
     await this.rejectSecretChat(sourceChatId);
     await this.rejectSecretChat(targetChatId);
     await this.policy.requireMember(sourceChatId, userId);
+    await this.permissions.assertCanPost(sourceChatId, userId);
     await this.policy.requireMember(targetChatId, userId);
+    await this.permissions.assertCanPost(targetChatId, userId);
     await this.policy.assertChatUnblocked(sourceChatId, userId);
 
     if (targetChatId !== sourceChatId) {
@@ -406,6 +415,21 @@ export class MessageService {
     }
 
     return message;
+  }
+
+  private async assertCanModify(
+    chatId: string,
+    message: MessageRecord,
+    userId: string,
+  ): Promise<void> {
+    const chat = await this.chats.findById(chatId);
+
+    if (chat?.type === 'group') {
+      await this.permissions.assertCanModifyMessage(chatId, userId, message.senderId);
+      return;
+    }
+
+    this.assertSender(message, userId);
   }
 
   private assertSender(message: MessageRecord, userId: string): void {

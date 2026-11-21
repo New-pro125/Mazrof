@@ -1,6 +1,6 @@
 import { Readable } from 'node:stream';
 import { Container } from 'inversify';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { AppConfig } from '@/core/config/app.config.js';
 import { CORE_TYPES } from '@/core/container/core.types.js';
 import { E2eeNotAllowedException } from '@/core/errors/domain.error.js';
@@ -13,6 +13,7 @@ import type { VirusScanner } from '@/modules/media/logic/ports/virus-scanner.js'
 import { MediaContainer } from '@/modules/media/media.container.js';
 import { MEDIA_TYPES } from '@/modules/media/media.types.js';
 import { MessageRecord } from '@/modules/messages/logic/entities/message-record.js';
+import type { GroupPermissionService } from '@/modules/messages/logic/group-permission.service.js';
 import { MediaKindPolicy } from '@/modules/messages/logic/media-kind.policy.js';
 import { MessageService } from '@/modules/messages/logic/message.service.js';
 import type { MessagingPolicy } from '@/modules/messages/logic/messaging-policy.service.js';
@@ -58,7 +59,7 @@ const asset: MediaAsset = {
   sha256: 'hash',
 };
 
-function setup(chatType: 'direct' | 'secret' = 'direct') {
+function setup(chatType: 'direct' | 'secret' | 'group' = 'direct') {
   const created: unknown[] = [];
   const deleted: string[] = [];
   const released: string[] = [];
@@ -75,11 +76,17 @@ function setup(chatType: 'direct' | 'secret' = 'direct') {
       return Promise.resolve(true);
     },
     editBody: () => Promise.resolve(record()),
+    listByChat: () => Promise.resolve([]),
   };
   const chats = { findById: () => Promise.resolve({ id: 'chat1', type: chatType }) };
   const policy = {
     requireMember: () => Promise.resolve(undefined),
     assertChatUnblocked: () => Promise.resolve(undefined),
+  };
+  const permissions = {
+    assertCanPost: vi.fn(async () => undefined),
+    assertCanModifyMessage: vi.fn(async () => undefined),
+    assertCanDownload: vi.fn(async () => undefined),
   };
   const members = {
     find: () => Promise.resolve(null),
@@ -123,8 +130,9 @@ function setup(chatType: 'direct' | 'secret' = 'direct') {
       hideForMessage: () => Promise.resolve(),
     } as never,
     { warn: () => undefined } as never,
+    permissions as unknown as GroupPermissionService,
   );
-  return { service, created, deleted, released, lookups, stores };
+  return { service, created, deleted, released, lookups, stores, permissions };
 }
 
 function upload(kind: 'image' | 'gif' | 'document') {
@@ -139,7 +147,7 @@ function upload(kind: 'image' | 'gif' | 'document') {
 
 describe('MessageService media behavior', () => {
   it('attaches a ready owned object to a cloud chat', async () => {
-    const { service, created } = setup();
+    const { service, created, permissions } = setup();
     await service.sendMedia('sender1', 'chat1', {
       mediaId: 'media1',
       kind: 'image',
@@ -154,6 +162,7 @@ describe('MessageService media behavior', () => {
         media: { mediaId: 'media1', kind: 'image', caption: 'hello' },
       },
     ]);
+    expect(permissions.assertCanPost).toHaveBeenCalledWith('chat1', 'sender1');
   });
 
   it('rejects media before media lookup in secret chats', async () => {
@@ -181,7 +190,7 @@ describe('MessageService media behavior', () => {
   });
 
   it('forwards media fields without an ownership check', async () => {
-    const { service, created } = setup();
+    const { service, created, permissions } = setup();
     await service.forward('sender1', 'chat1', 'msg1', 'chat2');
     expect(created).toMatchObject([
       {
@@ -192,19 +201,27 @@ describe('MessageService media behavior', () => {
         forwardedFromMessageId: 'msg1',
       },
     ]);
+    expect(permissions.assertCanPost).toHaveBeenCalledWith('chat1', 'sender1');
+    expect(permissions.assertCanPost).toHaveBeenCalledWith('chat2', 'sender1');
   });
 
   it('releases media after deleting the last known reference', async () => {
-    const { service, deleted, released } = setup();
+    const { service, deleted, released, permissions } = setup('group');
     await service.remove('sender1', 'chat1', 'msg1');
     expect(deleted).toEqual(['msg1']);
     expect(released).toEqual(['media1']);
+    expect(permissions.assertCanModifyMessage).toHaveBeenCalledWith(
+      'chat1',
+      'sender1',
+      'sender1',
+    );
   });
 
   it('still forbids non-sender deletion', async () => {
-    const { service, released } = setup();
+    const { service, released, permissions } = setup();
     await expect(service.remove('other', 'chat1', 'msg1')).rejects.toThrow(ForbiddenException);
     expect(released).toEqual([]);
+    expect(permissions.assertCanModifyMessage).not.toHaveBeenCalled();
   });
 
   it('stores and scans a combined upload before creating the message', async () => {
@@ -239,6 +256,27 @@ describe('MessageService media behavior', () => {
     );
     expect(stores).toEqual([]);
     expect(created).toEqual([]);
+  });
+
+  it('delegates group message deletion to group permissions', async () => {
+    const { service, deleted, permissions } = setup('group');
+
+    await service.remove('sender1', 'chat1', 'msg1');
+
+    expect(permissions.assertCanModifyMessage).toHaveBeenCalledWith(
+      'chat1',
+      'sender1',
+      'sender1',
+    );
+    expect(deleted).toEqual(['msg1']);
+  });
+
+  it('checks group download permission when listing messages', async () => {
+    const { service, permissions } = setup('group');
+
+    await service.list('sender1', 'chat1', { limit: 30 });
+
+    expect(permissions.assertCanDownload).toHaveBeenCalledWith('chat1', 'sender1');
   });
 });
 

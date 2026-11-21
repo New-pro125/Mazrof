@@ -23,7 +23,7 @@ export class MessagingPolicy {
   async requireMember(chatId: string, userId: string): Promise<void> {
     const membership = await this.members.find(chatId, userId);
 
-    if (!membership) {
+    if (!membership || membership.leftAt !== null) {
       throw new NotChatMemberException();
     }
   }

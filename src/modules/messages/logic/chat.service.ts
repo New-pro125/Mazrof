@@ -49,12 +49,12 @@ export class ChatService {
     const existing = await this.chats.findDirectByKey(directKey);
 
     if (existing) {
-      return { view: await this.toView(existing, creatorId), created: false };
+      return { view: await this.view(existing, creatorId), created: false };
     }
 
     const created = await this.createDirect(creatorId, participantId, directKey);
 
-    return { view: await this.toView(created.chat, creatorId), created: created.created };
+    return { view: await this.view(created.chat, creatorId), created: created.created };
   }
 
   /** Opens the deterministic one-to-one secret chat once both sides have a device. */
@@ -83,12 +83,12 @@ export class ChatService {
     const existing = await this.chats.findDirectByKey(secretKey);
 
     if (existing) {
-      return { view: await this.toView(existing, creatorId), created: false };
+      return { view: await this.view(existing, creatorId), created: false };
     }
 
     const created = await this.createSecretChat(creatorId, participantId, secretKey);
 
-    return { view: await this.toView(created.chat, creatorId), created: created.created };
+    return { view: await this.view(created.chat, creatorId), created: created.created };
   }
 
   async setSelfDestructPreset(
@@ -227,7 +227,7 @@ export class ChatService {
     }
   }
 
-  private async toView(chat: ChatRecord, viewerId: string): Promise<ChatView> {
+  async view(chat: ChatRecord, viewerId: string): Promise<ChatView> {
     const memberships = await this.members.listByChat(chat.id);
     const summaries = await this.users.findSummaries(memberships.map((member) => member.userId));
     const summariesById = new Map(summaries.map((summary) => [summary.id, summary]));

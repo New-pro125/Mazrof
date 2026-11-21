@@ -379,3 +379,22 @@ export class MediaInUseException extends DomainException {
     super(message, options);
   }
 }
+
+export class GroupFullException extends DomainException {
+  readonly code = ErrorCode.GROUP_FULL;
+
+  constructor(message = 'This group has reached its member limit', options?: AppErrorOptions) {
+    super(message, options);
+  }
+}
+
+export class OwnerCannotLeaveException extends DomainException {
+  readonly code = ErrorCode.OWNER_CANNOT_LEAVE;
+
+  constructor(
+    message = 'The group owner must delete the group instead of leaving',
+    options?: AppErrorOptions,
+  ) {
+    super(message, options);
+  }
+}

@@ -757,4 +757,40 @@ describe('Messaging repositories', () => {
     expect(results.filter((result) => !result.full)).toHaveLength(1);
     expect(await members.countActive(chat.id)).toBe(2);
   });
+
+  it('sets only the role on active membership rows', async () => {
+    const owner = await auth.createUser();
+    const guest = await auth.createUser();
+    const chat = await chats.createGroup(
+      { type: 'group', title: 'Team', directKey: null, createdBy: owner.id },
+      owner.id,
+      [guest.id],
+    );
+
+    const before = await members.find(chat.id, guest.id);
+    expect(before).not.toBeNull();
+    if (!before) {
+      throw new Error('Expected membership before role change');
+    }
+
+    const promoted = await members.setRole(chat.id, guest.id, 'admin');
+    expect(promoted).toMatchObject({
+      chatId: chat.id,
+      userId: guest.id,
+      role: 'admin',
+      leftAt: null,
+    });
+    expect(promoted?.joinedAt).toEqual(before.joinedAt);
+    expect(promoted?.lastReadMessageId).toBe(before.lastReadMessageId);
+    expect(promoted?.lastReadAt).toEqual(before.lastReadAt);
+    expect(promoted?.selfDestructPreset).toBe(before.selfDestructPreset);
+    expect(promoted?.mutedAt).toEqual(before.mutedAt);
+    expect(promoted?.mutedUntil).toEqual(before.mutedUntil);
+
+    const demoted = await members.setRole(chat.id, guest.id, 'member');
+    expect(demoted?.role).toBe('member');
+
+    expect(await members.softLeave(chat.id, guest.id, new Date())).toBe(true);
+    expect(await members.setRole(chat.id, guest.id, 'admin')).toBeNull();
+  });
 });

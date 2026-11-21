@@ -11,6 +11,7 @@ import { MESSAGES_TYPES } from '@/modules/messages/messages.types.js';
 import type { ChatController } from '@/modules/messages/web/chat.controller.js';
 import type { DraftController } from '@/modules/messages/web/draft.controller.js';
 import { messageContracts } from '@/modules/messages/web/dto/message.openapi.js';
+import type { GroupController } from '@/modules/messages/web/group.controller.js';
 import type { MentionController } from '@/modules/messages/web/mention.controller.js';
 import type { MessageController } from '@/modules/messages/web/message.controller.js';
 import type { MuteController } from '@/modules/messages/web/mute.controller.js';
@@ -32,6 +33,71 @@ export class MessagesRouter {
     const routes = new DocumentedRouter(registry, '/api/chats');
     this.router = routes.router;
     this.router.use(scope.handle);
+
+    routes.post(
+      '/group',
+      messageContracts.createGroup,
+      this.requireAuth.handle,
+      this.requireVerifiedEmail.handle,
+      this.limiter.handle,
+      (req, res, next) =>
+        req.container.get<GroupController>(MESSAGES_TYPES.GroupController).create(req, res, next),
+    );
+
+    routes.get(
+      '/:chatId/members',
+      messageContracts.listGroupMembers,
+      this.requireAuth.handle,
+      this.requireVerifiedEmail.handle,
+      (req, res, next) =>
+        req.container
+          .get<GroupController>(MESSAGES_TYPES.GroupController)
+          .listMembers(req, res, next),
+    );
+
+    routes.post(
+      '/:chatId/members',
+      messageContracts.addGroupMembers,
+      this.requireAuth.handle,
+      this.requireVerifiedEmail.handle,
+      this.limiter.handle,
+      (req, res, next) =>
+        req.container
+          .get<GroupController>(MESSAGES_TYPES.GroupController)
+          .addMembers(req, res, next),
+    );
+
+    routes.delete(
+      '/:chatId/members/:userId',
+      messageContracts.removeGroupMember,
+      this.requireAuth.handle,
+      this.requireVerifiedEmail.handle,
+      this.limiter.handle,
+      (req, res, next) =>
+        req.container
+          .get<GroupController>(MESSAGES_TYPES.GroupController)
+          .removeMember(req, res, next),
+    );
+
+    routes.post(
+      '/:chatId/leave',
+      messageContracts.leaveGroup,
+      this.requireAuth.handle,
+      this.requireVerifiedEmail.handle,
+      this.limiter.handle,
+      (req, res, next) =>
+        req.container.get<GroupController>(MESSAGES_TYPES.GroupController).leave(req, res, next),
+    );
+
+    routes.delete(
+      '/:chatId',
+      messageContracts.deleteGroup,
+      this.requireAuth.handle,
+      this.requireVerifiedEmail.handle,
+      this.limiter.handle,
+      (req, res, next) =>
+        req.container.get<GroupController>(MESSAGES_TYPES.GroupController).remove(req, res, next),
+    );
 
     routes.get(
       '/mentions',

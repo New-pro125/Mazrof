@@ -1,6 +1,7 @@
 import type { AuthModule } from '@/modules/auth/auth.module.js';
 import { AUTH_TYPES } from '@/modules/auth/auth.types.js';
 import type { BlockService } from '@/modules/auth/logic/block.service.js';
+import type { UserRepository } from '@/modules/auth/logic/ports/user.repository.js';
 import { AuthFixture } from '../../fixtures/auth.fixture.js';
 import { makeE2eeRegistration } from '../../helpers/e2ee-keys.js';
 import type { TestApp } from '../../helpers/test-app.js';
@@ -91,5 +92,34 @@ export class MessagingApiFixture {
     }
 
     return response.body.data.id as string;
+  }
+
+  async createGroup(
+    headers: Record<string, string>,
+    title = 'Team',
+    members: string[] = [],
+  ): Promise<string> {
+    const response = await this.app.request
+      .post('/api/chats/group')
+      .set(headers)
+      .send({ title, members });
+
+    if (response.status !== 201) {
+      throw new Error(`Could not create a group: ${response.status} ${response.text}`);
+    }
+
+    return response.body.data.id as string;
+  }
+
+  async setUsername(user: ApiUser, username: string): Promise<void> {
+    const authModule = this.app.application.getModule<AuthModule>('auth');
+
+    if (!authModule) {
+      throw new Error('AuthModule is not registered in the application');
+    }
+
+    await authModule.authContainer
+      .get<UserRepository>(AUTH_TYPES.UserRepository)
+      .updateProfile(user.id, { username });
   }
 }

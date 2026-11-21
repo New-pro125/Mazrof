@@ -3,18 +3,22 @@ import { z } from 'zod';
 import {
   apiErrorResponseSchema,
   commonErrorResponses,
+  conflictErrorResponse,
   noContentResponse,
   successEnvelope,
 } from '@/core/http/openapi/openapi.schemas.js';
 import type { OpenApiResponseContract, RouteContract } from '@/core/http/openapi/openapi.types.js';
 import { combinedMediaFieldsSchema } from '@/core/media/media-form.schema.js';
 import {
+  addGroupMembersSchema,
   chatParamsSchema,
+  createGroupSchema,
   editMessageSchema,
   forwardMessageSchema,
   listMentionsQuerySchema,
   listMessagesQuerySchema,
   markReadSchema,
+  memberParamsSchema,
   mentionParamsSchema,
   messageParamsSchema,
   openDirectChatSchema,
@@ -116,6 +120,22 @@ export const messageSchema = z
 
 const chatResponse = successEnvelope(chatSchema, 'ChatResponse');
 const chatListResponse = successEnvelope(z.array(chatSchema), 'ChatListResponse');
+
+export const groupMemberSchema = z
+  .object({
+    userId: z.uuid(),
+    username: z.string().nullable(),
+    displayName: z.string(),
+    avatarKey: z.string().nullable(),
+    role: z.enum(['member', 'admin', 'owner']),
+    joinedAt: z.iso.datetime(),
+  })
+  .meta({ id: 'GroupMember' });
+
+const groupMemberListResponse = successEnvelope(
+  z.array(groupMemberSchema),
+  'GroupMemberListResponse',
+);
 const readWatermarkResponse = successEnvelope(readWatermarkSchema, 'ReadWatermarkResponse');
 const messageResponse = successEnvelope(messageSchema, 'MessageResponse');
 const messageListResponse = successEnvelope(z.array(messageSchema), 'MessageListResponse');
@@ -226,6 +246,73 @@ export const messageContracts = {
       200: { description: 'The number of rows marked', schema: mentionMarkReadResponse },
       ...commonErrorResponses,
     },
+  },
+  createGroup: {
+    operationId: 'chats.createGroup',
+    tags: ['Chats'],
+    summary: 'Create a group',
+    description:
+      'Creates a group owned by the caller. Members may be user ids or usernames with an optional @ prefix. The owner counts toward GROUP_MAX_MEMBERS.',
+    security: bearerSecurity,
+    request: { body: createGroupSchema },
+    responses: {
+      201: { description: 'The new group', schema: chatResponse },
+      ...commonErrorResponses,
+      409: conflictErrorResponse,
+    },
+  },
+  listGroupMembers: {
+    operationId: 'chats.listGroupMembers',
+    tags: ['Chats'],
+    summary: 'List active group members',
+    description: 'Active members only; users who left are omitted. Requires an active membership.',
+    security: bearerSecurity,
+    request: { params: chatParamsSchema },
+    responses: {
+      200: { description: 'The active members', schema: groupMemberListResponse },
+      ...commonErrorResponses,
+    },
+  },
+  addGroupMembers: {
+    operationId: 'chats.addGroupMembers',
+    tags: ['Chats'],
+    summary: 'Add or re-add group members',
+    description:
+      'Owner only. Re-adding a former member reactivates their membership. A full group returns 409 GROUP_FULL without writing.',
+    security: bearerSecurity,
+    request: { params: chatParamsSchema, body: addGroupMembersSchema },
+    responses: {
+      200: { description: 'The active members', schema: groupMemberListResponse },
+      ...commonErrorResponses,
+      409: conflictErrorResponse,
+    },
+  },
+  removeGroupMember: {
+    operationId: 'chats.removeGroupMember',
+    tags: ['Chats'],
+    summary: 'Remove a member from a group',
+    description: 'Owner only. Marks the target membership as left; the owner cannot be removed.',
+    security: bearerSecurity,
+    request: { params: memberParamsSchema },
+    responses: { 204: noContentResponse, ...commonErrorResponses, 409: conflictErrorResponse },
+  },
+  leaveGroup: {
+    operationId: 'chats.leaveGroup',
+    tags: ['Chats'],
+    summary: 'Leave a group',
+    description: 'Marks the caller membership as left. The owner must delete the group instead.',
+    security: bearerSecurity,
+    request: { params: chatParamsSchema },
+    responses: { 204: noContentResponse, ...commonErrorResponses, 409: conflictErrorResponse },
+  },
+  deleteGroup: {
+    operationId: 'chats.deleteGroup',
+    tags: ['Chats'],
+    summary: 'Delete a group',
+    description: 'Owner only. Hard-deletes the chat and cascades its memberships and messages.',
+    security: bearerSecurity,
+    request: { params: chatParamsSchema },
+    responses: { 204: noContentResponse, ...commonErrorResponses },
   },
   openDirect: {
     operationId: 'chats.openDirect',

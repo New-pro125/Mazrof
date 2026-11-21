@@ -80,6 +80,30 @@ export class MessagesRouter {
     );
 
     routes.post(
+      '/:chatId/members/:userId/admin',
+      messageContracts.promoteAdmin,
+      this.requireAuth.handle,
+      this.requireVerifiedEmail.handle,
+      this.limiter.handle,
+      (req, res, next) =>
+        req.container
+          .get<GroupController>(MESSAGES_TYPES.GroupController)
+          .promoteAdmin(req, res, next),
+    );
+
+    routes.delete(
+      '/:chatId/members/:userId/admin',
+      messageContracts.demoteAdmin,
+      this.requireAuth.handle,
+      this.requireVerifiedEmail.handle,
+      this.limiter.handle,
+      (req, res, next) =>
+        req.container
+          .get<GroupController>(MESSAGES_TYPES.GroupController)
+          .demoteAdmin(req, res, next),
+    );
+
+    routes.post(
       '/:chatId/leave',
       messageContracts.leaveGroup,
       this.requireAuth.handle,

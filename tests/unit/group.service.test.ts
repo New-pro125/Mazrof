@@ -1,0 +1,172 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { AppConfig } from '@/core/config/app.config.js';
+import { GroupFullException, OwnerCannotLeaveException } from '@/core/errors/domain.error.js';
+import { ForbiddenException, NotFoundException } from '@/core/errors/http.error.js';
+import type { UserBlockReader } from '@/core/privacy/user-block.reader.js';
+import type { UserSummaryReader } from '@/core/users/user-summary.reader.js';
+import type { UsernameReader } from '@/core/users/username.reader.js';
+import type { ChatService } from '@/modules/messages/logic/chat.service.js';
+import type { ChatRecord } from '@/modules/messages/logic/entities/chat-record.js';
+import { GroupService as GroupServiceClass } from '@/modules/messages/logic/group.service.js';
+import type { MessagingPolicy } from '@/modules/messages/logic/messaging-policy.service.js';
+import type { ChatRepository } from '@/modules/messages/logic/ports/chat.repository.js';
+import type { ChatMemberRepository } from '@/modules/messages/logic/ports/chat-member.repository.js';
+
+const OWNER = '00000000-0000-7000-8000-000000000001';
+const GUEST = '00000000-0000-7000-8000-000000000002';
+
+function makeService(maxMembers = 3) {
+  const chats = {
+    createGroup: vi.fn(),
+    findById: vi.fn(),
+    delete: vi.fn(),
+  };
+  const members = {
+    find: vi.fn(),
+    listByChat: vi.fn(),
+    addMany: vi.fn(),
+    softLeave: vi.fn(),
+  };
+  const chatService = { view: vi.fn() };
+  const policy = { requireMember: vi.fn() };
+  const usernames = { findByUsername: vi.fn() };
+  const users = { findSummaries: vi.fn() };
+  const blocks = { isBlockedBetween: vi.fn() };
+
+  const service = new GroupServiceClass(
+    chats as unknown as ChatRepository,
+    members as unknown as ChatMemberRepository,
+    chatService as unknown as ChatService,
+    policy as unknown as MessagingPolicy,
+    { groups: { maxMembers } } as AppConfig,
+    usernames as unknown as UsernameReader,
+    users as unknown as UserSummaryReader,
+    blocks as unknown as UserBlockReader,
+  );
+
+  return { service, chats, members, chatService, policy, usernames, users, blocks };
+}
+
+const chat = (): ChatRecord =>
+  ({
+    id: '00000000-0000-7000-8000-000000000010',
+    type: 'group',
+    title: 'Team',
+    directKey: null,
+    createdBy: OWNER,
+    createdAt: new Date(),
+    updatedAt: new Date(),
+  }) as ChatRecord;
+
+describe('GroupService', () => {
+  beforeEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('resolves ids and @handles, deduplicates, and excludes the owner', async () => {
+    const { service, chats, usernames, users, blocks, chatService } = makeService();
+    users.findSummaries.mockResolvedValue([
+      { id: GUEST, username: 'bobby', displayName: 'B', avatarKey: null },
+    ]);
+    usernames.findByUsername.mockResolvedValue(GUEST);
+    blocks.isBlockedBetween.mockResolvedValue(false);
+    chats.createGroup.mockResolvedValue(chat());
+    chatService.view.mockResolvedValue({ id: chat().id });
+
+    await service.createGroup(OWNER, 'Team', [GUEST, '@BOBBY', GUEST, OWNER]);
+
+    expect(usernames.findByUsername).toHaveBeenCalledWith('bobby');
+    expect(chats.createGroup).toHaveBeenCalledWith(
+      { type: 'group', title: 'Team', directKey: null, createdBy: OWNER },
+      OWNER,
+      [GUEST],
+    );
+  });
+
+  it('rejects unknown ids and handles together without creating a group', async () => {
+    const { service, chats, users, usernames } = makeService();
+    users.findSummaries.mockResolvedValue([]);
+    usernames.findByUsername.mockResolvedValue(null);
+
+    await expect(
+      service.createGroup(OWNER, 'Team', ['00000000-0000-7000-8000-000000000099', '@nobody']),
+    ).rejects.toMatchObject({
+      code: 'VALIDATION_ERROR',
+      details: {
+        invalidMembers: ['00000000-0000-7000-8000-000000000099', '@nobody'],
+      },
+    });
+    expect(chats.createGroup).not.toHaveBeenCalled();
+  });
+
+  it('counts the owner toward the cap and rejects an over-cap creation', async () => {
+    const { service, chats, users, usernames, blocks } = makeService(2);
+    const another = '00000000-0000-7000-8000-000000000003';
+    users.findSummaries.mockResolvedValue([
+      { id: GUEST, username: null, displayName: 'B', avatarKey: null },
+    ]);
+    usernames.findByUsername.mockResolvedValue(another);
+    blocks.isBlockedBetween.mockResolvedValue(false);
+
+    await expect(service.createGroup(OWNER, 'Team', [GUEST, '@another'])).rejects.toBeInstanceOf(
+      GroupFullException,
+    );
+    expect(chats.createGroup).not.toHaveBeenCalled();
+  });
+
+  it('rejects a candidate blocked with the owner', async () => {
+    const { service, users, blocks, chats } = makeService();
+    users.findSummaries.mockResolvedValue([
+      { id: GUEST, username: 'bobby', displayName: 'B', avatarKey: null },
+    ]);
+    blocks.isBlockedBetween.mockResolvedValue(true);
+
+    await expect(service.createGroup(OWNER, 'Team', [GUEST])).rejects.toThrow(
+      'Messaging with this user is blocked',
+    );
+    expect(chats.createGroup).not.toHaveBeenCalled();
+  });
+
+  it('maps a full addMany result to GROUP_FULL without writing elsewhere', async () => {
+    const { service, chats, members, users } = makeService();
+    chats.findById.mockResolvedValue(chat());
+    members.find.mockResolvedValue({ role: 'owner', leftAt: null });
+    users.findSummaries.mockResolvedValue([
+      { id: GUEST, username: 'bobby', displayName: 'B', avatarKey: null },
+    ]);
+    members.addMany.mockResolvedValue({ added: [], full: true });
+
+    await expect(service.addMembers(OWNER, chat().id, [GUEST])).rejects.toBeInstanceOf(
+      GroupFullException,
+    );
+    expect(members.softLeave).not.toHaveBeenCalled();
+  });
+
+  it('rejects non-owners and non-group chats', async () => {
+    const { service, chats, members } = makeService();
+    chats.findById.mockResolvedValue(chat());
+    members.find.mockResolvedValue({ role: 'member', leftAt: null });
+
+    await expect(service.addMembers(GUEST, chat().id, [])).rejects.toBeInstanceOf(
+      ForbiddenException,
+    );
+
+    chats.findById.mockResolvedValue({ ...chat(), type: 'direct' });
+    await expect(service.listMembers(OWNER, chat().id)).rejects.toBeInstanceOf(NotFoundException);
+  });
+
+  it('refuses owner leave/removal and leaves other members softly', async () => {
+    const { service, chats, members } = makeService();
+    chats.findById.mockResolvedValue(chat());
+    members.find.mockResolvedValue({ role: 'owner', leftAt: null });
+
+    await expect(service.leave(chat().id, OWNER)).rejects.toBeInstanceOf(OwnerCannotLeaveException);
+    await expect(service.removeMember(OWNER, chat().id, OWNER)).rejects.toBeInstanceOf(
+      OwnerCannotLeaveException,
+    );
+
+    members.find.mockResolvedValue({ role: 'member', leftAt: null });
+    await service.leave(chat().id, GUEST);
+    expect(members.softLeave).toHaveBeenCalledWith(chat().id, GUEST, expect.any(Date));
+  });
+});

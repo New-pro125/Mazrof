@@ -136,6 +136,7 @@ const groupMemberListResponse = successEnvelope(
   z.array(groupMemberSchema),
   'GroupMemberListResponse',
 );
+const groupMemberResponse = successEnvelope(groupMemberSchema, 'GroupMemberResponse');
 const readWatermarkResponse = successEnvelope(readWatermarkSchema, 'ReadWatermarkResponse');
 const messageResponse = successEnvelope(messageSchema, 'MessageResponse');
 const messageListResponse = successEnvelope(z.array(messageSchema), 'MessageListResponse');
@@ -283,6 +284,34 @@ export const messageContracts = {
     request: { params: chatParamsSchema, body: addGroupMembersSchema },
     responses: {
       200: { description: 'The active members', schema: groupMemberListResponse },
+      ...commonErrorResponses,
+      409: conflictErrorResponse,
+    },
+  },
+  promoteAdmin: {
+    operationId: 'chats.promoteAdmin',
+    tags: ['Chats'],
+    summary: 'Promote a group member to admin',
+    description:
+      'Owner only. Promotes an active member. Repeated promotion of an admin is idempotent. The owner role cannot be changed.',
+    security: bearerSecurity,
+    request: { params: memberParamsSchema },
+    responses: {
+      200: { description: 'The updated member', schema: groupMemberResponse },
+      ...commonErrorResponses,
+      409: conflictErrorResponse,
+    },
+  },
+  demoteAdmin: {
+    operationId: 'chats.demoteAdmin',
+    tags: ['Chats'],
+    summary: 'Demote a group admin to member',
+    description:
+      'Owner only. Demotes an active admin. Repeated demotion of a member is idempotent. The owner role cannot be changed.',
+    security: bearerSecurity,
+    request: { params: memberParamsSchema },
+    responses: {
+      200: { description: 'The updated member', schema: groupMemberResponse },
       ...commonErrorResponses,
       409: conflictErrorResponse,
     },

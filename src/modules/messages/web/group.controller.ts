@@ -47,6 +47,18 @@ export class GroupController {
     );
   };
 
+  promoteAdmin: RequestHandler = async (req, res) => {
+    const { chatId, userId } = memberParamsSchema.parse(req.params);
+    const member = await this.groups.promoteAdmin(this.requireUser(req).id, chatId, userId);
+    this.response.ok(res, this.present(member));
+  };
+
+  demoteAdmin: RequestHandler = async (req, res) => {
+    const { chatId, userId } = memberParamsSchema.parse(req.params);
+    const member = await this.groups.demoteAdmin(this.requireUser(req).id, chatId, userId);
+    this.response.ok(res, this.present(member));
+  };
+
   removeMember: RequestHandler = async (req, res) => {
     const { chatId, userId } = memberParamsSchema.parse(req.params);
     await this.groups.removeMember(this.requireUser(req).id, chatId, userId);

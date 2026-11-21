@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import type { AppConfig } from '@/core/config/app.config.js';
 import { GroupConfig } from '@/core/config/app.config.js';
-import { ErrorCode } from '@/core/errors/error-code.js';
 import { GroupFullException, OwnerCannotLeaveException } from '@/core/errors/domain.error.js';
+import { ErrorCode } from '@/core/errors/error-code.js';
 import { ErrorMapper } from '@/core/errors/error-mapper.js';
 
 const mapper = new ErrorMapper({ nodeEnv: 'test' } as AppConfig);

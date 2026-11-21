@@ -274,30 +274,36 @@ One-on-one messaging lives in the `messages` module and is mounted at
 `/api/chats`. All routes require a bearer token and a verified email; writes also
 use the shared `rl:messages:` bucket (120 requests per 15 minutes).
 
-| Method   | Path                                             | Description                                  |
-| -------- | ------------------------------------------------ | -------------------------------------------- |
-| `POST`   | `/api/chats`                                     | Open (or retrieve) a direct chat             |
-| `GET`    | `/api/chats`                                     | List the caller's chats, most active first   |
-| `POST`   | `/api/chats/:chatId/read`                        | Advance the caller's read watermark          |
-| `PATCH`  | `/api/chats/:chatId/mute`                        | Set or clear the caller's chat mute          |
-| `PATCH`  | `/api/chats/:chatId/self-destruct`               | Set or clear the caller's timer preset       |
-| `PUT`    | `/api/chats/:chatId/draft`                       | Save the caller's unsent text draft          |
-| `GET`    | `/api/chats/:chatId/draft`                       | Read the caller's draft (or `null`)          |
-| `DELETE` | `/api/chats/:chatId/draft`                       | Clear the caller's draft (idempotent)        |
-| `GET`    | `/api/chats/mentions`                            | List the caller's mentions with unread count |
-| `POST`   | `/api/chats/mentions/:mentionId/read`            | Mark one mention as read                     |
-| `POST`   | `/api/chats/mentions/read`                       | Mark up to 100 mentions as read              |
-| `POST`   | `/api/chats/:chatId/messages/:messageId/pin`     | Pin a message for a chosen duration          |
-| `DELETE` | `/api/chats/:chatId/messages/:messageId/pin`     | Remove the caller's pin (idempotent)         |
-| `GET`    | `/api/chats/:chatId/pins`                        | List the caller's pinned messages            |
-| `POST`   | `/api/chats/:chatId/messages`                    | Send a text message                          |
-| `GET`    | `/api/chats/:chatId/messages`                    | List history with keyset pagination          |
-| `GET`    | `/api/chats/:chatId/messages/search`             | Search message text by keyword               |
-| `PATCH`  | `/api/chats/:chatId/messages/:messageId`         | Edit an owned message                        |
-| `DELETE` | `/api/chats/:chatId/messages/:messageId`         | Soft-delete an owned message                 |
-| `POST`   | `/api/chats/:chatId/messages/:messageId/forward` | Forward a message into another chat          |
-| `POST`   | `/api/chats/:chatId/messages/media`              | Attach a ready `mediaId` as a media message  |
-| `POST`   | `/api/chats/:chatId/messages/media/upload`       | Multipart upload-and-send in one request     |
+| Method   | Path                                             | Description                                      |
+| -------- | ------------------------------------------------ | ------------------------------------------------ |
+| `POST`   | `/api/chats`                                     | Open (or retrieve) a direct chat                 |
+| `GET`    | `/api/chats`                                     | List the caller's chats, most active first       |
+| `POST`   | `/api/chats/group`                               | Create a group with an owner and initial members |
+| `GET`    | `/api/chats/:chatId/members`                     | List active group members                        |
+| `POST`   | `/api/chats/:chatId/members`                     | Add or re-add group members (owner only)         |
+| `DELETE` | `/api/chats/:chatId/members/:userId`             | Remove a member (owner only, soft)               |
+| `POST`   | `/api/chats/:chatId/leave`                       | Leave a group (owner cannot)                     |
+| `DELETE` | `/api/chats/:chatId`                             | Delete a group (owner only, cascades)            |
+| `POST`   | `/api/chats/:chatId/read`                        | Advance the caller's read watermark              |
+| `PATCH`  | `/api/chats/:chatId/mute`                        | Set or clear the caller's chat mute              |
+| `PATCH`  | `/api/chats/:chatId/self-destruct`               | Set or clear the caller's timer preset           |
+| `PUT`    | `/api/chats/:chatId/draft`                       | Save the caller's unsent text draft              |
+| `GET`    | `/api/chats/:chatId/draft`                       | Read the caller's draft (or `null`)              |
+| `DELETE` | `/api/chats/:chatId/draft`                       | Clear the caller's draft (idempotent)            |
+| `GET`    | `/api/chats/mentions`                            | List the caller's mentions with unread count     |
+| `POST`   | `/api/chats/mentions/:mentionId/read`            | Mark one mention as read                         |
+| `POST`   | `/api/chats/mentions/read`                       | Mark up to 100 mentions as read                  |
+| `POST`   | `/api/chats/:chatId/messages/:messageId/pin`     | Pin a message for a chosen duration              |
+| `DELETE` | `/api/chats/:chatId/messages/:messageId/pin`     | Remove the caller's pin (idempotent)             |
+| `GET`    | `/api/chats/:chatId/pins`                        | List the caller's pinned messages                |
+| `POST`   | `/api/chats/:chatId/messages`                    | Send a text message                              |
+| `GET`    | `/api/chats/:chatId/messages`                    | List history with keyset pagination              |
+| `GET`    | `/api/chats/:chatId/messages/search`             | Search message text by keyword                   |
+| `PATCH`  | `/api/chats/:chatId/messages/:messageId`         | Edit an owned message                            |
+| `DELETE` | `/api/chats/:chatId/messages/:messageId`         | Soft-delete an owned message                     |
+| `POST`   | `/api/chats/:chatId/messages/:messageId/forward` | Forward a message into another chat              |
+| `POST`   | `/api/chats/:chatId/messages/media`              | Attach a ready `mediaId` as a media message      |
+| `POST`   | `/api/chats/:chatId/messages/media/upload`       | Multipart upload-and-send in one request         |
 
 `PATCH /api/chats/:chatId/mute` accepts
 `{ "preset": "8h" | "7d" | "forever" | null }`. `"8h"` and `"7d"` expire
@@ -311,6 +317,15 @@ new chat and `200` for the existing pair, and every chat response embeds public
 participant summaries (`userId`, `username`, `displayName`, `avatarKey`). Opening
 a chat with yourself returns `400`, an unknown participant returns `404`, and
 either side having blocked the other returns `403 USER_BLOCKED`.
+
+`POST /api/chats/group` accepts `{ "title": "Team", "members": ["<uuid>", "@username"] }`.
+The caller becomes the owner; ids and usernames may be mixed and duplicates are
+ignored. `GROUP_MAX_MEMBERS` (default `256`) caps active members including the
+owner; a full group returns `409 GROUP_FULL`. Only the owner may add or remove
+members or delete the group. Leaving and removal set `left_at`, hide the member
+from `GET /api/chats/:chatId/members`, and a later owner add reactivates the same
+row. The owner cannot leave (`409 OWNER_CANNOT_LEAVE`) and must delete the group
+instead. Membership changes do not change chat-list ordering.
 
 `POST /api/chats/:chatId/messages` accepts `{ "body": "...", "replyToMessageId":
 "<uuid>" }` with a body of 1–4096 characters. Replies must reference a message in
@@ -702,6 +717,10 @@ messaging, captcha, MFA, SMTP, OAuth, SSO, and Docker Compose options.
 `PIN_CLEANUP_INTERVAL_MINUTES` (default `5`) sets how often the BullMQ repeatable
 job physically deletes elapsed pin rows. Elapsed pins are already hidden on read,
 so this only controls storage hygiene.
+
+`GROUP_MAX_MEMBERS` (default `256`) is the maximum number of active group
+members, including the owner. A candidate blocked with the owner is rejected
+with `403 USER_BLOCKED`.
 
 ### Media uploads and scanning
 

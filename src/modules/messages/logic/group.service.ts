@@ -129,7 +129,7 @@ export class GroupService {
   private async requireGroup(chatId: string): Promise<ChatRecord> {
     const chat = await this.chats.findById(chatId);
 
-    if (!chat || chat.type !== 'group') {
+    if (chat?.type !== 'group') {
       throw new NotFoundException('Group not found');
     }
 

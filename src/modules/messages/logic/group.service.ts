@@ -4,6 +4,7 @@ import { CORE_TYPES } from '@/core/container/core.types.js';
 import {
   GroupFullException,
   OwnerCannotLeaveException,
+  OwnerRoleImmutableException,
   UserBlockedException,
 } from '@/core/errors/domain.error.js';
 import {
@@ -15,7 +16,10 @@ import type { UserBlockReader } from '@/core/privacy/user-block.reader.js';
 import type { UserSummaryReader } from '@/core/users/user-summary.reader.js';
 import type { UsernameReader } from '@/core/users/username.reader.js';
 import type { ChatService } from '@/modules/messages/logic/chat.service.js';
-import type { ChatMemberRecord } from '@/modules/messages/logic/entities/chat-member-record.js';
+import type {
+  ChatMemberRecord,
+  ChatMemberRole,
+} from '@/modules/messages/logic/entities/chat-member-record.js';
 import type { ChatRecord } from '@/modules/messages/logic/entities/chat-record.js';
 import type { ChatView } from '@/modules/messages/logic/entities/chat-view.js';
 import { GroupMemberView } from '@/modules/messages/logic/entities/group-member-view.js';
@@ -109,6 +113,14 @@ export class GroupService {
     await this.members.softLeave(chatId, userId, new Date());
   }
 
+  async promoteAdmin(ownerId: string, chatId: string, userId: string): Promise<GroupMemberView> {
+    return this.changeRole(ownerId, chatId, userId, 'admin');
+  }
+
+  async demoteAdmin(ownerId: string, chatId: string, userId: string): Promise<GroupMemberView> {
+    return this.changeRole(ownerId, chatId, userId, 'member');
+  }
+
   async leave(chatId: string, userId: string): Promise<void> {
     await this.requireGroup(chatId);
 
@@ -129,6 +141,45 @@ export class GroupService {
     await this.requireGroup(chatId);
     await this.requireOwner(chatId, ownerId);
     await this.chats.delete(chatId);
+  }
+
+  private async changeRole(
+    ownerId: string,
+    chatId: string,
+    userId: string,
+    role: Exclude<ChatMemberRole, 'owner'>,
+  ): Promise<GroupMemberView> {
+    await this.requireGroup(chatId);
+    await this.requireOwner(chatId, ownerId);
+
+    const target = await this.members.find(chatId, userId);
+
+    if (!target || target.leftAt !== null) {
+      throw new NotFoundException('Group member not found');
+    }
+
+    if (target.role === 'owner') {
+      throw new OwnerRoleImmutableException();
+    }
+
+    const updated =
+      target.role === role ? target : await this.members.setRole(chatId, userId, role);
+
+    if (!updated) {
+      throw new NotFoundException('Group member not found');
+    }
+
+    return this.toMemberView(updated);
+  }
+
+  private async toMemberView(membership: ChatMemberRecord): Promise<GroupMemberView> {
+    const [view] = await this.toMemberViews([membership]);
+
+    if (!view) {
+      throw new NotFoundException('Group member not found');
+    }
+
+    return view;
   }
 
   private async requireGroup(chatId: string): Promise<ChatRecord> {

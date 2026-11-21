@@ -14,6 +14,7 @@ export const MESSAGES_TYPES = {
   MuteService: Symbol.for('Messages.MuteService'),
   ReadReceiptService: Symbol.for('Messages.ReadReceiptService'),
   ChatService: Symbol.for('Messages.ChatService'),
+  GroupService: Symbol.for('Messages.GroupService'),
   MessageService: Symbol.for('Messages.MessageService'),
   SearchService: Symbol.for('Messages.SearchService'),
   PinService: Symbol.for('Messages.PinService'),

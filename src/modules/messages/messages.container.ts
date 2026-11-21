@@ -11,6 +11,7 @@ import { PostgresMessageMentionRepository } from '@/modules/messages/data/postgr
 import { PostgresMessagePinRepository } from '@/modules/messages/data/postgres-message-pin.repository.js';
 import { ChatService } from '@/modules/messages/logic/chat.service.js';
 import { DraftService } from '@/modules/messages/logic/draft.service.js';
+import { GroupPermissionService } from '@/modules/messages/logic/group-permission.service.js';
 import { GroupService } from '@/modules/messages/logic/group.service.js';
 import { MediaKindPolicy } from '@/modules/messages/logic/media-kind.policy.js';
 import { MediaReferenceReaderService } from '@/modules/messages/logic/media-reference-reader.service.js';
@@ -84,6 +85,9 @@ export class MessagesContainer extends Container {
       .inSingletonScope();
     this.bind<ChatService>(MESSAGES_TYPES.ChatService).to(ChatService).inSingletonScope();
     this.bind<GroupService>(MESSAGES_TYPES.GroupService).to(GroupService).inSingletonScope();
+    this.bind<GroupPermissionService>(MESSAGES_TYPES.GroupPermissionService)
+      .to(GroupPermissionService)
+      .inSingletonScope();
     this.bind<MessageService>(MESSAGES_TYPES.MessageService).to(MessageService).inSingletonScope();
     this.bind<SearchService>(MESSAGES_TYPES.SearchService).to(SearchService).inSingletonScope();
     this.bind<PinService>(MESSAGES_TYPES.PinService).to(PinService).inSingletonScope();

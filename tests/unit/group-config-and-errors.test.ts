@@ -1,0 +1,33 @@
+import { describe, expect, it } from 'vitest';
+import type { AppConfig } from '@/core/config/app.config.js';
+import { GroupConfig } from '@/core/config/app.config.js';
+import { ErrorCode } from '@/core/errors/error-code.js';
+import { GroupFullException, OwnerCannotLeaveException } from '@/core/errors/domain.error.js';
+import { ErrorMapper } from '@/core/errors/error-mapper.js';
+
+const mapper = new ErrorMapper({ nodeEnv: 'test' } as AppConfig);
+
+describe('GroupConfig', () => {
+  it('accepts a positive integer limit', () => {
+    expect(new GroupConfig(256).maxMembers).toBe(256);
+  });
+
+  it('rejects zero, negative, and fractional limits', () => {
+    for (const value of [0, -1, 1.5]) {
+      expect(() => new GroupConfig(value)).toThrow('GROUP_MAX_MEMBERS must be a positive integer');
+    }
+  });
+});
+
+describe('group error mapping', () => {
+  it('maps group-full and owner-cannot-leave to 409 with distinct codes', () => {
+    expect(mapper.map(new GroupFullException())).toMatchObject({
+      status: 409,
+      code: ErrorCode.GROUP_FULL,
+    });
+    expect(mapper.map(new OwnerCannotLeaveException())).toMatchObject({
+      status: 409,
+      code: ErrorCode.OWNER_CANNOT_LEAVE,
+    });
+  });
+});

@@ -50,6 +50,8 @@ declare global {
       MEDIA_PRESIGN_TTL_SECONDS?: string;
       MEDIA_SCAN_REQUIRED?: string;
 
+      GROUP_MAX_MEMBERS?: string;
+
       CLAMAV_HOST?: string;
       CLAMAV_PORT?: string;
       CLAMAV_TIMEOUT_MS?: string;

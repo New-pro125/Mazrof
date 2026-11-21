@@ -334,6 +334,14 @@ export class HttpConfig {
   }
 }
 
+export class GroupConfig {
+  constructor(readonly maxMembers: number) {
+    if (!Number.isInteger(maxMembers) || maxMembers < 1) {
+      throw new Error('GROUP_MAX_MEMBERS must be a positive integer');
+    }
+  }
+}
+
 export class AppConfig {
   readonly nodeEnv: NodeEnvironment;
   readonly port: number;
@@ -356,6 +364,7 @@ export class AppConfig {
   readonly otp: OtpConfig;
   readonly verification: EmailVerificationConfig;
   readonly stories: StoryConfig;
+  readonly groups: GroupConfig;
   readonly pinCleanup: PinCleanupConfig;
   readonly selfDestructCleanup: SelfDestructCleanupConfig;
   readonly media: MediaConfig;
@@ -441,6 +450,8 @@ export class AppConfig {
     );
 
     this.stories = new StoryConfig(env.readNumber('STORY_TTL_SECONDS', 86_400));
+
+    this.groups = new GroupConfig(env.readNumber('GROUP_MAX_MEMBERS', 256));
 
     this.pinCleanup = new PinCleanupConfig(env.readNumber('PIN_CLEANUP_INTERVAL_MINUTES', 5));
 

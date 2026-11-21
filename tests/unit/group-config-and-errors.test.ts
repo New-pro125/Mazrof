@@ -1,7 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import type { AppConfig } from '@/core/config/app.config.js';
 import { GroupConfig } from '@/core/config/app.config.js';
-import { GroupFullException, OwnerCannotLeaveException } from '@/core/errors/domain.error.js';
+import {
+  GroupFullException,
+  OwnerCannotLeaveException,
+  OwnerRoleImmutableException,
+} from '@/core/errors/domain.error.js';
 import { ErrorCode } from '@/core/errors/error-code.js';
 import { ErrorMapper } from '@/core/errors/error-mapper.js';
 
@@ -28,6 +32,13 @@ describe('group error mapping', () => {
     expect(mapper.map(new OwnerCannotLeaveException())).toMatchObject({
       status: 409,
       code: ErrorCode.OWNER_CANNOT_LEAVE,
+    });
+  });
+
+  it('maps owner-role-immutable to 409 with a distinct code', () => {
+    expect(mapper.map(new OwnerRoleImmutableException())).toMatchObject({
+      status: 409,
+      code: ErrorCode.OWNER_ROLE_IMMUTABLE,
     });
   });
 });

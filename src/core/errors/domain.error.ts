@@ -398,3 +398,11 @@ export class OwnerCannotLeaveException extends DomainException {
     super(message, options);
   }
 }
+
+export class OwnerRoleImmutableException extends DomainException {
+  readonly code = ErrorCode.OWNER_ROLE_IMMUTABLE;
+
+  constructor(message = 'The group owner role cannot be changed', options?: AppErrorOptions) {
+    super(message, options);
+  }
+}

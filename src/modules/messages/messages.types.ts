@@ -24,6 +24,8 @@ export const MESSAGES_TYPES = {
   MediaKindPolicy: Symbol.for('Messages.MediaKindPolicy'),
   MediaReferenceReader: Symbol.for('Messages.MediaReferenceReader'),
   ChatController: Symbol.for('Messages.ChatController'),
+  GroupController: Symbol.for('Messages.GroupController'),
+  ChatViewPresenter: Symbol.for('Messages.ChatViewPresenter'),
   DraftController: Symbol.for('Messages.DraftController'),
   MentionController: Symbol.for('Messages.MentionController'),
   MuteController: Symbol.for('Messages.MuteController'),

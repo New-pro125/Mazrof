@@ -2,6 +2,10 @@ import { z } from 'zod';
 import { mediaKindSchema } from '@/core/media/media-form.schema.js';
 import { MUTE_PRESETS } from '@/modules/messages/logic/entities/mute-preset.js';
 import { SELF_DESTRUCT_PRESETS } from '@/modules/messages/logic/entities/self-destruct-preset.js';
+import {
+  GROUP_MEMBER_UUID_PATTERN,
+  GROUP_USERNAME_PATTERN,
+} from '@/modules/messages/logic/group-member-ref.js';
 
 export type { CombinedMediaFieldsSchema, MediaKind } from '@/core/media/media-form.schema.js';
 export { combinedMediaFieldsSchema, mediaKindSchema } from '@/core/media/media-form.schema.js';
@@ -131,6 +135,29 @@ export const mentionParamsSchema = z.object({
 export const readMentionsSchema = z.object({
   mentionIds: z.array(z.uuid()).min(1).max(100),
 });
+
+/** A user id or a username with an optional @ prefix. */
+export const groupMemberRefSchema = z
+  .string()
+  .trim()
+  .refine(
+    (value) =>
+      GROUP_MEMBER_UUID_PATTERN.test(value) ||
+      GROUP_USERNAME_PATTERN.test(value.replace(/^@/, '').toLowerCase()),
+    'Must be a user id or username',
+  );
+
+export const createGroupSchema = z.object({
+  title: z.string().trim().min(1).max(128),
+  members: z.array(groupMemberRefSchema).max(256).default([]),
+});
+
+export const addGroupMembersSchema = z.object({
+  members: z.array(groupMemberRefSchema).min(1).max(256),
+});
+
+/** Route parameters for a member-targeting group operation. */
+export const memberParamsSchema = chatParamsSchema.extend({ userId: z.uuid() });
 
 export type ListMentionsQuerySchema = z.infer<typeof listMentionsQuerySchema>;
 export type SendMessageSchema = z.infer<typeof sendMessageSchema>;

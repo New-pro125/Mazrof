@@ -29,6 +29,7 @@ const STATUS_BY_DOMAIN_CODE: Partial<Record<ErrorCode, number>> = {
   [ErrorCode.NOT_CHAT_MEMBER]: 403,
   [ErrorCode.GROUP_FULL]: 409,
   [ErrorCode.OWNER_CANNOT_LEAVE]: 409,
+  [ErrorCode.OWNER_ROLE_IMMUTABLE]: 409,
   [ErrorCode.CAPTCHA_REQUIRED]: 400,
   [ErrorCode.CAPTCHA_INVALID]: 400,
   [ErrorCode.CAPTCHA_UNAVAILABLE]: 503,

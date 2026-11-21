@@ -5,9 +5,10 @@ export type ChatMemberRole = 'member' | 'admin' | 'owner';
 /**
  * A user's membership in a chat.
  *
- * `leftAt` is reserved for a future leave model; 2.1 removes members by
- * deleting the row. The read watermark is a monotonic per-membership cursor:
- * `null` means nothing has been read yet. `selfDestructPreset` is the caller's
+ * `leftAt` marks a soft leave; active memberships have a null value and a
+ * rejoin reactivates the same row. The read watermark is a monotonic
+ * per-membership cursor: `null` means nothing has been read yet.
+ * `selfDestructPreset` is the caller's
  * own timer; `mutedAt`/`mutedUntil` are the caller's own notification
  * preference. `mutedUntil = null` with `mutedAt` set means forever.
  */

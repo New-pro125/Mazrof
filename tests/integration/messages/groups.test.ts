@@ -138,6 +138,14 @@ describe('Group CRUD API', () => {
       .set(owner.headers);
     expect(removeSelf.status).toBe(409);
 
+    const removeUppercaseOwner = await app.request
+      .delete(`/api/chats/${chatId}/members/${owner.id.toUpperCase()}`)
+      .set(owner.headers);
+    expect(removeUppercaseOwner.status).toBe(409);
+    expect(
+      (await app.request.get(`/api/chats/${chatId}/members`).set(owner.headers)).body.data,
+    ).toHaveLength(2);
+
     const outsiderList = await app.request
       .get(`/api/chats/${chatId}/members`)
       .set(outsider.headers);

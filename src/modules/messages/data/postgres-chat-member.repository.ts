@@ -181,7 +181,7 @@ export class PostgresChatMemberRepository implements ChatMemberRepository {
     userIds: readonly string[],
     maxMembers: number,
   ): Promise<{ added: ChatMemberRecord[]; full: boolean }> {
-    const uniqueIds = [...new Set(userIds)];
+    const uniqueIds = [...new Set(userIds.map((id) => id.toLowerCase()))];
 
     if (uniqueIds.length === 0) {
       return { added: [], full: false };

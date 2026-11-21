@@ -1,0 +1,103 @@
+import { describe, expect, it, vi } from 'vitest';
+import { NotChatMemberException } from '@/core/errors/domain.error.js';
+import { ForbiddenException } from '@/core/errors/http.error.js';
+import {
+  ChatMemberRecord,
+  type ChatMemberRole,
+} from '@/modules/messages/logic/entities/chat-member-record.js';
+import { GroupPermissionService } from '@/modules/messages/logic/group-permission.service.js';
+import type { ChatRepository } from '@/modules/messages/logic/ports/chat.repository.js';
+import type { ChatMemberRepository } from '@/modules/messages/logic/ports/chat-member.repository.js';
+
+const CHAT = '00000000-0000-7000-8000-000000000010';
+const OWNER = '00000000-0000-7000-8000-000000000001';
+const ADMIN = '00000000-0000-7000-8000-000000000002';
+const MEMBER = '00000000-0000-7000-8000-000000000003';
+const OTHER_ADMIN = '00000000-0000-7000-8000-000000000004';
+const OUTSIDER = '00000000-0000-7000-8000-000000000005';
+
+function membership(
+  userId: string,
+  role: ChatMemberRole,
+  leftAt: Date | null = null,
+): ChatMemberRecord {
+  return new ChatMemberRecord(CHAT, userId, role, new Date(), leftAt);
+}
+
+function setup(chatType: 'group' | 'direct' = 'group') {
+  const chats = { findById: vi.fn(async () => ({ id: CHAT, type: chatType })) };
+  const members = {
+    find: vi.fn(async (_chatId: string, userId: string): Promise<ChatMemberRecord | null> => {
+      switch (userId) {
+        case OWNER:
+          return membership(OWNER, 'owner');
+        case ADMIN:
+          return membership(ADMIN, 'admin');
+        case OTHER_ADMIN:
+          return membership(OTHER_ADMIN, 'admin');
+        case MEMBER:
+          return membership(MEMBER, 'member');
+        default:
+          return null;
+      }
+    }),
+  };
+
+  return {
+    chats,
+    members,
+    service: new GroupPermissionService(
+      chats as unknown as ChatRepository,
+      members as unknown as ChatMemberRepository,
+    ),
+  };
+}
+
+describe('GroupPermissionService', () => {
+  it('is a no-op outside group chats', async () => {
+    const { members, service } = setup('direct');
+
+    await expect(service.assertCanPost(CHAT, MEMBER)).resolves.toBeUndefined();
+    await expect(service.assertCanModifyMessage(CHAT, MEMBER, OWNER)).resolves.toBeUndefined();
+    await expect(service.assertCanDownload(CHAT, MEMBER)).resolves.toBeUndefined();
+    expect(members.find).not.toHaveBeenCalled();
+  });
+
+  it('requires an active group membership for posts and downloads', async () => {
+    const { members, service } = setup();
+
+    await expect(service.assertCanPost(CHAT, MEMBER)).resolves.toBeUndefined();
+    await expect(service.assertCanDownload(CHAT, ADMIN)).resolves.toBeUndefined();
+
+    members.find.mockResolvedValueOnce(membership(MEMBER, 'member', new Date()));
+    await expect(service.assertCanPost(CHAT, MEMBER)).rejects.toBeInstanceOf(
+      NotChatMemberException,
+    );
+
+    members.find.mockResolvedValueOnce(null);
+    await expect(service.assertCanDownload(CHAT, OUTSIDER)).rejects.toBeInstanceOf(
+      NotChatMemberException,
+    );
+  });
+
+  it('allows senders, admins on non-owner messages, and owners to modify', async () => {
+    const { service } = setup();
+
+    await expect(service.assertCanModifyMessage(CHAT, MEMBER, MEMBER)).resolves.toBeUndefined();
+    await expect(service.assertCanModifyMessage(CHAT, ADMIN, MEMBER)).resolves.toBeUndefined();
+    await expect(service.assertCanModifyMessage(CHAT, ADMIN, OTHER_ADMIN)).resolves.toBeUndefined();
+    await expect(service.assertCanModifyMessage(CHAT, OWNER, MEMBER)).resolves.toBeUndefined();
+    await expect(service.assertCanModifyMessage(CHAT, OWNER, ADMIN)).resolves.toBeUndefined();
+  });
+
+  it('rejects members on others messages and admins on owner messages', async () => {
+    const { service } = setup();
+
+    await expect(service.assertCanModifyMessage(CHAT, MEMBER, ADMIN)).rejects.toBeInstanceOf(
+      ForbiddenException,
+    );
+    await expect(service.assertCanModifyMessage(CHAT, ADMIN, OWNER)).rejects.toBeInstanceOf(
+      ForbiddenException,
+    );
+  });
+});

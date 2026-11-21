@@ -675,6 +675,9 @@ describe('Messaging repositories', () => {
     await members.setSelfDestructPreset(chat.id, guest.id, '7d');
     const before = await members.find(chat.id, guest.id);
     expect(before).not.toBeNull();
+    if (!before) {
+      throw new Error('Expected membership before soft leave');
+    }
 
     expect(await members.softLeave(chat.id, guest.id, new Date())).toBe(true);
     expect(await members.softLeave(chat.id, guest.id, new Date())).toBe(false);
@@ -688,7 +691,7 @@ describe('Messaging repositories', () => {
     expect(reactivated.lastReadMessageId).toBe(before?.lastReadMessageId);
     expect(reactivated.mutedAt).toEqual(before?.mutedAt);
     expect(reactivated.selfDestructPreset).toBe('7d');
-    expect(reactivated.joinedAt.getTime()).toBeGreaterThan(before!.joinedAt.getTime());
+    expect(reactivated.joinedAt.getTime()).toBeGreaterThan(before.joinedAt.getTime());
     expect(await members.countActive(chat.id)).toBe(2);
   });
 

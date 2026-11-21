@@ -50,10 +50,7 @@ export class GroupPermissionService {
   }
 
   /** Returns null outside groups; otherwise requires an active membership. */
-  private async requireActiveRole(
-    chatId: string,
-    userId: string,
-  ): Promise<ChatMemberRole | null> {
+  private async requireActiveRole(chatId: string, userId: string): Promise<ChatMemberRole | null> {
     const chat = await this.chats.findById(chatId);
 
     if (chat?.type !== 'group') {

@@ -210,11 +210,7 @@ describe('MessageService media behavior', () => {
     await service.remove('sender1', 'chat1', 'msg1');
     expect(deleted).toEqual(['msg1']);
     expect(released).toEqual(['media1']);
-    expect(permissions.assertCanModifyMessage).toHaveBeenCalledWith(
-      'chat1',
-      'sender1',
-      'sender1',
-    );
+    expect(permissions.assertCanModifyMessage).toHaveBeenCalledWith('chat1', 'sender1', 'sender1');
   });
 
   it('still forbids non-sender deletion', async () => {
@@ -263,11 +259,7 @@ describe('MessageService media behavior', () => {
 
     await service.remove('sender1', 'chat1', 'msg1');
 
-    expect(permissions.assertCanModifyMessage).toHaveBeenCalledWith(
-      'chat1',
-      'sender1',
-      'sender1',
-    );
+    expect(permissions.assertCanModifyMessage).toHaveBeenCalledWith('chat1', 'sender1', 'sender1');
     expect(deleted).toEqual(['msg1']);
   });
 

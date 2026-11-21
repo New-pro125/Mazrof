@@ -237,12 +237,10 @@ describe('GroupService', () => {
       async (_chatId: string, userId: string): Promise<ChatMemberRecord | null> =>
         userId === OWNER ? membership(OWNER, 'owner') : membership(GUEST, targetRole),
     );
-    members.setRole.mockImplementation(
-      async (_chatId: string, userId: string, role: ChatMemberRole): Promise<ChatMemberRecord> => {
-        targetRole = role as 'member' | 'admin';
-        return membership(userId, targetRole);
-      },
-    );
+    members.setRole.mockImplementation((_chatId: string, userId: string, role: ChatMemberRole) => {
+      targetRole = role as 'member' | 'admin';
+      return Promise.resolve(membership(userId, targetRole));
+    });
     users.findSummaries.mockImplementation(async (ids: readonly string[]) =>
       ids.map((id) => ({ id, username: null, displayName: 'Guest', avatarKey: null })),
     );
@@ -288,9 +286,7 @@ describe('GroupService', () => {
     const { service, chats, members } = makeService();
 
     chats.findById.mockResolvedValue(chat());
-    members.find
-      .mockResolvedValueOnce(membership(OWNER, 'owner'))
-      .mockResolvedValueOnce(null);
+    members.find.mockResolvedValueOnce(membership(OWNER, 'owner')).mockResolvedValueOnce(null);
     await expect(service.promoteAdmin(OWNER, chat().id, GUEST)).rejects.toBeInstanceOf(
       NotFoundException,
     );

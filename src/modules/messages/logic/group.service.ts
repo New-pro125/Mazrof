@@ -113,11 +113,11 @@ export class GroupService {
     await this.members.softLeave(chatId, userId, new Date());
   }
 
-  async promoteAdmin(ownerId: string, chatId: string, userId: string): Promise<GroupMemberView> {
+  promoteAdmin(ownerId: string, chatId: string, userId: string): Promise<GroupMemberView> {
     return this.changeRole(ownerId, chatId, userId, 'admin');
   }
 
-  async demoteAdmin(ownerId: string, chatId: string, userId: string): Promise<GroupMemberView> {
+  demoteAdmin(ownerId: string, chatId: string, userId: string): Promise<GroupMemberView> {
     return this.changeRole(ownerId, chatId, userId, 'member');
   }
 

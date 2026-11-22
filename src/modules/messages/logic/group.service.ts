@@ -7,11 +7,7 @@ import {
   OwnerRoleImmutableException,
   UserBlockedException,
 } from '@/core/errors/domain.error.js';
-import {
-  BadRequestException,
-  ForbiddenException,
-  NotFoundException,
-} from '@/core/errors/http.error.js';
+import { BadRequestException, NotFoundException } from '@/core/errors/http.error.js';
 import type { UserBlockReader } from '@/core/privacy/user-block.reader.js';
 import type { UserSummaryReader } from '@/core/users/user-summary.reader.js';
 import type { UsernameReader } from '@/core/users/username.reader.js';
@@ -20,7 +16,7 @@ import type {
   ChatMemberRecord,
   ChatMemberRole,
 } from '@/modules/messages/logic/entities/chat-member-record.js';
-import type { ChatRecord } from '@/modules/messages/logic/entities/chat-record.js';
+import type { GroupVisibility } from '@/modules/messages/logic/entities/chat-record.js';
 import type { ChatView } from '@/modules/messages/logic/entities/chat-view.js';
 import { GroupMemberView } from '@/modules/messages/logic/entities/group-member-view.js';
 import {
@@ -68,10 +64,21 @@ export class GroupService {
   }
 
   async listMembers(viewerId: string, chatId: string): Promise<GroupMemberView[]> {
-    await this.requireGroup(chatId);
+    await this.policy.requireGroup(chatId);
     await this.policy.requireMember(chatId, viewerId);
 
     return this.toMemberViews(await this.members.listByChat(chatId));
+  }
+
+  async setVisibility(
+    ownerId: string,
+    chatId: string,
+    visibility: GroupVisibility,
+  ): Promise<ChatView> {
+    const chat = await this.policy.requireGroupOwner(chatId, ownerId);
+    const updated = await this.chats.setVisibility(chat.id, visibility);
+
+    return this.chatService.view(updated, ownerId);
   }
 
   async addMembers(
@@ -79,8 +86,8 @@ export class GroupService {
     chatId: string,
     references: readonly string[],
   ): Promise<GroupMemberView[]> {
-    await this.requireGroup(chatId);
-    await this.requireOwner(chatId, ownerId);
+    await this.policy.requireGroup(chatId);
+    await this.policy.requireGroupOwner(chatId, ownerId);
 
     const memberIds = await this.resolve(ownerId, references);
     const result = await this.members.addMany(chatId, memberIds, this.config.groups.maxMembers);
@@ -93,8 +100,8 @@ export class GroupService {
   }
 
   async removeMember(ownerId: string, chatId: string, userId: string): Promise<void> {
-    await this.requireGroup(chatId);
-    await this.requireOwner(chatId, ownerId);
+    await this.policy.requireGroup(chatId);
+    await this.policy.requireGroupOwner(chatId, ownerId);
 
     const target = await this.members.find(chatId, userId);
 
@@ -122,7 +129,7 @@ export class GroupService {
   }
 
   async leave(chatId: string, userId: string): Promise<void> {
-    await this.requireGroup(chatId);
+    await this.policy.requireGroup(chatId);
 
     const membership = await this.members.find(chatId, userId);
 
@@ -138,8 +145,8 @@ export class GroupService {
   }
 
   async deleteGroup(ownerId: string, chatId: string): Promise<void> {
-    await this.requireGroup(chatId);
-    await this.requireOwner(chatId, ownerId);
+    await this.policy.requireGroup(chatId);
+    await this.policy.requireGroupOwner(chatId, ownerId);
     await this.chats.delete(chatId);
   }
 
@@ -149,8 +156,8 @@ export class GroupService {
     userId: string,
     role: Exclude<ChatMemberRole, 'owner'>,
   ): Promise<GroupMemberView> {
-    await this.requireGroup(chatId);
-    await this.requireOwner(chatId, ownerId);
+    await this.policy.requireGroup(chatId);
+    await this.policy.requireGroupOwner(chatId, ownerId);
 
     const target = await this.members.find(chatId, userId);
 
@@ -180,24 +187,6 @@ export class GroupService {
     }
 
     return view;
-  }
-
-  private async requireGroup(chatId: string): Promise<ChatRecord> {
-    const chat = await this.chats.findById(chatId);
-
-    if (chat?.type !== 'group') {
-      throw new NotFoundException('Group not found');
-    }
-
-    return chat;
-  }
-
-  private async requireOwner(chatId: string, userId: string): Promise<void> {
-    const membership = await this.members.find(chatId, userId);
-
-    if (!membership || membership.leftAt !== null || membership.role !== 'owner') {
-      throw new ForbiddenException('Only the group owner may perform this action');
-    }
   }
 
   private async resolve(ownerId: string, references: readonly string[]): Promise<string[]> {

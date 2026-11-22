@@ -1,4 +1,8 @@
-import type { ChatRecord, ChatType } from '@/modules/messages/logic/entities/chat-record.js';
+import type {
+  ChatRecord,
+  ChatType,
+  GroupVisibility,
+} from '@/modules/messages/logic/entities/chat-record.js';
 
 /** Input accepted when creating a chat. */
 export interface CreateChatInput {
@@ -25,6 +29,9 @@ export interface ChatRepository {
   ): Promise<ChatRecord>;
 
   findById(id: string): Promise<ChatRecord | null>;
+
+  /** Updates group visibility and returns the refreshed row. */
+  setVisibility(chatId: string, visibility: GroupVisibility): Promise<ChatRecord>;
 
   /** Looks up the single direct chat for a deterministic pair key. */
   findDirectByKey(directKey: string): Promise<ChatRecord | null>;

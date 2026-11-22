@@ -15,6 +15,7 @@ import {
   createGroupSchema,
   editMessageSchema,
   forwardMessageSchema,
+  inviteTokenParamsSchema,
   listMentionsQuerySchema,
   listMessagesQuerySchema,
   markReadSchema,
@@ -30,6 +31,7 @@ import {
   sendMediaMessageSchema,
   sendMessageSchema,
   sendSecretMessageSchema,
+  setGroupVisibilitySchema,
   setMuteSchema,
   setSelfDestructSchema,
 } from '@/modules/messages/web/dto/message.schemas.js';
@@ -138,6 +140,29 @@ const groupMemberListResponse = successEnvelope(
   'GroupMemberListResponse',
 );
 const groupMemberResponse = successEnvelope(groupMemberSchema, 'GroupMemberResponse');
+
+const groupInviteViewSchema = z
+  .object({
+    tokenHint: z.string().length(4),
+    createdAt: z.iso.datetime(),
+    updatedAt: z.iso.datetime(),
+  })
+  .meta({ id: 'GroupInvite' });
+
+const groupInviteIssueSchema = groupInviteViewSchema
+  .extend({
+    token: z.string(),
+    url: z.url(),
+    rotated: z.boolean(),
+  })
+  .meta({ id: 'GroupInviteIssue' });
+
+const groupInviteResponse = successEnvelope(groupInviteViewSchema, 'GroupInviteResponse');
+const groupInviteIssueResponse = successEnvelope(
+  groupInviteIssueSchema,
+  'GroupInviteIssueResponse',
+);
+
 const readWatermarkResponse = successEnvelope(readWatermarkSchema, 'ReadWatermarkResponse');
 const messageResponse = successEnvelope(messageSchema, 'MessageResponse');
 const messageListResponse = successEnvelope(z.array(messageSchema), 'MessageListResponse');
@@ -259,6 +284,67 @@ export const messageContracts = {
     request: { body: createGroupSchema },
     responses: {
       201: { description: 'The new group', schema: chatResponse },
+      ...commonErrorResponses,
+      409: conflictErrorResponse,
+    },
+  },
+  setVisibility: {
+    operationId: 'chats.setVisibility',
+    tags: ['Chats'],
+    summary: 'Change group visibility',
+    description: 'Owner only. Visibility is metadata only; public groups are not discoverable yet.',
+    security: bearerSecurity,
+    request: { params: chatParamsSchema, body: setGroupVisibilitySchema },
+    responses: {
+      200: { description: 'The updated group', schema: chatResponse },
+      ...commonErrorResponses,
+    },
+  },
+  getInvite: {
+    operationId: 'chats.getInvite',
+    tags: ['Chats'],
+    summary: 'Read group invite metadata',
+    description: 'Owner only. Returns the token hint and timestamps; never returns the raw token.',
+    security: bearerSecurity,
+    request: { params: chatParamsSchema },
+    responses: {
+      200: { description: 'The active invite metadata', schema: groupInviteResponse },
+      ...commonErrorResponses,
+    },
+  },
+  issueInvite: {
+    operationId: 'chats.issueInvite',
+    tags: ['Chats'],
+    summary: 'Issue or rotate a group invite',
+    description:
+      'Owner only. Creates the first invite with 201, or rotates it with 200. The raw token and URL are returned once.',
+    security: bearerSecurity,
+    request: { params: chatParamsSchema },
+    responses: {
+      200: { description: 'The rotated invite', schema: groupInviteIssueResponse },
+      201: { description: 'The newly issued invite', schema: groupInviteIssueResponse },
+      ...commonErrorResponses,
+    },
+  },
+  revokeInvite: {
+    operationId: 'chats.revokeInvite',
+    tags: ['Chats'],
+    summary: 'Revoke a group invite',
+    description: 'Owner only. Deletes the active invite; repeating the call is a successful no-op.',
+    security: bearerSecurity,
+    request: { params: chatParamsSchema },
+    responses: { 204: noContentResponse, ...commonErrorResponses },
+  },
+  joinByInvite: {
+    operationId: 'chats.joinByInvite',
+    tags: ['Chats'],
+    summary: 'Join a group with an invite token',
+    description:
+      'Verified user only. Adds or reactivates the caller as a member. Unknown, revoked, and rotated tokens return 404 GROUP_INVITE_INVALID.',
+    security: bearerSecurity,
+    request: { params: inviteTokenParamsSchema },
+    responses: {
+      200: { description: 'The joined group', schema: chatResponse },
       ...commonErrorResponses,
       409: conflictErrorResponse,
     },

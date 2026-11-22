@@ -1,5 +1,9 @@
 import type { UserSummary } from '@/core/users/user-summary.reader.js';
-import type { ChatRecord, ChatType } from '@/modules/messages/logic/entities/chat-record.js';
+import type {
+  ChatRecord,
+  ChatType,
+  GroupVisibility,
+} from '@/modules/messages/logic/entities/chat-record.js';
 import type { SelfDestructPreset } from '@/modules/messages/logic/entities/self-destruct-preset.js';
 
 /**
@@ -16,6 +20,7 @@ export class ChatView {
   readonly id: string;
   readonly type: ChatType;
   readonly title: string | null;
+  readonly visibility: GroupVisibility;
   readonly createdAt: Date;
   readonly updatedAt: Date;
 
@@ -30,6 +35,7 @@ export class ChatView {
     this.id = chat.id;
     this.type = chat.type;
     this.title = chat.title;
+    this.visibility = chat.visibility;
     this.createdAt = chat.createdAt;
     this.updatedAt = chat.updatedAt;
   }

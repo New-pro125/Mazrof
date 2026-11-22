@@ -1,6 +1,10 @@
 import type { InferSelectModel } from 'drizzle-orm';
 import { chats } from '@/core/database/schema/index.js';
-import { ChatRecord, type ChatType } from '@/modules/messages/logic/entities/chat-record.js';
+import {
+  ChatRecord,
+  type ChatType,
+  type GroupVisibility,
+} from '@/modules/messages/logic/entities/chat-record.js';
 
 /** Explicit column selection for the `chats` table. */
 export const chatSelection = {
@@ -8,6 +12,7 @@ export const chatSelection = {
   type: chats.type,
   title: chats.title,
   directKey: chats.directKey,
+  visibility: chats.visibility,
   createdBy: chats.createdBy,
   createdAt: chats.createdAt,
   updatedAt: chats.updatedAt,
@@ -25,6 +30,7 @@ export class ChatMapper {
       row.createdBy,
       row.createdAt,
       row.updatedAt,
+      row.visibility as GroupVisibility,
     );
   }
 }

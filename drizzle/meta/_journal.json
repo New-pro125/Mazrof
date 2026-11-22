@@ -176,6 +176,13 @@
       "when": 1795247730403,
       "tag": "0024_dark_toro",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1795373728152,
+      "tag": "0025_yielding_blue_marvel",
+      "breakpoints": true
     }
   ]
 }

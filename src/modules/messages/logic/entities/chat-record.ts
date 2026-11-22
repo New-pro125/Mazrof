@@ -1,5 +1,7 @@
 export type ChatType = 'direct' | 'secret' | 'group' | 'channel';
 
+export type GroupVisibility = 'private' | 'public';
+
 /**
  * A chat: a direct or secret conversation, a group, or a channel.
  *
@@ -16,5 +18,6 @@ export class ChatRecord {
     readonly createdBy: string | null,
     readonly createdAt: Date,
     readonly updatedAt: Date,
+    readonly visibility: GroupVisibility = 'private',
   ) {}
 }

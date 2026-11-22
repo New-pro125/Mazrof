@@ -1,16 +1,19 @@
 import { inject, injectable } from 'inversify';
 import { CORE_TYPES } from '@/core/container/core.types.js';
 import { NotChatMemberException, UserBlockedException } from '@/core/errors/domain.error.js';
+import { ForbiddenException, NotFoundException } from '@/core/errors/http.error.js';
 import type { UserBlockReader } from '@/core/privacy/user-block.reader.js';
+import type { ChatRecord } from '@/modules/messages/logic/entities/chat-record.js';
+import type { ChatRepository } from '@/modules/messages/logic/ports/chat.repository.js';
 import type { ChatMemberRepository } from '@/modules/messages/logic/ports/chat-member.repository.js';
 import { MESSAGES_TYPES } from '@/modules/messages/messages.types.js';
 
 /**
  * Shared authorization rules for messaging.
  *
- * Membership and block checks are needed by both chat and message flows, so
- * they live in one service rather than being duplicated in each caller. A
- * conversation is unavailable when either participant has blocked the other.
+ * Membership, group, owner, and block checks live here so chat, group, and
+ * invite flows cannot drift. A conversation is unavailable when either
+ * participant has blocked the other.
  */
 @injectable()
 export class MessagingPolicy {
@@ -18,6 +21,7 @@ export class MessagingPolicy {
     @inject(MESSAGES_TYPES.ChatMemberRepository)
     private readonly members: ChatMemberRepository,
     @inject(CORE_TYPES.UserBlockReader) private readonly blocks: UserBlockReader,
+    @inject(MESSAGES_TYPES.ChatRepository) private readonly chats: ChatRepository,
   ) {}
 
   async requireMember(chatId: string, userId: string): Promise<void> {
@@ -26,6 +30,27 @@ export class MessagingPolicy {
     if (!membership || membership.leftAt !== null) {
       throw new NotChatMemberException();
     }
+  }
+
+  async requireGroup(chatId: string): Promise<ChatRecord> {
+    const chat = await this.chats.findById(chatId);
+
+    if (chat?.type !== 'group') {
+      throw new NotFoundException('Group not found');
+    }
+
+    return chat;
+  }
+
+  async requireGroupOwner(chatId: string, userId: string): Promise<ChatRecord> {
+    const chat = await this.requireGroup(chatId);
+    const membership = await this.members.find(chatId, userId);
+
+    if (!membership || membership.leftAt !== null || membership.role !== 'owner') {
+      throw new ForbiddenException('Only the group owner may perform this action');
+    }
+
+    return chat;
   }
 
   async assertChatUnblocked(chatId: string, userId: string): Promise<void> {

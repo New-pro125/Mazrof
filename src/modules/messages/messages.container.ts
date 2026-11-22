@@ -5,6 +5,7 @@ import { RequestScopeMiddleware } from '@/core/http/middleware/request-scope.js'
 import type { MediaReferenceReader } from '@/core/media/media-reference.port.js';
 import { PostgresChatRepository } from '@/modules/messages/data/postgres-chat.repository.js';
 import { PostgresChatMemberRepository } from '@/modules/messages/data/postgres-chat-member.repository.js';
+import { PostgresGroupInviteRepository } from '@/modules/messages/data/postgres-group-invite.repository.js';
 import { PostgresMessageRepository } from '@/modules/messages/data/postgres-message.repository.js';
 import { PostgresMessageDraftRepository } from '@/modules/messages/data/postgres-message-draft.repository.js';
 import { PostgresMessageMentionRepository } from '@/modules/messages/data/postgres-message-mention.repository.js';
@@ -23,6 +24,7 @@ import { PinService } from '@/modules/messages/logic/pin.service.js';
 import { PinCleanupWorker } from '@/modules/messages/logic/pin-cleanup.worker.js';
 import type { ChatRepository } from '@/modules/messages/logic/ports/chat.repository.js';
 import type { ChatMemberRepository } from '@/modules/messages/logic/ports/chat-member.repository.js';
+import type { GroupInviteRepository } from '@/modules/messages/logic/ports/group-invite.repository.js';
 import type { MessageRepository } from '@/modules/messages/logic/ports/message.repository.js';
 import type { MessageDraftRepository } from '@/modules/messages/logic/ports/message-draft.repository.js';
 import type { MessageMentionRepository } from '@/modules/messages/logic/ports/message-mention.repository.js';
@@ -72,6 +74,9 @@ export class MessagesContainer extends Container {
       .inSingletonScope();
     this.bind<MessageMentionRepository>(MESSAGES_TYPES.MessageMentionRepository)
       .to(PostgresMessageMentionRepository)
+      .inSingletonScope();
+    this.bind<GroupInviteRepository>(MESSAGES_TYPES.GroupInviteRepository)
+      .to(PostgresGroupInviteRepository)
       .inSingletonScope();
 
     this.bind<MessagingPolicy>(MESSAGES_TYPES.MessagingPolicy)

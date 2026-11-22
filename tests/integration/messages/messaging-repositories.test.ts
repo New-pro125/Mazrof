@@ -793,4 +793,36 @@ describe('Messaging repositories', () => {
     expect(await members.softLeave(chat.id, guest.id, new Date())).toBe(true);
     expect(await members.setRole(chat.id, guest.id, 'admin')).toBeNull();
   });
+
+  it('reactivates a soft-left admin as a member for invite redemption, preserving preferences', async () => {
+    const owner = await auth.createUser();
+    const formerAdmin = await auth.createUser();
+    const chat = await chats.createGroup(
+      { type: 'group', title: 'Team', directKey: null, createdBy: owner.id },
+      owner.id,
+      [formerAdmin.id],
+    );
+    expect(await members.setRole(chat.id, formerAdmin.id, 'admin')).toMatchObject({
+      role: 'admin',
+    });
+    await members.markRead(chat.id, formerAdmin.id, '00000000-0000-7000-8000-000000000001');
+    await members.setMute(chat.id, formerAdmin.id, new Date(), null);
+    await members.setSelfDestructPreset(chat.id, formerAdmin.id, '7d');
+    const before = await members.find(chat.id, formerAdmin.id);
+    expect(before?.role).toBe('admin');
+    await members.softLeave(chat.id, formerAdmin.id, new Date());
+
+    const added = await members.addInvitee(chat.id, [formerAdmin.id], 3);
+
+    expect(added.full).toBe(false);
+    expect(added.added).toHaveLength(1);
+    expect(added.added[0]).toMatchObject({ userId: formerAdmin.id, role: 'member', leftAt: null });
+    expect(added.added[0]?.lastReadMessageId).toBe(before?.lastReadMessageId);
+    expect(added.added[0]?.mutedAt).toEqual(before?.mutedAt);
+    expect(added.added[0]?.selfDestructPreset).toBe('7d');
+
+    const ownerAdd = await members.addMany(chat.id, [formerAdmin.id], 3);
+    expect(await members.listByChat(chat.id)).toHaveLength(2);
+    expect(ownerAdd.full).toBe(false);
+  });
 });

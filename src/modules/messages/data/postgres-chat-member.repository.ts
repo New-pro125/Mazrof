@@ -267,6 +267,73 @@ export class PostgresChatMemberRepository implements ChatMemberRepository {
     }
   }
 
+  async addInvitee(
+    chatId: string,
+    userIds: readonly string[],
+    maxMembers: number,
+  ): Promise<{ added: ChatMemberRecord[]; full: boolean }> {
+    const uniqueIds = [...new Set(userIds.map((id) => id.toLowerCase()))];
+
+    if (uniqueIds.length === 0) {
+      return { added: [], full: false };
+    }
+
+    try {
+      return await this.db.transaction(async (tx) => {
+        const locked = await tx
+          .select({ id: chats.id })
+          .from(chats)
+          .where(eq(chats.id, chatId))
+          .limit(1)
+          .for('update');
+
+        if (!locked[0]) {
+          throw new PersistenceException('Failed to add invitee: chat not found');
+        }
+
+        const active = await tx
+          .select({ userId: chatMembers.userId })
+          .from(chatMembers)
+          .where(and(eq(chatMembers.chatId, chatId), isNull(chatMembers.leftAt)));
+        const activeIds = new Set(active.map((row) => row.userId));
+        const newcomers = uniqueIds.filter((id) => !activeIds.has(id));
+
+        if (activeIds.size + newcomers.length > maxMembers) {
+          return { added: [], full: true };
+        }
+
+        const added: ChatMemberRecord[] = [];
+
+        for (const userId of newcomers) {
+          const rows = await tx
+            .insert(chatMembers)
+            .values({ chatId, userId, role: 'member' })
+            .onConflictDoUpdate({
+              target: [chatMembers.chatId, chatMembers.userId],
+              set: { role: 'member', leftAt: null, joinedAt: sql`now()` },
+            })
+            .returning(chatMemberSelection);
+
+          const row = rows[0];
+
+          if (!row) {
+            throw new PersistenceException('PostgreSQL did not return the invited membership');
+          }
+
+          added.push(this.mapper.toRecord(row));
+        }
+
+        return { added, full: false };
+      });
+    } catch (error) {
+      if (error instanceof PersistenceException) {
+        throw error;
+      }
+
+      throw new PersistenceException('Failed to add invitee', { cause: error });
+    }
+  }
+
   async markRead(chatId: string, userId: string, messageId: string): Promise<ChatMemberRecord> {
     try {
       const rows = await this.db

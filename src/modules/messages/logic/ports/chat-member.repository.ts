@@ -47,6 +47,17 @@ export interface ChatMemberRepository {
   ): Promise<{ added: ChatMemberRecord[]; full: boolean }>;
 
   /**
+   * Invite-redemption admission. Uses the same chat-row lock and cap as
+   * `addMany`, but a reactivated row is forced to `member`; read/mute/timer
+   * state is preserved.
+   */
+  addInvitee(
+    chatId: string,
+    userIds: readonly string[],
+    maxMembers: number,
+  ): Promise<{ added: ChatMemberRecord[]; full: boolean }>;
+
+  /**
    * Advances the read watermark only when `messageId` is newer than the stored
    * id. Returns the current membership row, including on a stale no-op.
    */

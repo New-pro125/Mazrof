@@ -28,6 +28,9 @@ export const openDirectChatSchema = z.object({
 /** PostgreSQL UUIDs are case-insensitive; keep comparisons canonical in the app. */
 const canonicalUuidSchema = z.uuid().transform((value) => value.toLowerCase());
 
+/** Group privacy flag. It is metadata only until global discovery ships. */
+export const groupVisibilitySchema = z.enum(['private', 'public']);
+
 /** Route parameters for chat-scoped operations. */
 export const chatParamsSchema = z.object({
   chatId: canonicalUuidSchema,

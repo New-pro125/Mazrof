@@ -35,6 +35,7 @@ export class TestApp {
     await this.pool.query(`
       TRUNCATE TABLE
         chat_members,
+        group_invites,
         chats,
         email_verification_codes,
         media_objects,

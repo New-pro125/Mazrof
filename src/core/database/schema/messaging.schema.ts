@@ -52,12 +52,14 @@ export const chats = pgTable(
     type: text('type').notNull(),
     title: text('title'),
     directKey: text('direct_key'),
+    visibility: text('visibility').notNull().default('private'),
     createdBy: uuid('created_by').references(() => users.id, { onDelete: 'set null' }),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [
     check('chats_type_check', sql`${table.type} in ('direct', 'secret', 'group', 'channel')`),
+    check('chats_visibility_check', sql`${table.visibility} in ('private', 'public')`),
     check(
       'chats_shape_check',
       sql`(${table.type} in ('direct', 'secret') and ${table.title} is null and ${table.directKey} is not null) or (${table.type} not in ('direct', 'secret') and ${table.title} is not null and ${table.directKey} is null)`,
@@ -70,6 +72,32 @@ export const chats = pgTable(
       .on(table.directKey)
       .where(sql`${table.directKey} is not null`),
     index('chats_created_by_index').on(table.createdBy),
+  ],
+);
+
+/**
+ * One active, reusable invite per group.
+ *
+ * Only the SHA-256 hash and a display hint are stored. The raw token is shown
+ * once when it is issued or rotated; revocation deletes the row.
+ */
+export const groupInvites = pgTable(
+  'group_invites',
+  {
+    chatId: uuid('chat_id')
+      .notNull()
+      .references(() => chats.id, { onDelete: 'cascade' }),
+    tokenHash: text('token_hash').notNull(),
+    tokenHint: text('token_hint').notNull(),
+    createdBy: uuid('created_by').references(() => users.id, { onDelete: 'set null' }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.chatId], name: 'group_invites_pkey' }),
+    uniqueIndex('group_invites_token_hash_unique').on(table.tokenHash),
+    check('group_invites_token_hash_check', sql`char_length(${table.tokenHash}) = 64`),
+    check('group_invites_token_hint_check', sql`char_length(${table.tokenHint}) = 4`),
   ],
 );
 

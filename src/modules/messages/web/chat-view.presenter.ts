@@ -9,6 +9,7 @@ export class ChatViewPresenter {
       id: chat.id,
       type: chat.type,
       title: chat.title,
+      visibility: chat.type === 'group' ? chat.visibility : null,
       unreadCount: chat.unreadCount,
       selfDestructPreset: chat.selfDestructPreset,
       muted: chat.muted,

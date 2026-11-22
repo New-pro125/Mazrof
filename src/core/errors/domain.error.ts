@@ -406,3 +406,22 @@ export class OwnerRoleImmutableException extends DomainException {
     super(message, options);
   }
 }
+
+export class GroupInviteNotFoundException extends DomainException {
+  readonly code = ErrorCode.GROUP_INVITE_NOT_FOUND;
+
+  constructor(message = 'This group does not have an active invite', options?: AppErrorOptions) {
+    super(message, options);
+  }
+}
+
+export class GroupInviteInvalidException extends DomainException {
+  readonly code = ErrorCode.GROUP_INVITE_INVALID;
+
+  constructor(
+    message = 'This group invite is invalid or no longer active',
+    options?: AppErrorOptions,
+  ) {
+    super(message, options);
+  }
+}

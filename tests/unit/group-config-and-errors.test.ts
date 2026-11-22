@@ -3,6 +3,8 @@ import type { AppConfig } from '@/core/config/app.config.js';
 import { GroupConfig } from '@/core/config/app.config.js';
 import {
   GroupFullException,
+  GroupInviteInvalidException,
+  GroupInviteNotFoundException,
   OwnerCannotLeaveException,
   OwnerRoleImmutableException,
 } from '@/core/errors/domain.error.js';
@@ -39,6 +41,17 @@ describe('group error mapping', () => {
     expect(mapper.map(new OwnerRoleImmutableException())).toMatchObject({
       status: 409,
       code: ErrorCode.OWNER_ROLE_IMMUTABLE,
+    });
+  });
+
+  it('maps invite read and redeem failures to distinct 404 codes', () => {
+    expect(mapper.map(new GroupInviteNotFoundException())).toMatchObject({
+      status: 404,
+      code: ErrorCode.GROUP_INVITE_NOT_FOUND,
+    });
+    expect(mapper.map(new GroupInviteInvalidException())).toMatchObject({
+      status: 404,
+      code: ErrorCode.GROUP_INVITE_INVALID,
     });
   });
 });

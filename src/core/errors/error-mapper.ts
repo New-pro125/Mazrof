@@ -30,6 +30,8 @@ const STATUS_BY_DOMAIN_CODE: Partial<Record<ErrorCode, number>> = {
   [ErrorCode.GROUP_FULL]: 409,
   [ErrorCode.OWNER_CANNOT_LEAVE]: 409,
   [ErrorCode.OWNER_ROLE_IMMUTABLE]: 409,
+  [ErrorCode.GROUP_INVITE_NOT_FOUND]: 404,
+  [ErrorCode.GROUP_INVITE_INVALID]: 404,
   [ErrorCode.CAPTCHA_REQUIRED]: 400,
   [ErrorCode.CAPTCHA_INVALID]: 400,
   [ErrorCode.CAPTCHA_UNAVAILABLE]: 503,

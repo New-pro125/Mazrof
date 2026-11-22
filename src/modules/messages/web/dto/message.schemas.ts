@@ -31,6 +31,18 @@ const canonicalUuidSchema = z.uuid().transform((value) => value.toLowerCase());
 /** Group privacy flag. It is metadata only until global discovery ships. */
 export const groupVisibilitySchema = z.enum(['private', 'public']);
 
+export const setGroupVisibilitySchema = z.object({
+  visibility: groupVisibilitySchema,
+});
+
+/** Bounded path token: malformed-looking values still resolve to GROUP_INVITE_INVALID. */
+export const inviteTokenParamsSchema = z.object({
+  token: z.string().min(1).max(128),
+});
+
+export type SetGroupVisibilitySchema = z.infer<typeof setGroupVisibilitySchema>;
+export type InviteTokenParamsSchema = z.infer<typeof inviteTokenParamsSchema>;
+
 /** Route parameters for chat-scoped operations. */
 export const chatParamsSchema = z.object({
   chatId: canonicalUuidSchema,

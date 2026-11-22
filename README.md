@@ -279,6 +279,11 @@ use the shared `rl:messages:` bucket (120 requests per 15 minutes).
 | `POST`   | `/api/chats`                                     | Open (or retrieve) a direct chat                                       |
 | `GET`    | `/api/chats`                                     | List the caller's chats, most active first                             |
 | `POST`   | `/api/chats/group`                               | Create a group with an owner and initial members                       |
+| `PATCH`  | `/api/chats/:chatId/visibility`                  | Change group visibility (owner only)                                   |
+| `GET`    | `/api/chats/:chatId/invite`                      | Read invite metadata and token hint (owner only)                       |
+| `POST`   | `/api/chats/:chatId/invite`                      | Issue or rotate a group invite (owner only)                            |
+| `DELETE` | `/api/chats/:chatId/invite`                      | Revoke a group invite (owner only, idempotent)                         |
+| `POST`   | `/api/chats/invite/:token/join`                  | Join a group with an invite token (verified user)                      |
 | `GET`    | `/api/chats/:chatId/members`                     | List active group members                                              |
 | `POST`   | `/api/chats/:chatId/members`                     | Add or re-add group members (owner only)                               |
 | `DELETE` | `/api/chats/:chatId/members/:userId`             | Remove a member (owner only, soft)                                     |
@@ -328,6 +333,20 @@ members or delete the group. Leaving and removal set `left_at`, hide the member
 from `GET /api/chats/:chatId/members`, and a later owner add reactivates the same
 row. The owner cannot leave (`409 OWNER_CANNOT_LEAVE`) and must delete the group
 instead. Membership changes do not change chat-list ordering.
+
+Groups are private by default. The owner may `PATCH .../visibility` with
+`{ "visibility": "private" }` or `{ "visibility": "public" }`; the flag is
+returned on group chat views and is metadata only until global discovery ships.
+One reusable invite link is active per group. `POST .../invite` returns the raw
+token and `${APP_ORIGIN}/invite/{token}` URL once (201 on first issue, 200 on
+rotation); `GET .../invite` returns only the token hint and timestamps. Only the
+SHA-256 hash is stored, so a lost link must be replaced by rotation. Rotation or
+`DELETE .../invite` invalidates earlier links immediately. A verified user with a
+valid link joins as a member immediately; an active member is a no-op, a
+soft-left member is reactivated as `member` with read/mute state preserved, and
+owner blocks plus `GROUP_MAX_MEMBERS` still return `403 USER_BLOCKED` or
+`409 GROUP_FULL`. Unknown, revoked, and rotated tokens return
+`404 GROUP_INVITE_INVALID`.
 
 Group roles are fixed. Members may post, edit/delete their own messages, and receive signed URLs
 for all group media. Admins may also edit/delete non-owner messages, including other admins'

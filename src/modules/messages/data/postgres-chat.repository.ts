@@ -4,9 +4,10 @@ import { CORE_TYPES } from '@/core/container/core.types.js';
 import { PostgresErrorInspector } from '@/core/database/database.error-inspector.js';
 import type { AppDatabase } from '@/core/database/database.provider.js';
 import { chatMembers, chats } from '@/core/database/schema/index.js';
+import { NotFoundException } from '@/core/errors/http.error.js';
 import { PersistenceException, UniqueConstraintException } from '@/core/errors/repository.error.js';
 import { ChatMapper, chatSelection } from '@/modules/messages/data/chat.mapper.js';
-import type { ChatRecord } from '@/modules/messages/logic/entities/chat-record.js';
+import type { ChatRecord, GroupVisibility } from '@/modules/messages/logic/entities/chat-record.js';
 import type {
   ChatRepository,
   CreateChatInput,
@@ -160,6 +161,30 @@ export class PostgresChatRepository implements ChatRepository {
       return rows[0] ? this.mapper.toRecord(rows[0]) : null;
     } catch (error) {
       throw new PersistenceException('Failed to load chat', { cause: error });
+    }
+  }
+
+  async setVisibility(chatId: string, visibility: GroupVisibility): Promise<ChatRecord> {
+    try {
+      const rows = await this.db
+        .update(chats)
+        .set({ visibility, updatedAt: new Date() })
+        .where(eq(chats.id, chatId))
+        .returning(chatSelection);
+
+      const row = rows[0];
+
+      if (!row) {
+        throw new NotFoundException('Group not found');
+      }
+
+      return this.mapper.toRecord(row);
+    } catch (error) {
+      if (error instanceof NotFoundException) {
+        throw error;
+      }
+
+      throw new PersistenceException('Failed to update group visibility', { cause: error });
     }
   }
 

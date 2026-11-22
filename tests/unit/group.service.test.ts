@@ -29,6 +29,7 @@ function makeService(maxMembers = 3) {
   const chats = {
     createGroup: vi.fn(),
     findById: vi.fn(),
+    setVisibility: vi.fn(),
     delete: vi.fn(),
   };
   const members = {
@@ -39,7 +40,12 @@ function makeService(maxMembers = 3) {
     setRole: vi.fn(),
   };
   const chatService = { view: vi.fn() };
-  const policy = { requireMember: vi.fn() };
+  const policy = {
+    requireMember: vi.fn(),
+    requireGroup: vi.fn(async () => chat()),
+    requireGroupOwner: vi.fn(async () => chat()),
+    assertPairUnblocked: vi.fn(),
+  };
   const usernames = { findByUsername: vi.fn() };
   const users = { findSummaries: vi.fn() };
   const blocks = { isBlockedBetween: vi.fn() };
@@ -153,8 +159,10 @@ describe('GroupService', () => {
   });
 
   it('maps a full addMany result to GROUP_FULL without writing elsewhere', async () => {
-    const { service, chats, members, users } = makeService();
+    const { service, chats, members, users, policy } = makeService();
     chats.findById.mockResolvedValue(chat());
+    policy.requireGroup.mockResolvedValue(chat());
+    policy.requireGroupOwner.mockResolvedValue(chat());
     members.find.mockResolvedValue({ role: 'owner', leftAt: null });
     users.findSummaries.mockResolvedValue([
       { id: GUEST, username: 'bobby', displayName: 'B', avatarKey: null },
@@ -168,21 +176,22 @@ describe('GroupService', () => {
   });
 
   it('rejects non-owners and non-group chats', async () => {
-    const { service, chats, members } = makeService();
-    chats.findById.mockResolvedValue(chat());
-    members.find.mockResolvedValue({ role: 'member', leftAt: null });
+    const { service, policy } = makeService();
+    policy.requireGroupOwner.mockRejectedValue(new ForbiddenException());
 
     await expect(service.addMembers(GUEST, chat().id, [])).rejects.toBeInstanceOf(
       ForbiddenException,
     );
 
-    chats.findById.mockResolvedValue({ ...chat(), type: 'direct' });
+    policy.requireGroup.mockRejectedValue(new NotFoundException());
     await expect(service.listMembers(OWNER, chat().id)).rejects.toBeInstanceOf(NotFoundException);
   });
 
   it('refuses owner leave/removal and leaves other members softly', async () => {
-    const { service, chats, members } = makeService();
+    const { service, chats, members, policy } = makeService();
     chats.findById.mockResolvedValue(chat());
+    policy.requireGroup.mockResolvedValue(chat());
+    policy.requireGroupOwner.mockResolvedValue(chat());
     members.find.mockResolvedValue({ role: 'owner', leftAt: null });
 
     await expect(service.leave(chat().id, OWNER)).rejects.toBeInstanceOf(OwnerCannotLeaveException);
@@ -196,8 +205,10 @@ describe('GroupService', () => {
   });
 
   it('refuses owner removal through a case-variant UUID', async () => {
-    const { service, chats, members } = makeService();
+    const { service, chats, members, policy } = makeService();
     chats.findById.mockResolvedValue(chat());
+    policy.requireGroup.mockResolvedValue(chat());
+    policy.requireGroupOwner.mockResolvedValue(chat());
     members.find.mockResolvedValue({ role: 'owner', leftAt: null });
 
     await expect(
@@ -229,10 +240,12 @@ describe('GroupService', () => {
   });
 
   it('promotes and demotes an active member idempotently', async () => {
-    const { service, chats, members, users } = makeService();
+    const { service, chats, members, users, policy } = makeService();
     let targetRole: 'member' | 'admin' = 'member';
 
     chats.findById.mockResolvedValue(chat());
+    policy.requireGroup.mockResolvedValue(chat());
+    policy.requireGroupOwner.mockResolvedValue(chat());
     members.find.mockImplementation(
       async (_chatId: string, userId: string): Promise<ChatMemberRecord | null> =>
         userId === OWNER ? membership(OWNER, 'owner') : membership(GUEST, targetRole),
@@ -263,9 +276,9 @@ describe('GroupService', () => {
   });
 
   it('refuses role changes by non-owners and against the owner', async () => {
-    const { service, chats, members } = makeService();
+    const { service, members, policy } = makeService();
 
-    chats.findById.mockResolvedValue(chat());
+    policy.requireGroupOwner.mockRejectedValueOnce(new ForbiddenException());
     members.find.mockResolvedValue(membership(OWNER, 'member'));
     await expect(service.promoteAdmin(GUEST, chat().id, GUEST)).rejects.toBeInstanceOf(
       ForbiddenException,
@@ -283,23 +296,21 @@ describe('GroupService', () => {
   });
 
   it('maps missing, soft-left, and non-group role targets to 404', async () => {
-    const { service, chats, members } = makeService();
+    const { service, members, policy } = makeService();
 
-    chats.findById.mockResolvedValue(chat());
-    members.find.mockResolvedValueOnce(membership(OWNER, 'owner')).mockResolvedValueOnce(null);
+    policy.requireGroup.mockResolvedValue(chat());
+    members.find.mockResolvedValueOnce(null);
     await expect(service.promoteAdmin(OWNER, chat().id, GUEST)).rejects.toBeInstanceOf(
       NotFoundException,
     );
 
     members.find.mockReset();
-    members.find
-      .mockResolvedValueOnce(membership(OWNER, 'owner'))
-      .mockResolvedValueOnce(membership(GUEST, 'member', new Date()));
+    members.find.mockResolvedValueOnce(membership(GUEST, 'member', new Date()));
     await expect(service.promoteAdmin(OWNER, chat().id, GUEST)).rejects.toBeInstanceOf(
       NotFoundException,
     );
 
-    chats.findById.mockResolvedValue({ ...chat(), type: 'direct' });
+    policy.requireGroup.mockRejectedValueOnce(new NotFoundException());
     await expect(service.promoteAdmin(OWNER, chat().id, GUEST)).rejects.toBeInstanceOf(
       NotFoundException,
     );
@@ -307,9 +318,11 @@ describe('GroupService', () => {
   });
 
   it('maps a null setRole result to 404', async () => {
-    const { service, chats, members } = makeService();
+    const { service, chats, members, policy } = makeService();
 
     chats.findById.mockResolvedValue(chat());
+    policy.requireGroup.mockResolvedValue(chat());
+    policy.requireGroupOwner.mockResolvedValue(chat());
     members.find.mockImplementation(
       async (_chatId: string, userId: string): Promise<ChatMemberRecord | null> =>
         userId === OWNER ? membership(OWNER, 'owner') : membership(GUEST, 'member'),
@@ -319,5 +332,29 @@ describe('GroupService', () => {
     await expect(service.promoteAdmin(OWNER, chat().id, GUEST)).rejects.toBeInstanceOf(
       NotFoundException,
     );
+  });
+
+  it('changes visibility only after the owner check', async () => {
+    const { service, chats, policy, chatService } = makeService();
+    const publicChat = { ...chat(), visibility: 'public' as const };
+    policy.requireGroupOwner.mockResolvedValue(publicChat);
+    chats.setVisibility.mockResolvedValue(publicChat);
+    chatService.view.mockResolvedValue({ id: publicChat.id, visibility: 'public' });
+
+    const view = await service.setVisibility(OWNER, publicChat.id, 'public');
+
+    expect(policy.requireGroupOwner).toHaveBeenCalledWith(publicChat.id, OWNER);
+    expect(chats.setVisibility).toHaveBeenCalledWith(publicChat.id, 'public');
+    expect(view).toMatchObject({ id: publicChat.id, visibility: 'public' });
+  });
+
+  it('refuses a visibility change by a non-owner', async () => {
+    const { service, chats, policy } = makeService();
+    policy.requireGroupOwner.mockRejectedValue(new ForbiddenException());
+
+    await expect(service.setVisibility(GUEST, chat().id, 'public')).rejects.toBeInstanceOf(
+      ForbiddenException,
+    );
+    expect(chats.setVisibility).not.toHaveBeenCalled();
   });
 });

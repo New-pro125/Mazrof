@@ -13,6 +13,8 @@ import { PostgresMessagePinRepository } from '@/modules/messages/data/postgres-m
 import { ChatService } from '@/modules/messages/logic/chat.service.js';
 import { DraftService } from '@/modules/messages/logic/draft.service.js';
 import { GroupService } from '@/modules/messages/logic/group.service.js';
+import { GroupInviteService } from '@/modules/messages/logic/group-invite.service.js';
+import { GroupInviteTokenFactory } from '@/modules/messages/logic/group-invite-token.factory.js';
 import { GroupPermissionService } from '@/modules/messages/logic/group-permission.service.js';
 import { MediaKindPolicy } from '@/modules/messages/logic/media-kind.policy.js';
 import { MediaReferenceReaderService } from '@/modules/messages/logic/media-reference-reader.service.js';
@@ -90,6 +92,12 @@ export class MessagesContainer extends Container {
       .inSingletonScope();
     this.bind<ChatService>(MESSAGES_TYPES.ChatService).to(ChatService).inSingletonScope();
     this.bind<GroupService>(MESSAGES_TYPES.GroupService).to(GroupService).inSingletonScope();
+    this.bind<GroupInviteTokenFactory>(MESSAGES_TYPES.GroupInviteTokenFactory)
+      .to(GroupInviteTokenFactory)
+      .inSingletonScope();
+    this.bind<GroupInviteService>(MESSAGES_TYPES.GroupInviteService)
+      .to(GroupInviteService)
+      .inSingletonScope();
     this.bind<GroupPermissionService>(MESSAGES_TYPES.GroupPermissionService)
       .to(GroupPermissionService)
       .inSingletonScope();

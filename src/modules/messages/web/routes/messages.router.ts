@@ -35,6 +35,65 @@ export class MessagesRouter {
     this.router.use(scope.handle);
 
     routes.post(
+      '/invite/:token/join',
+      messageContracts.joinByInvite,
+      this.requireAuth.handle,
+      this.requireVerifiedEmail.handle,
+      this.limiter.handle,
+      (req, res, next) =>
+        req.container
+          .get<GroupController>(MESSAGES_TYPES.GroupController)
+          .joinByInvite(req, res, next),
+    );
+
+    routes.patch(
+      '/:chatId/visibility',
+      messageContracts.setVisibility,
+      this.requireAuth.handle,
+      this.requireVerifiedEmail.handle,
+      this.limiter.handle,
+      (req, res, next) =>
+        req.container
+          .get<GroupController>(MESSAGES_TYPES.GroupController)
+          .setVisibility(req, res, next),
+    );
+
+    routes.get(
+      '/:chatId/invite',
+      messageContracts.getInvite,
+      this.requireAuth.handle,
+      this.requireVerifiedEmail.handle,
+      (req, res, next) =>
+        req.container
+          .get<GroupController>(MESSAGES_TYPES.GroupController)
+          .getInvite(req, res, next),
+    );
+
+    routes.post(
+      '/:chatId/invite',
+      messageContracts.issueInvite,
+      this.requireAuth.handle,
+      this.requireVerifiedEmail.handle,
+      this.limiter.handle,
+      (req, res, next) =>
+        req.container
+          .get<GroupController>(MESSAGES_TYPES.GroupController)
+          .issueInvite(req, res, next),
+    );
+
+    routes.delete(
+      '/:chatId/invite',
+      messageContracts.revokeInvite,
+      this.requireAuth.handle,
+      this.requireVerifiedEmail.handle,
+      this.limiter.handle,
+      (req, res, next) =>
+        req.container
+          .get<GroupController>(MESSAGES_TYPES.GroupController)
+          .revokeInvite(req, res, next),
+    );
+
+    routes.post(
       '/group',
       messageContracts.createGroup,
       this.requireAuth.handle,

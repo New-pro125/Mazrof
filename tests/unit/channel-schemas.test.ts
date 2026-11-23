@@ -10,6 +10,8 @@ describe('createChannelSchema', () => {
     expect(createChannelSchema.parse({ title: 'News' })).toEqual({ title: 'News' });
     expect(() => createChannelSchema.parse({ title: '' })).toThrow();
     expect(() => createChannelSchema.parse({ title: 'x'.repeat(129) })).toThrow();
-    expect(() => createChannelSchema.parse({ title: 'News', description: 'x'.repeat(281) })).toThrow();
+    expect(() =>
+      createChannelSchema.parse({ title: 'News', description: 'x'.repeat(281) }),
+    ).toThrow();
   });
 });

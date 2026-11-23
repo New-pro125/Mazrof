@@ -13,10 +13,10 @@ import {
   NotFoundException,
 } from '@/core/errors/http.error.js';
 import type { IncomingMediaUpload, MediaAccess } from '@/core/media/media-access.port.js';
+import type { ChatPermissionService } from '@/modules/messages/logic/chat-permission.service.js';
 import type { DraftService } from '@/modules/messages/logic/draft.service.js';
 import type { MediaKind, MessageRecord } from '@/modules/messages/logic/entities/message-record.js';
 import { SelfDestructTimer } from '@/modules/messages/logic/entities/self-destruct-timer.js';
-import type { ChatPermissionService } from '@/modules/messages/logic/chat-permission.service.js';
 import type { MediaKindPolicy } from '@/modules/messages/logic/media-kind.policy.js';
 import type { MentionService } from '@/modules/messages/logic/mention.service.js';
 import type { MessagingPolicy } from '@/modules/messages/logic/messaging-policy.service.js';

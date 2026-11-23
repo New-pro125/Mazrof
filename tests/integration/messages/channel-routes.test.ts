@@ -57,7 +57,9 @@ describe('Channel routes', () => {
     expect(repeat.status).toBe(200);
 
     const operations = await app.request.get('/api/openapi.json');
-    expect(operations.body.paths['/api/chats/channel'].post.operationId).toBe('chats.createChannel');
+    expect(operations.body.paths['/api/chats/channel'].post.operationId).toBe(
+      'chats.createChannel',
+    );
     expect(operations.body.paths['/api/chats/:chatId/subscribe'].post.operationId).toBe(
       'chats.subscribe',
     );

@@ -99,7 +99,9 @@ describe('MessagingPolicy channel ownership and blocking', () => {
     await expect(policy.requireChannel(CHAT_ID)).rejects.toBeInstanceOf(NotFoundException);
     chats.findById.mockResolvedValue(chat('channel'));
     await expect(policy.requireChannel(CHAT_ID)).resolves.toMatchObject({ id: CHAT_ID });
-    await expect(policy.requireChannelOwner(CHAT_ID, OWNER)).resolves.toMatchObject({ id: CHAT_ID });
+    await expect(policy.requireChannelOwner(CHAT_ID, OWNER)).resolves.toMatchObject({
+      id: CHAT_ID,
+    });
     await expect(policy.requireChannelOwner(CHAT_ID, MEMBER)).rejects.toBeInstanceOf(
       ForbiddenException,
     );
@@ -109,7 +111,9 @@ describe('MessagingPolicy channel ownership and blocking', () => {
     const { chats, policy } = setup();
 
     await expect(policy.requireManagedChat(CHAT_ID)).resolves.toMatchObject({ type: 'group' });
-    await expect(policy.requireManagedOwner(CHAT_ID, OWNER)).resolves.toMatchObject({ id: CHAT_ID });
+    await expect(policy.requireManagedOwner(CHAT_ID, OWNER)).resolves.toMatchObject({
+      id: CHAT_ID,
+    });
     await expect(policy.requireManagedOwner(CHAT_ID, ADMIN)).rejects.toBeInstanceOf(
       ForbiddenException,
     );

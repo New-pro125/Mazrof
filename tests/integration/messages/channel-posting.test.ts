@@ -107,9 +107,7 @@ describe('Channel posting', () => {
     const comment = await post(reader, chatId, 'Thanks', postId);
     const commentId = comment.body.data.id as string;
 
-    await app.request
-      .post(`/api/chats/${chatId}/members/${reader.id}/admin`)
-      .set(owner.headers);
+    await app.request.post(`/api/chats/${chatId}/members/${reader.id}/admin`).set(owner.headers);
 
     const adminEditsComment = await app.request
       .patch(`/api/chats/${chatId}/messages/${commentId}`)

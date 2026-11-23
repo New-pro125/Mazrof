@@ -175,9 +175,7 @@ export class PostgresChatRepository implements ChatRepository {
           throw new PersistenceException('PostgreSQL did not return the created channel');
         }
 
-        await tx
-          .insert(chatMembers)
-          .values({ chatId: row.id, userId: ownerId, role: 'owner' });
+        await tx.insert(chatMembers).values({ chatId: row.id, userId: ownerId, role: 'owner' });
 
         return this.mapper.toRecord(row);
       });

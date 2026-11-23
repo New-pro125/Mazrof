@@ -1,9 +1,9 @@
 import { createHash } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
-import { GroupInviteTokenFactory } from '@/modules/messages/logic/group-invite-token.factory.js';
+import { ChatInviteTokenFactory } from '@/modules/messages/logic/chat-invite-token.factory.js';
 
-describe('GroupInviteTokenFactory', () => {
-  const factory = new GroupInviteTokenFactory();
+describe('ChatInviteTokenFactory', () => {
+  const factory = new ChatInviteTokenFactory();
 
   it('generates a 32-character base64url token, lowercase hash, and 4-character hint', () => {
     const generated = factory.generate();

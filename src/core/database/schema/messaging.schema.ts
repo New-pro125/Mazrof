@@ -85,7 +85,7 @@ export const chats = pgTable(
 );
 
 /**
- * One active, reusable invite per group.
+ * One active, reusable invite per group or channel.
  *
  * Only the SHA-256 hash and a display hint are stored. The raw token is shown
  * once when it is issued or rotated; revocation deletes the row.

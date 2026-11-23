@@ -7,37 +7,38 @@ import {
 } from '@/core/errors/domain.error.js';
 import { ForbiddenException } from '@/core/errors/http.error.js';
 import type { ChatService } from '@/modules/messages/logic/chat.service.js';
-import { ChatRecord } from '@/modules/messages/logic/entities/chat-record.js';
+import { ChatInviteService } from '@/modules/messages/logic/chat-invite.service.js';
+import type { ChatInviteTokenFactory } from '@/modules/messages/logic/chat-invite-token.factory.js';
 import {
-  type GeneratedGroupInviteToken,
-  GroupInviteRecord,
-} from '@/modules/messages/logic/entities/group-invite-record.js';
-import { GroupInviteService } from '@/modules/messages/logic/group-invite.service.js';
-import type { GroupInviteTokenFactory } from '@/modules/messages/logic/group-invite-token.factory.js';
+  ChatInviteRecord,
+  type GeneratedChatInviteToken,
+} from '@/modules/messages/logic/entities/chat-invite-record.js';
+import { ChatRecord } from '@/modules/messages/logic/entities/chat-record.js';
 import type { MessagingPolicy } from '@/modules/messages/logic/messaging-policy.service.js';
 import type { ChatRepository } from '@/modules/messages/logic/ports/chat.repository.js';
+import type { ChatInviteRepository } from '@/modules/messages/logic/ports/chat-invite.repository.js';
 import type { ChatMemberRepository } from '@/modules/messages/logic/ports/chat-member.repository.js';
-import type { GroupInviteRepository } from '@/modules/messages/logic/ports/group-invite.repository.js';
 
 const CHAT_ID = '00000000-0000-7000-8000-000000000010';
 const OWNER = '00000000-0000-7000-8000-000000000001';
 const GUEST = '00000000-0000-7000-8000-000000000002';
 
-function chat(): ChatRecord {
+function chat(type: 'group' | 'channel' = 'group'): ChatRecord {
   return new ChatRecord(
     CHAT_ID,
-    'group',
-    'Team',
+    type,
+    type === 'group' ? 'Team' : 'News',
     null,
     OWNER,
     new Date('2026-11-21T00:00:00.000Z'),
     new Date('2026-11-21T00:00:00.000Z'),
     'private',
+    type === 'channel' ? 'Daily' : null,
   );
 }
 
-function record(tokenHash: string, tokenHint = 'abcd'): GroupInviteRecord {
-  return new GroupInviteRecord(
+function record(tokenHash: string, tokenHint = 'abcd'): ChatInviteRecord {
+  return new ChatInviteRecord(
     CHAT_ID,
     tokenHash,
     tokenHint,
@@ -49,7 +50,7 @@ function record(tokenHash: string, tokenHint = 'abcd'): GroupInviteRecord {
 
 function setup() {
   const tokens = {
-    generate: vi.fn<() => GeneratedGroupInviteToken>(),
+    generate: vi.fn<() => GeneratedChatInviteToken>(),
     hash: vi.fn((token: string) => `hash:${token}`),
   };
   const invites = {
@@ -59,7 +60,7 @@ function setup() {
     delete: vi.fn(),
   };
   const policy = {
-    requireGroupOwner: vi.fn(async () => chat()),
+    requireManagedOwner: vi.fn(async () => chat()),
     assertPairUnblocked: vi.fn(),
   };
   const chats = { findById: vi.fn(async () => chat()) };
@@ -71,9 +72,9 @@ function setup() {
   const chatService = { view: vi.fn(async () => ({ id: CHAT_ID, visibility: 'private' })) };
   const config = { appOrigin: 'https://app.example/', groups: { maxMembers: 3 } } as AppConfig;
 
-  const service = new GroupInviteService(
-    tokens as unknown as GroupInviteTokenFactory,
-    invites as unknown as GroupInviteRepository,
+  const service = new ChatInviteService(
+    tokens as unknown as ChatInviteTokenFactory,
+    invites as unknown as ChatInviteRepository,
     policy as unknown as MessagingPolicy,
     chats as unknown as ChatRepository,
     members as unknown as ChatMemberRepository,
@@ -84,9 +85,30 @@ function setup() {
   return { service, tokens, invites, policy, chats, members, chatService };
 }
 
-describe('GroupInviteService', () => {
+describe('ChatInviteService', () => {
   beforeEach(() => {
     vi.restoreAllMocks();
+  });
+
+  it('manages invites for both groups and channels through the managed-owner check', async () => {
+    const { service, policy, invites, tokens } = setup();
+    tokens.generate.mockReturnValue({
+      token: 'token',
+      tokenHash: 'hash:token',
+      tokenHint: 'oken',
+    });
+    invites.upsert.mockImplementation(async (input) => record(input.tokenHash, input.tokenHint));
+
+    for (const type of ['group', 'channel'] as const) {
+      invites.findByChatId
+        .mockResolvedValueOnce(record('hash:current', 'oken'))
+        .mockResolvedValueOnce(null);
+      policy.requireManagedOwner.mockResolvedValue(chat(type));
+      await expect(service.get(OWNER, CHAT_ID)).resolves.toMatchObject({ tokenHint: 'oken' });
+      await expect(service.issue(OWNER, CHAT_ID)).resolves.toMatchObject({ rotated: false });
+      await expect(service.revoke(OWNER, CHAT_ID)).resolves.toBeUndefined();
+      expect(policy.requireManagedOwner).toHaveBeenCalledWith(CHAT_ID, OWNER);
+    }
   });
 
   it('issues the first token once and rotates later tokens', async () => {
@@ -140,7 +162,7 @@ describe('GroupInviteService', () => {
     await expect(service.revoke(OWNER, CHAT_ID)).resolves.toBeUndefined();
     await expect(service.revoke(OWNER, CHAT_ID)).resolves.toBeUndefined();
 
-    policy.requireGroupOwner.mockRejectedValueOnce(new ForbiddenException());
+    policy.requireManagedOwner.mockRejectedValueOnce(new ForbiddenException());
     await expect(service.revoke(GUEST, CHAT_ID)).rejects.toBeInstanceOf(ForbiddenException);
   });
 
@@ -173,7 +195,20 @@ describe('GroupInviteService', () => {
 
     members.find.mockResolvedValueOnce({ userId: GUEST, role: 'admin', leftAt: new Date() });
     await service.redeem(GUEST, 'current');
-    expect(members.addInvitee).toHaveBeenCalledWith(CHAT_ID, [GUEST], 3);
+    expect(members.addInvitee).toHaveBeenCalledWith(CHAT_ID, [GUEST], 'member', 3);
+  });
+
+  it('redeems channel invites as uncapped subscribers', async () => {
+    const { service, invites, chats, members } = setup();
+    invites.findByTokenHash.mockResolvedValue(record('hash:current'));
+    chats.findById.mockResolvedValueOnce(chat('channel'));
+    members.find.mockResolvedValueOnce(null);
+
+    await expect(service.redeem(GUEST, 'current')).resolves.toEqual({
+      id: CHAT_ID,
+      visibility: 'private',
+    });
+    expect(members.addInvitee).toHaveBeenCalledWith(CHAT_ID, [GUEST], 'subscriber', null);
   });
 
   it('applies owner block checks and the member cap', async () => {

@@ -812,7 +812,7 @@ describe('Messaging repositories', () => {
     expect(before?.role).toBe('admin');
     await members.softLeave(chat.id, formerAdmin.id, new Date());
 
-    const added = await members.addInvitee(chat.id, [formerAdmin.id], 3);
+    const added = await members.addInvitee(chat.id, [formerAdmin.id], 'member', 3);
 
     expect(added.full).toBe(false);
     expect(added.added).toHaveLength(1);

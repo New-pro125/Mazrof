@@ -3,7 +3,7 @@ import { eq } from 'drizzle-orm';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { chats, groupInvites } from '@/core/database/schema/index.js';
 import { UniqueConstraintException } from '@/core/errors/repository.error.js';
-import type { GroupInviteRepository } from '@/modules/messages/logic/ports/group-invite.repository.js';
+import type { ChatInviteRepository } from '@/modules/messages/logic/ports/chat-invite.repository.js';
 import { MessagesContainer } from '@/modules/messages/messages.container.js';
 import { MESSAGES_TYPES } from '@/modules/messages/messages.types.js';
 import { AuthFixture } from '../../fixtures/auth.fixture.js';
@@ -11,16 +11,16 @@ import { TestApp } from '../../helpers/test-app.js';
 
 const hash = (token: string): string => createHash('sha256').update(token).digest('hex');
 
-describe('GroupInviteRepository', () => {
+describe('ChatInviteRepository', () => {
   let app: TestApp;
   let auth: AuthFixture;
-  let invites: GroupInviteRepository;
+  let invites: ChatInviteRepository;
 
   beforeAll(async () => {
     app = await TestApp.create();
     auth = new AuthFixture(app);
     const container = new MessagesContainer(app.container);
-    invites = container.get(MESSAGES_TYPES.GroupInviteRepository);
+    invites = container.get(MESSAGES_TYPES.ChatInviteRepository);
   });
 
   afterAll(async () => {

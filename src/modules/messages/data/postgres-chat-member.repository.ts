@@ -3,16 +3,18 @@ import { inject, injectable } from 'inversify';
 import { CORE_TYPES } from '@/core/container/core.types.js';
 import { PostgresErrorInspector } from '@/core/database/database.error-inspector.js';
 import type { AppDatabase } from '@/core/database/database.provider.js';
-import { chatMembers, chats } from '@/core/database/schema/index.js';
+import { chatMembers, chats, users } from '@/core/database/schema/index.js';
 import { PersistenceException, UniqueConstraintException } from '@/core/errors/repository.error.js';
 import {
   ChatMemberMapper,
+  chatMemberSearchSelection,
   chatMemberSelection,
 } from '@/modules/messages/data/chat-member.mapper.js';
 import type {
   ChatMemberRecord,
   ChatMemberRole,
 } from '@/modules/messages/logic/entities/chat-member-record.js';
+import type { ChatMemberSearchResult } from '@/modules/messages/logic/entities/chat-member-search-result.js';
 import type { SelfDestructPreset } from '@/modules/messages/logic/entities/self-destruct-preset.js';
 import type { ChatMemberRepository } from '@/modules/messages/logic/ports/chat-member.repository.js';
 
@@ -143,6 +145,37 @@ export class PostgresChatMemberRepository implements ChatMemberRepository {
       return rows.map((row) => this.mapper.toRecord(row));
     } catch (error) {
       throw new PersistenceException('Failed to list chat members', { cause: error });
+    }
+  }
+
+  async searchActiveMembers(
+    chatId: string,
+    needle: string,
+    limit: number,
+  ): Promise<ChatMemberSearchResult[]> {
+    const pattern = `%${needle.replace(/[\\%_]/g, '\\$&')}%`;
+
+    try {
+      const rows = await this.db
+        .select(chatMemberSearchSelection)
+        .from(chatMembers)
+        .innerJoin(users, eq(users.id, chatMembers.userId))
+        .where(
+          and(
+            eq(chatMembers.chatId, chatId),
+            isNull(chatMembers.leftAt),
+            or(
+              sql`${users.username} ilike ${pattern} escape '\\'`,
+              sql`${users.displayName} ilike ${pattern} escape '\\'`,
+            ),
+          ),
+        )
+        .orderBy(asc(chatMembers.joinedAt), asc(chatMembers.userId))
+        .limit(limit);
+
+      return rows.map((row) => this.mapper.toSearchResult(row));
+    } catch (error) {
+      throw new PersistenceException('Failed to search chat members', { cause: error });
     }
   }
 

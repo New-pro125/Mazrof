@@ -15,8 +15,11 @@ roles, or message search behavior.
 Confirmed with the human partner:
 
 - Scope is in-chat member search only.
-- The implementation approach is an in-memory filter over the existing active
-  member summaries, not a new core port or a database-side join.
+- The original implementation used an in-memory filter over active member
+  summaries. On 2026-11-23 the human partner approved a performance redesign:
+  filtering and limiting now happen in PostgreSQL through
+  `ChatMemberRepository.searchActiveMembers`, which joins `chat_members` to
+  `users`. The public contract is unchanged; there is still no new core port.
 - Message search remains the existing Phase 2.8 route; no second message-search
   endpoint is introduced.
 
@@ -70,9 +73,9 @@ The request flows through the same layers as the existing member list:
    resolves the caller from `req.user`, and delegates to
    `GroupService.searchMembers`.
 3. `GroupService.searchMembers` authorizes the managed chat and active caller
-   membership, loads active memberships through `ChatMemberRepository.listByChat`,
-   hydrates presentation fields through `UserSummaryReader.findSummaries`,
-   filters the resulting `GroupMemberView` list, caps it, and returns it.
+   membership, then delegates to `ChatMemberRepository.searchActiveMembers`,
+   which filters, orders, and caps matching members in PostgreSQL and returns
+   hydrated records that the service maps to `GroupMemberView`.
 4. `GroupController` maps the views with the same presenter method used by
    `listMembers` and returns them via the injected `ApiResponse.list`.
 
@@ -160,14 +163,14 @@ duplicate authorization or summary hydration logic already in `listMembers`.
 
 ## 7. Behavior
 
-- Only active memberships are considered; `ChatMemberRepository.listByChat`
-  already excludes `left_at IS NOT NULL`.
-- Matching is case-insensitive and unaccented is not required; PostgreSQL
-  collation behavior is irrelevant because matching happens in JavaScript.
+- Only active memberships are considered; the search query excludes
+  `left_at IS NOT NULL`.
+- Matching is case-insensitive through PostgreSQL `ILIKE`; unaccented matching
+  is not required. `%`, `_`, and `\` in `q` are escaped so they are literal.
 - Both `username` and `displayName` are searched. A `null` username never
   matches. Duplicate matches from both fields count once.
-- Results keep the order returned by `listByChat` (oldest membership first) and
-  are truncated to `limit` after filtering.
+- Results are ordered by `joined_at, user_id` (oldest membership first) and
+  capped by `limit` in the same SQL query.
 - The caller can match themselves.
 - An empty result is a successful `200` with `data: []`.
 - A channel owner or admin can search subscribers because they are active
@@ -248,18 +251,22 @@ smoke.
 - Add a short note next to the message-search route that it already covers
   groups and channels, so roadmap item 3.6 adds only member search.
 - Document the case-insensitive username/display-name matching, `limit`
-  default/cap, and the in-memory trade-off for very large channels.
+  default/cap, literal wildcard handling, and the database-side filter.
 - No configuration, `.env.example`, migration, or new error-code documentation
   changes.
 
 ## 11. Risks and future work
 
-- In-memory filtering loads all active members before capping. Groups are
-  capped at 256 members; channels are uncapped after Phase 3.5, so a very large
-  channel search can be more expensive than a database-side query. The public
-  contract deliberately stays simple so Phase 7.2 can introduce a core user
-  search port and replace the internal implementation without a breaking API
-  change.
+- SQL-side filtering and limiting no longer transfer all active members or
+  hydrate every user summary in the API. The query still scans the chat's
+  membership set and the `users` table in the worst case (rare/no match), so
+  latency grows with channel size; measured 72.6 ms for a 50,000-member channel
+  and 0.48 ms for a 200-member channel in a 50,000-user database.
+- A follow-up may add `pg_trgm` GIN indexes on `lower(username)` and
+  `lower(display_name)` plus `EXPLAIN` verification for index-driven substring
+  matching. That requires a migration and its own spec/plan.
+- The public contract deliberately stays simple so Phase 7.2 can introduce a
+  core user search port without a breaking API change.
 - No accent-insensitive or username-prefix-only behavior is promised. The
   contract is a simple lowercase substring match.
 - No pagination cursor is exposed; clients needing more than 100 matches must

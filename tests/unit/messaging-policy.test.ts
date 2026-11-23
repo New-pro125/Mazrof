@@ -11,15 +11,17 @@ const OWNER = '00000000-0000-7000-8000-000000000001';
 const ADMIN = '00000000-0000-7000-8000-000000000002';
 const MEMBER = '00000000-0000-7000-8000-000000000003';
 
-function chat(type: 'group' | 'direct' = 'group'): ChatRecord {
+function chat(type: 'group' | 'direct' | 'channel' = 'group'): ChatRecord {
   return new ChatRecord(
     CHAT_ID,
     type,
-    type === 'group' ? 'Team' : null,
+    type === 'direct' ? null : 'Team',
     null,
     OWNER,
     new Date(),
     new Date(),
+    type === 'channel' ? 'public' : 'private',
+    type === 'channel' ? 'Daily' : null,
   );
 }
 
@@ -43,6 +45,11 @@ function setup() {
       }
       return Promise.resolve(membership(MEMBER, 'member'));
     }),
+    listByChat: vi.fn(async () => [
+      membership(OWNER, 'owner'),
+      membership(ADMIN, 'admin'),
+      membership(MEMBER, 'member'),
+    ]),
   };
   const blocks = { isBlockedBetween: vi.fn(async () => false) };
   const policy = new MessagingPolicy(
@@ -82,5 +89,58 @@ describe('MessagingPolicy group ownership', () => {
     await expect(policy.requireGroupOwner(CHAT_ID, OWNER)).rejects.toBeInstanceOf(
       ForbiddenException,
     );
+  });
+});
+
+describe('MessagingPolicy channel ownership and blocking', () => {
+  it('accepts only channels and channel owners', async () => {
+    const { chats, policy } = setup();
+
+    await expect(policy.requireChannel(CHAT_ID)).rejects.toBeInstanceOf(NotFoundException);
+    chats.findById.mockResolvedValue(chat('channel'));
+    await expect(policy.requireChannel(CHAT_ID)).resolves.toMatchObject({ id: CHAT_ID });
+    await expect(policy.requireChannelOwner(CHAT_ID, OWNER)).resolves.toMatchObject({ id: CHAT_ID });
+    await expect(policy.requireChannelOwner(CHAT_ID, MEMBER)).rejects.toBeInstanceOf(
+      ForbiddenException,
+    );
+  });
+
+  it('accepts groups and channels for managed-chat operations', async () => {
+    const { chats, policy } = setup();
+
+    await expect(policy.requireManagedChat(CHAT_ID)).resolves.toMatchObject({ type: 'group' });
+    await expect(policy.requireManagedOwner(CHAT_ID, OWNER)).resolves.toMatchObject({ id: CHAT_ID });
+    await expect(policy.requireManagedOwner(CHAT_ID, ADMIN)).rejects.toBeInstanceOf(
+      ForbiddenException,
+    );
+
+    chats.findById.mockResolvedValueOnce(chat('channel'));
+    await expect(policy.requireManagedChat(CHAT_ID)).resolves.toMatchObject({ type: 'channel' });
+    chats.findById.mockResolvedValueOnce(chat('direct'));
+    await expect(policy.requireManagedChat(CHAT_ID)).rejects.toBeInstanceOf(NotFoundException);
+  });
+
+  it('checks only the owner pair for channel block checks', async () => {
+    const { blocks, members, policy } = setup();
+
+    await expect(policy.assertChannelUnblocked(CHAT_ID, MEMBER)).resolves.toBeUndefined();
+    expect(blocks.isBlockedBetween).toHaveBeenCalledTimes(1);
+    expect(blocks.isBlockedBetween).toHaveBeenCalledWith(OWNER, MEMBER);
+    expect(members.listByChat).toHaveBeenCalledTimes(1);
+
+    blocks.isBlockedBetween.mockResolvedValueOnce(true);
+    await expect(policy.assertChannelUnblocked(CHAT_ID, MEMBER)).rejects.toMatchObject({
+      code: 'USER_BLOCKED',
+    });
+  });
+
+  it('delegates channel block checks from assertChatUnblocked without fan-out', async () => {
+    const { blocks, chats, members, policy } = setup();
+    chats.findById.mockResolvedValue(chat('channel'));
+
+    await expect(policy.assertChatUnblocked(CHAT_ID, MEMBER)).resolves.toBeUndefined();
+    expect(members.listByChat).toHaveBeenCalledTimes(1);
+    expect(blocks.isBlockedBetween).toHaveBeenCalledTimes(1);
+    expect(blocks.isBlockedBetween).toHaveBeenCalledWith(OWNER, MEMBER);
   });
 });

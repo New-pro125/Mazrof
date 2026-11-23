@@ -35,6 +35,12 @@ export const setGroupVisibilitySchema = z.object({
   visibility: groupVisibilitySchema,
 });
 
+/** Body for creating a public broadcast channel. */
+export const createChannelSchema = z.object({
+  title: z.string().trim().min(1).max(128),
+  description: z.string().trim().max(280).optional(),
+});
+
 /** Bounded path token: malformed-looking values still resolve to GROUP_INVITE_INVALID. */
 export const inviteTokenParamsSchema = z.object({
   token: z.string().min(1).max(128),

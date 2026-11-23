@@ -12,6 +12,7 @@ import {
   chatParamsSchema,
   createGroupSchema,
   memberParamsSchema,
+  searchGroupMembersQuerySchema,
   setGroupVisibilitySchema,
 } from '@/modules/messages/web/dto/message.schemas.js';
 
@@ -39,6 +40,16 @@ export class GroupController {
   listMembers: RequestHandler = async (req, res) => {
     const { chatId } = chatParamsSchema.parse(req.params);
     const members = await this.groups.listMembers(this.requireUser(req).id, chatId);
+    this.response.list(
+      res,
+      members.map((member) => this.present(member)),
+    );
+  };
+
+  searchMembers: RequestHandler = async (req, res) => {
+    const { chatId } = chatParamsSchema.parse(req.params);
+    const { q, limit } = searchGroupMembersQuerySchema.parse(req.query);
+    const members = await this.groups.searchMembers(this.requireUser(req).id, chatId, q, limit);
     this.response.list(
       res,
       members.map((member) => this.present(member)),

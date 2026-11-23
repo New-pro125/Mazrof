@@ -140,6 +140,17 @@ export class MessagesRouter {
           .listMembers(req, res, next),
     );
 
+    routes.get(
+      '/:chatId/members/search',
+      messageContracts.searchGroupMembers,
+      this.requireAuth.handle,
+      this.requireVerifiedEmail.handle,
+      (req, res, next) =>
+        req.container
+          .get<GroupController>(MESSAGES_TYPES.GroupController)
+          .searchMembers(req, res, next),
+    );
+
     routes.post(
       '/:chatId/members',
       messageContracts.addGroupMembers,

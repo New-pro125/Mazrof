@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { AppConfig } from '@/core/config/app.config.js';
 import { GroupConfig } from '@/core/config/app.config.js';
 import {
+  ChannelAdminRequiredException,
   GroupFullException,
   GroupInviteInvalidException,
   GroupInviteNotFoundException,
@@ -52,6 +53,13 @@ describe('group error mapping', () => {
     expect(mapper.map(new GroupInviteInvalidException())).toMatchObject({
       status: 404,
       code: ErrorCode.GROUP_INVITE_INVALID,
+    });
+  });
+
+  it('maps a subscriber post attempt to CHANNEL_ADMIN_REQUIRED', () => {
+    expect(mapper.map(new ChannelAdminRequiredException())).toMatchObject({
+      status: 403,
+      code: ErrorCode.CHANNEL_ADMIN_REQUIRED,
     });
   });
 });

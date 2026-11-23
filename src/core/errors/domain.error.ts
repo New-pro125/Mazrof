@@ -425,3 +425,14 @@ export class GroupInviteInvalidException extends DomainException {
     super(message, options);
   }
 }
+
+export class ChannelAdminRequiredException extends DomainException {
+  readonly code = ErrorCode.CHANNEL_ADMIN_REQUIRED;
+
+  constructor(
+    message = 'Only the channel owner and admins may publish posts',
+    options?: AppErrorOptions,
+  ) {
+    super(message, options);
+  }
+}

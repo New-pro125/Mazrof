@@ -80,12 +80,9 @@ export class MessagingPolicy {
     return this.requireOwner(chat, userId, 'chat');
   }
 
-  async assertChannelUnblocked(chatId: string, userId: string): Promise<void> {
-    const members = await this.members.listByChat(chatId);
-    const owner = members.find((member) => member.role === 'owner');
-
-    if (owner) {
-      await this.assertPairUnblocked(owner.userId, userId);
+  async assertChannelUnblocked(chat: ChatRecord, userId: string): Promise<void> {
+    if (chat.createdBy !== null) {
+      await this.assertPairUnblocked(chat.createdBy, userId);
     }
   }
 
@@ -93,7 +90,7 @@ export class MessagingPolicy {
     const chat = await this.chats.findById(chatId);
 
     if (chat?.type === 'channel') {
-      await this.assertChannelUnblocked(chatId, userId);
+      await this.assertChannelUnblocked(chat, userId);
       return;
     }
 

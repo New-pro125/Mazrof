@@ -37,7 +37,7 @@ export class ChannelService {
 
   async subscribe(userId: string, chatId: string): Promise<{ view: ChatView; created: boolean }> {
     const chat = await this.policy.requireChannel(chatId);
-    await this.policy.assertChannelUnblocked(chatId, userId);
+    await this.policy.assertChannelUnblocked(chat, userId);
     const added = await this.members.addOrReactivateSubscriber(chatId, userId.toLowerCase());
 
     return {

@@ -286,13 +286,13 @@ use the shared `rl:messages:` bucket (120 requests per 15 minutes).
 | `POST`   | `/api/chats/:chatId/invite`                      | Issue or rotate a group invite (owner only)                             |
 | `DELETE` | `/api/chats/:chatId/invite`                      | Revoke a group invite (owner only, idempotent)                          |
 | `POST`   | `/api/chats/invite/:token/join`                  | Join a group with an invite token (verified user)                       |
-| `GET`    | `/api/chats/:chatId/members`                     | List active group members                                               |
+| `GET`    | `/api/chats/:chatId/members`                     | List active group or channel members                                    |
 | `POST`   | `/api/chats/:chatId/members`                     | Add or re-add group members (owner only)                                |
-| `DELETE` | `/api/chats/:chatId/members/:userId`             | Remove a member (owner only, soft)                                      |
+| `DELETE` | `/api/chats/:chatId/members/:userId`             | Remove a group or channel member (owner only, soft)                     |
 | `POST`   | `/api/chats/:chatId/members/:userId/admin`       | Promote an active member to admin (owner only)                          |
 | `DELETE` | `/api/chats/:chatId/members/:userId/admin`       | Demote an admin to member (group) or subscriber (channel), owner only   |
-| `POST`   | `/api/chats/:chatId/leave`                       | Leave a group (owner cannot)                                            |
-| `DELETE` | `/api/chats/:chatId`                             | Delete a group (owner only, cascades)                                   |
+| `POST`   | `/api/chats/:chatId/leave`                       | Leave a group or unsubscribe from a channel (owner cannot)              |
+| `DELETE` | `/api/chats/:chatId`                             | Delete a group or channel (owner only, cascades)                        |
 | `POST`   | `/api/chats/:chatId/read`                        | Advance the caller's read watermark                                     |
 | `PATCH`  | `/api/chats/:chatId/mute`                        | Set or clear the caller's chat mute                                     |
 | `PATCH`  | `/api/chats/:chatId/self-destruct`               | Set or clear the caller's timer preset                                  |
@@ -366,10 +366,11 @@ and anyone can subscribe by chat id. Reading history and writing require an acti
 non-subscribers receive `403 NOT_CHAT_MEMBER`. The owner and promoted admins publish top-level
 posts, while subscribers write threaded comments and may reply to posts or other comments, including
 nested replies. A subscriber's parentless post returns `403 CHANNEL_ADMIN_REQUIRED`; media and
-forwarded messages into a channel follow the same rule. The owner promotes and demotes admins with
-the existing member-role routes, and demotion returns the member to `subscriber`. Chat responses
-include `description` (the channel description, or `null` for other chat types). Channel privacy,
-invite links, and broader forwarding behavior remain later phases.
+forwarded messages into a channel follow the same rule. Subscribers may forward a post out of a
+channel to another chat they can write in. The owner promotes and demotes admins with the existing
+member-role routes, and demotion returns the member to `subscriber`. Chat responses include
+`description` (the channel description, or `null` for other chat types). Channel privacy, invite
+links, and channel-attributed forwarding remain later phases.
 
 `POST /api/chats/:chatId/messages` accepts `{ "body": "...", "replyToMessageId":
 "<uuid>" }` with a body of 1–4096 characters. Replies must reference a message in

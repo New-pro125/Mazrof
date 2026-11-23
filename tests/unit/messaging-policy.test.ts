@@ -127,13 +127,13 @@ describe('MessagingPolicy channel ownership and blocking', () => {
   it('checks only the owner pair for channel block checks', async () => {
     const { blocks, members, policy } = setup();
 
-    await expect(policy.assertChannelUnblocked(CHAT_ID, MEMBER)).resolves.toBeUndefined();
+    await expect(policy.assertChannelUnblocked(chat('channel'), MEMBER)).resolves.toBeUndefined();
     expect(blocks.isBlockedBetween).toHaveBeenCalledTimes(1);
     expect(blocks.isBlockedBetween).toHaveBeenCalledWith(OWNER, MEMBER);
-    expect(members.listByChat).toHaveBeenCalledTimes(1);
+    expect(members.listByChat).not.toHaveBeenCalled();
 
     blocks.isBlockedBetween.mockResolvedValueOnce(true);
-    await expect(policy.assertChannelUnblocked(CHAT_ID, MEMBER)).rejects.toMatchObject({
+    await expect(policy.assertChannelUnblocked(chat('channel'), MEMBER)).rejects.toMatchObject({
       code: 'USER_BLOCKED',
     });
   });
@@ -143,7 +143,7 @@ describe('MessagingPolicy channel ownership and blocking', () => {
     chats.findById.mockResolvedValue(chat('channel'));
 
     await expect(policy.assertChatUnblocked(CHAT_ID, MEMBER)).resolves.toBeUndefined();
-    expect(members.listByChat).toHaveBeenCalledTimes(1);
+    expect(members.listByChat).not.toHaveBeenCalled();
     expect(blocks.isBlockedBetween).toHaveBeenCalledTimes(1);
     expect(blocks.isBlockedBetween).toHaveBeenCalledWith(OWNER, MEMBER);
   });

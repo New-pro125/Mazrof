@@ -80,6 +80,18 @@ export class MessagingPolicy {
     return this.requireOwner(chat, userId, 'chat');
   }
 
+  async assertChannelJoinable(chat: ChatRecord, userId: string): Promise<void> {
+    if (chat.visibility !== 'private') {
+      return;
+    }
+
+    const membership = await this.members.find(chat.id, userId);
+
+    if (!membership || membership.leftAt !== null) {
+      throw new NotFoundException('Channel not found');
+    }
+  }
+
   async assertChannelUnblocked(chat: ChatRecord, userId: string): Promise<void> {
     if (chat.createdBy !== null) {
       await this.assertPairUnblocked(chat.createdBy, userId);

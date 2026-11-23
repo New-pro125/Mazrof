@@ -75,7 +75,7 @@ export class GroupService {
     chatId: string,
     visibility: GroupVisibility,
   ): Promise<ChatView> {
-    const chat = await this.policy.requireGroupOwner(chatId, ownerId);
+    const chat = await this.policy.requireManagedOwner(chatId, ownerId);
     const updated = await this.chats.setVisibility(chat.id, visibility);
 
     return this.chatService.view(updated, ownerId);

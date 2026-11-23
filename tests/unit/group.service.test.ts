@@ -352,20 +352,20 @@ describe('GroupService', () => {
   it('changes visibility only after the owner check', async () => {
     const { service, chats, policy, chatService } = makeService();
     const publicChat = { ...chat(), visibility: 'public' as const };
-    policy.requireGroupOwner.mockResolvedValue(publicChat);
+    policy.requireManagedOwner.mockResolvedValue(publicChat);
     chats.setVisibility.mockResolvedValue(publicChat);
     chatService.view.mockResolvedValue({ id: publicChat.id, visibility: 'public' });
 
     const view = await service.setVisibility(OWNER, publicChat.id, 'public');
 
-    expect(policy.requireGroupOwner).toHaveBeenCalledWith(publicChat.id, OWNER);
+    expect(policy.requireManagedOwner).toHaveBeenCalledWith(publicChat.id, OWNER);
     expect(chats.setVisibility).toHaveBeenCalledWith(publicChat.id, 'public');
     expect(view).toMatchObject({ id: publicChat.id, visibility: 'public' });
   });
 
   it('refuses a visibility change by a non-owner', async () => {
     const { service, chats, policy } = makeService();
-    policy.requireGroupOwner.mockRejectedValue(new ForbiddenException());
+    policy.requireManagedOwner.mockRejectedValue(new ForbiddenException());
 
     await expect(service.setVisibility(GUEST, chat().id, 'public')).rejects.toBeInstanceOf(
       ForbiddenException,

@@ -6,7 +6,7 @@ import type { ChatRepository } from '@/modules/messages/logic/ports/chat.reposit
 import type { ChatMemberRepository } from '@/modules/messages/logic/ports/chat-member.repository.js';
 import { MESSAGES_TYPES } from '@/modules/messages/messages.types.js';
 
-/** Owns channel creation and open subscription. */
+/** Owns channel creation and subscription. */
 @injectable()
 export class ChannelService {
   constructor(
@@ -37,6 +37,7 @@ export class ChannelService {
 
   async subscribe(userId: string, chatId: string): Promise<{ view: ChatView; created: boolean }> {
     const chat = await this.policy.requireChannel(chatId);
+    await this.policy.assertChannelJoinable(chat, userId);
     await this.policy.assertChannelUnblocked(chat, userId);
     const added = await this.members.addOrReactivateSubscriber(chatId, userId.toLowerCase());
 

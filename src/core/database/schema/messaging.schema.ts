@@ -53,6 +53,7 @@ export const chats = pgTable(
     title: text('title'),
     directKey: text('direct_key'),
     visibility: text('visibility').notNull().default('private'),
+    description: text('description'),
     createdBy: uuid('created_by').references(() => users.id, { onDelete: 'set null' }),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
@@ -60,6 +61,14 @@ export const chats = pgTable(
   (table) => [
     check('chats_type_check', sql`${table.type} in ('direct', 'secret', 'group', 'channel')`),
     check('chats_visibility_check', sql`${table.visibility} in ('private', 'public')`),
+    check(
+      'chats_description_check',
+      sql`${table.description} is null or char_length(${table.description}) between 0 and 280`,
+    ),
+    check(
+      'chats_channel_description_check',
+      sql`${table.type} = 'channel' or ${table.description} is null`,
+    ),
     check(
       'chats_shape_check',
       sql`(${table.type} in ('direct', 'secret') and ${table.title} is null and ${table.directKey} is not null) or (${table.type} not in ('direct', 'secret') and ${table.title} is not null and ${table.directKey} is null)`,
@@ -123,7 +132,10 @@ export const chatMembers = pgTable(
   },
   (table) => [
     primaryKey({ columns: [table.chatId, table.userId], name: 'chat_members_pkey' }),
-    check('chat_members_role_check', sql`${table.role} in ('member', 'admin', 'owner')`),
+    check(
+      'chat_members_role_check',
+      sql`${table.role} in ('member', 'admin', 'owner', 'subscriber')`,
+    ),
     check(
       'chat_members_self_destruct_preset_check',
       sql`${table.selfDestructPreset} is null or ${table.selfDestructPreset} in ('24h', '7d', '90d')`,

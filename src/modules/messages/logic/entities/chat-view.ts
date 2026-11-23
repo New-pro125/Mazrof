@@ -21,6 +21,7 @@ export class ChatView {
   readonly type: ChatType;
   readonly title: string | null;
   readonly visibility: GroupVisibility;
+  readonly description: string | null;
   readonly createdAt: Date;
   readonly updatedAt: Date;
 
@@ -36,6 +37,7 @@ export class ChatView {
     this.type = chat.type;
     this.title = chat.title;
     this.visibility = chat.visibility;
+    this.description = chat.description;
     this.createdAt = chat.createdAt;
     this.updatedAt = chat.updatedAt;
   }

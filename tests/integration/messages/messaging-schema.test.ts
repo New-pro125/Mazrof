@@ -498,6 +498,45 @@ describe('Messaging schema', () => {
     expect(children.rows[0]?.count).toBe(16);
   });
 
+  it('accepts subscriber roles and channel-only descriptions', async () => {
+    const user = await auth.createUser();
+    const other = await auth.createUser();
+    const chatId = '00000000-0000-7000-8000-000000000099';
+
+    await app.pool.query(
+      `insert into chats (id, type, title, visibility, description, created_by)
+       values ($1, 'channel', 'News', 'public', 'Daily', $2)`,
+      [chatId, user.id],
+    );
+    await app.pool.query(
+      `insert into chat_members (chat_id, user_id, role) values ($1, $2, 'subscriber')`,
+      [chatId, user.id],
+    );
+
+    await expect(
+      app.pool.query(
+        `insert into chats (id, type, title, visibility, description, created_by)
+         values ($1, 'group', 'Team', 'private', 'Nope', $2)`,
+        ['00000000-0000-7000-8000-000000000098', user.id],
+      ),
+    ).rejects.toThrow(/chats_channel_description_check/);
+
+    await expect(
+      app.pool.query(
+        `insert into chats (id, type, title, visibility, description, created_by)
+         values ($1, 'channel', 'News', 'public', $3, $2)`,
+        ['00000000-0000-7000-8000-000000000096', user.id, 'x'.repeat(281)],
+      ),
+    ).rejects.toThrow(/chats_description_check/);
+
+    await expect(
+      app.pool.query(
+        `insert into chat_members (chat_id, user_id, role) values ($1, $2, 'watcher')`,
+        [chatId, other.id],
+      ),
+    ).rejects.toThrow(/chat_members_role_check/);
+  });
+
   it('uses the search index for a chat-scoped full-text query', async () => {
     const sender = await auth.createUser();
     const recipient = await auth.createUser();

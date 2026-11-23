@@ -19,5 +19,6 @@ export class ChatRecord {
     readonly createdAt: Date,
     readonly updatedAt: Date,
     readonly visibility: GroupVisibility = 'private',
+    readonly description: string | null = null,
   ) {}
 }

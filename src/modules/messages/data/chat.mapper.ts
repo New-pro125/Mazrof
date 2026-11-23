@@ -13,6 +13,7 @@ export const chatSelection = {
   title: chats.title,
   directKey: chats.directKey,
   visibility: chats.visibility,
+  description: chats.description,
   createdBy: chats.createdBy,
   createdAt: chats.createdAt,
   updatedAt: chats.updatedAt,
@@ -31,6 +32,7 @@ export class ChatMapper {
       row.createdAt,
       row.updatedAt,
       row.visibility as GroupVisibility,
+      row.description,
     );
   }
 }

@@ -15,6 +15,13 @@ export interface ChatMemberRepository {
    */
   setRole(chatId: string, userId: string, role: ChatMemberRole): Promise<ChatMemberRecord | null>;
 
+  /**
+   * Inserts a subscriber or reactivates a left row with role forced to
+   * `subscriber`, preserving read/mute/timer fields. Returns null when the
+   * membership is already active.
+   */
+  addOrReactivateSubscriber(chatId: string, userId: string): Promise<ChatMemberRecord | null>;
+
   /** Active members of a chat, oldest membership first. Left members are excluded. */
   listByChat(chatId: string): Promise<ChatMemberRecord[]>;
 

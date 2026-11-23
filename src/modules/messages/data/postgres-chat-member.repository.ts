@@ -96,6 +96,42 @@ export class PostgresChatMemberRepository implements ChatMemberRepository {
     }
   }
 
+  async addOrReactivateSubscriber(
+    chatId: string,
+    userId: string,
+  ): Promise<ChatMemberRecord | null> {
+    try {
+      const current = await this.find(chatId, userId);
+
+      if (current && current.leftAt === null) {
+        return null;
+      }
+
+      const rows = await this.db
+        .insert(chatMembers)
+        .values({ chatId, userId, role: 'subscriber' })
+        .onConflictDoUpdate({
+          target: [chatMembers.chatId, chatMembers.userId],
+          set: { role: 'subscriber', leftAt: null, joinedAt: sql`now()` },
+        })
+        .returning(chatMemberSelection);
+
+      const row = rows[0];
+
+      if (!row) {
+        throw new PersistenceException('PostgreSQL did not return the subscriber membership');
+      }
+
+      return this.mapper.toRecord(row);
+    } catch (error) {
+      if (error instanceof PersistenceException) {
+        throw error;
+      }
+
+      throw new PersistenceException('Failed to subscribe to channel', { cause: error });
+    }
+  }
+
   async listByChat(chatId: string): Promise<ChatMemberRecord[]> {
     try {
       const rows = await this.db

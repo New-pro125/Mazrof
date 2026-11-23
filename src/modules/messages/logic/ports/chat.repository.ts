@@ -10,6 +10,7 @@ export interface CreateChatInput {
   title: string | null;
   directKey: string | null;
   createdBy: string | null;
+  description?: string | null;
 }
 
 export interface ChatRepository {
@@ -27,6 +28,9 @@ export interface ChatRepository {
     ownerId: string,
     memberIds: readonly string[],
   ): Promise<ChatRecord>;
+
+  /** Creates a channel and its owner membership in one transaction. */
+  createChannel(input: CreateChatInput, ownerId: string): Promise<ChatRecord>;
 
   findById(id: string): Promise<ChatRecord | null>;
 

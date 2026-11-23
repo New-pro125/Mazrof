@@ -342,6 +342,7 @@ export class MessageService {
     }
 
     const expiresAt = await this.expiryFor(targetChatId, userId);
+    const sourceChat = await this.chats.findById(sourceChatId);
 
     const message = await this.messages.create({
       chatId: targetChatId,
@@ -351,6 +352,7 @@ export class MessageService {
       ...(original.media === null ? {} : { media: original.media }),
       forwardedFromChatId: sourceChatId,
       forwardedFromMessageId: messageId,
+      forwardedFromTitle: sourceChat?.type === 'channel' ? sourceChat.title : null,
       expiresAt,
     });
     await this.syncMentions(targetChatId, message);

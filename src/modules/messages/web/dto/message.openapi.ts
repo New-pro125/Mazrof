@@ -88,6 +88,7 @@ export const messageSchema = z
     replyToMessageId: z.uuid().nullable(),
     forwardedFromChatId: z.uuid().nullable(),
     forwardedFromMessageId: z.uuid().nullable(),
+    forwardedFromTitle: z.string().nullable(),
     editedAt: z.iso.datetime().nullable(),
     deletedAt: z.iso.datetime().nullable(),
     createdAt: z.iso.datetime(),

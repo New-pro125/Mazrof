@@ -22,6 +22,7 @@ export const messageSelection = {
   replyToMessageId: messages.replyToMessageId,
   forwardedFromChatId: messages.forwardedFromChatId,
   forwardedFromMessageId: messages.forwardedFromMessageId,
+  forwardedFromTitle: messages.forwardedFromTitle,
   editedAt: messages.editedAt,
   deletedAt: messages.deletedAt,
   createdAt: messages.createdAt,
@@ -65,6 +66,7 @@ export class MessageMapper {
             height: row.height,
           },
       row.expiresAt,
+      row.forwardedFromTitle,
     );
   }
 }

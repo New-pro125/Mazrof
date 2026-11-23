@@ -50,5 +50,6 @@ export class MessageRecord {
     readonly recipientDeviceId: string | null,
     readonly media: MessageMediaFields | null = null,
     readonly expiresAt: Date | null = null,
+    readonly forwardedFromTitle: string | null = null,
   ) {}
 }

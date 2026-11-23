@@ -132,7 +132,7 @@ export const groupMemberSchema = z
     username: z.string().nullable(),
     displayName: z.string(),
     avatarKey: z.string().nullable(),
-    role: z.enum(['member', 'admin', 'owner']),
+    role: z.enum(['member', 'admin', 'owner', 'subscriber']),
     joinedAt: z.iso.datetime(),
   })
   .meta({ id: 'GroupMember' });

@@ -1,7 +1,7 @@
 import { inject, injectable } from 'inversify';
 import { E2eeNotAllowedException } from '@/core/errors/domain.error.js';
 import type { MessageRecord } from '@/modules/messages/logic/entities/message-record.js';
-import type { GroupPermissionService } from '@/modules/messages/logic/group-permission.service.js';
+import type { ChatPermissionService } from '@/modules/messages/logic/chat-permission.service.js';
 import type { MessagingPolicy } from '@/modules/messages/logic/messaging-policy.service.js';
 import type { ChatRepository } from '@/modules/messages/logic/ports/chat.repository.js';
 import type {
@@ -17,8 +17,8 @@ export class SearchService {
     @inject(MESSAGES_TYPES.MessagingPolicy) private readonly policy: MessagingPolicy,
     @inject(MESSAGES_TYPES.ChatRepository) private readonly chats: ChatRepository,
     @inject(MESSAGES_TYPES.MessageRepository) private readonly messages: MessageRepository,
-    @inject(MESSAGES_TYPES.GroupPermissionService)
-    private readonly permissions: GroupPermissionService,
+    @inject(MESSAGES_TYPES.ChatPermissionService)
+    private readonly permissions: ChatPermissionService,
   ) {}
 
   async search(

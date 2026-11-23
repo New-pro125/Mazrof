@@ -1,6 +1,6 @@
 import type { SelfDestructPreset } from '@/modules/messages/logic/entities/self-destruct-preset.js';
 
-export type ChatMemberRole = 'member' | 'admin' | 'owner';
+export type ChatMemberRole = 'member' | 'admin' | 'owner' | 'subscriber';
 
 /**
  * A user's membership in a chat.

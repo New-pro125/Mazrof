@@ -5,7 +5,7 @@ import {
   UserBlockedException,
 } from '@/core/errors/domain.error.js';
 import { ForbiddenException } from '@/core/errors/http.error.js';
-import type { GroupPermissionService } from '@/modules/messages/logic/group-permission.service.js';
+import type { ChatPermissionService } from '@/modules/messages/logic/chat-permission.service.js';
 import type { MessagingPolicy } from '@/modules/messages/logic/messaging-policy.service.js';
 import type { ChatRepository } from '@/modules/messages/logic/ports/chat.repository.js';
 import type { MessageRepository } from '@/modules/messages/logic/ports/message.repository.js';
@@ -31,7 +31,7 @@ describe('SearchService', () => {
         policy as unknown as MessagingPolicy,
         chats as unknown as ChatRepository,
         messages as unknown as MessageRepository,
-        permissions as unknown as GroupPermissionService,
+        permissions as unknown as ChatPermissionService,
       ),
     };
   }
@@ -75,7 +75,7 @@ describe('SearchService', () => {
       policy as unknown as MessagingPolicy,
       { findById: vi.fn() } as unknown as ChatRepository,
       messages as unknown as MessageRepository,
-      permissions as unknown as GroupPermissionService,
+      permissions as unknown as ChatPermissionService,
     );
 
     await expect(rejecting.search('user-1', 'chat-1', query)).rejects.toBeInstanceOf(

@@ -111,6 +111,23 @@ export class MessagingApiFixture {
     return response.body.data.id as string;
   }
 
+  async createChannel(
+    headers: Record<string, string>,
+    title = 'News',
+    description?: string,
+  ): Promise<string> {
+    const response = await this.app.request
+      .post('/api/chats/channel')
+      .set(headers)
+      .send({ title, ...(description === undefined ? {} : { description }) });
+
+    if (response.status !== 201) {
+      throw new Error(`Could not create a channel: ${response.status} ${response.text}`);
+    }
+
+    return response.body.data.id as string;
+  }
+
   async setUsername(user: ApiUser, username: string): Promise<void> {
     const authModule = this.app.application.getModule<AuthModule>('auth');
 

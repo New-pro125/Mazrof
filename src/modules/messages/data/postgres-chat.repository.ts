@@ -154,6 +154,41 @@ export class PostgresChatRepository implements ChatRepository {
     }
   }
 
+  async createChannel(input: CreateChatInput, ownerId: string): Promise<ChatRecord> {
+    try {
+      return await this.db.transaction(async (tx) => {
+        const rows = await tx
+          .insert(chats)
+          .values({
+            type: input.type,
+            title: input.title,
+            directKey: input.directKey,
+            description: input.description ?? null,
+            createdBy: input.createdBy,
+          })
+          .returning(chatSelection);
+
+        const row = rows[0];
+
+        if (!row) {
+          throw new PersistenceException('PostgreSQL did not return the created channel');
+        }
+
+        await tx
+          .insert(chatMembers)
+          .values({ chatId: row.id, userId: ownerId, role: 'owner' });
+
+        return this.mapper.toRecord(row);
+      });
+    } catch (error) {
+      if (error instanceof PersistenceException) {
+        throw error;
+      }
+
+      throw new PersistenceException('Failed to create channel', { cause: error });
+    }
+  }
+
   async findById(id: string): Promise<ChatRecord | null> {
     try {
       const rows = await this.db.select(chatSelection).from(chats).where(eq(chats.id, id)).limit(1);

@@ -44,6 +44,8 @@ function makeService(maxMembers = 3) {
     requireMember: vi.fn(),
     requireGroup: vi.fn(async () => chat()),
     requireGroupOwner: vi.fn(async () => chat()),
+    requireManagedChat: vi.fn(async () => chat()),
+    requireManagedOwner: vi.fn(async () => chat()),
     assertPairUnblocked: vi.fn(),
   };
   const usernames = { findByUsername: vi.fn() };
@@ -73,6 +75,19 @@ const chat = (): ChatRecord =>
     createdBy: OWNER,
     createdAt: new Date(),
     updatedAt: new Date(),
+  }) as ChatRecord;
+
+const channel = (): ChatRecord =>
+  ({
+    id: '00000000-0000-7000-8000-000000000010',
+    type: 'channel',
+    title: 'News',
+    directKey: null,
+    createdBy: OWNER,
+    createdAt: new Date(),
+    updatedAt: new Date(),
+    visibility: 'public',
+    description: null,
   }) as ChatRecord;
 
 function membership(
@@ -183,7 +198,7 @@ describe('GroupService', () => {
       ForbiddenException,
     );
 
-    policy.requireGroup.mockRejectedValue(new NotFoundException());
+    policy.requireManagedChat.mockRejectedValue(new NotFoundException());
     await expect(service.listMembers(OWNER, chat().id)).rejects.toBeInstanceOf(NotFoundException);
   });
 
@@ -278,7 +293,7 @@ describe('GroupService', () => {
   it('refuses role changes by non-owners and against the owner', async () => {
     const { service, members, policy } = makeService();
 
-    policy.requireGroupOwner.mockRejectedValueOnce(new ForbiddenException());
+    policy.requireManagedOwner.mockRejectedValueOnce(new ForbiddenException());
     members.find.mockResolvedValue(membership(OWNER, 'member'));
     await expect(service.promoteAdmin(GUEST, chat().id, GUEST)).rejects.toBeInstanceOf(
       ForbiddenException,
@@ -310,7 +325,7 @@ describe('GroupService', () => {
       NotFoundException,
     );
 
-    policy.requireGroup.mockRejectedValueOnce(new NotFoundException());
+    policy.requireManagedChat.mockRejectedValueOnce(new NotFoundException());
     await expect(service.promoteAdmin(OWNER, chat().id, GUEST)).rejects.toBeInstanceOf(
       NotFoundException,
     );
@@ -356,5 +371,21 @@ describe('GroupService', () => {
       ForbiddenException,
     );
     expect(chats.setVisibility).not.toHaveBeenCalled();
+  });
+
+  it('demotes a channel admin back to subscriber', async () => {
+    const { service, policy, members, users } = makeService();
+    policy.requireManagedChat.mockResolvedValueOnce(channel());
+    users.findSummaries.mockResolvedValue([
+      { id: GUEST, username: null, displayName: 'Guest', avatarKey: null },
+    ]);
+    members.find.mockResolvedValueOnce(membership(GUEST, 'admin'));
+    members.setRole.mockResolvedValueOnce(membership(GUEST, 'subscriber'));
+
+    await expect(service.demoteAdmin(OWNER, channel().id, GUEST)).resolves.toMatchObject({
+      userId: GUEST,
+      role: 'subscriber',
+    });
+    expect(members.setRole).toHaveBeenCalledWith(channel().id, GUEST, 'subscriber');
   });
 });

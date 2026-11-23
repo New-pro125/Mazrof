@@ -59,7 +59,7 @@ const asset: MediaAsset = {
   sha256: 'hash',
 };
 
-function setup(chatType: 'direct' | 'secret' | 'group' = 'direct') {
+function setup(chatType: 'direct' | 'secret' | 'group' | 'channel' = 'direct') {
   const created: unknown[] = [];
   const deleted: string[] = [];
   const released: string[] = [];
@@ -162,7 +162,19 @@ describe('MessageService media behavior', () => {
         media: { mediaId: 'media1', kind: 'image', caption: 'hello' },
       },
     ]);
-    expect(permissions.assertCanPost).toHaveBeenCalledWith('chat1', 'sender1');
+    expect(permissions.assertCanPost).toHaveBeenCalledWith('chat1', 'sender1', null);
+  });
+
+  it('passes a reply target through to channel permission checks', async () => {
+    const { service, permissions } = setup();
+
+    await service.sendMedia('sender1', 'chat1', {
+      mediaId: 'media1',
+      kind: 'image',
+      replyToMessageId: 'parent1',
+    });
+
+    expect(permissions.assertCanPost).toHaveBeenCalledWith('chat1', 'sender1', 'parent1');
   });
 
   it('rejects media before media lookup in secret chats', async () => {
@@ -201,8 +213,8 @@ describe('MessageService media behavior', () => {
         forwardedFromMessageId: 'msg1',
       },
     ]);
-    expect(permissions.assertCanPost).toHaveBeenCalledWith('chat1', 'sender1');
-    expect(permissions.assertCanPost).toHaveBeenCalledWith('chat2', 'sender1');
+    expect(permissions.assertCanPost).toHaveBeenCalledWith('chat1', 'sender1', null);
+    expect(permissions.assertCanPost).toHaveBeenCalledWith('chat2', 'sender1', null);
   });
 
   it('releases media after deleting the last known reference', async () => {
@@ -210,7 +222,12 @@ describe('MessageService media behavior', () => {
     await service.remove('sender1', 'chat1', 'msg1');
     expect(deleted).toEqual(['msg1']);
     expect(released).toEqual(['media1']);
-    expect(permissions.assertCanModifyMessage).toHaveBeenCalledWith('chat1', 'sender1', 'sender1');
+    expect(permissions.assertCanModifyMessage).toHaveBeenCalledWith(
+      'chat1',
+      'sender1',
+      'sender1',
+      false,
+    );
   });
 
   it('still forbids non-sender deletion', async () => {
@@ -259,7 +276,12 @@ describe('MessageService media behavior', () => {
 
     await service.remove('sender1', 'chat1', 'msg1');
 
-    expect(permissions.assertCanModifyMessage).toHaveBeenCalledWith('chat1', 'sender1', 'sender1');
+    expect(permissions.assertCanModifyMessage).toHaveBeenCalledWith(
+      'chat1',
+      'sender1',
+      'sender1',
+      false,
+    );
     expect(deleted).toEqual(['msg1']);
   });
 
@@ -269,6 +291,20 @@ describe('MessageService media behavior', () => {
     await service.list('sender1', 'chat1', { limit: 30 });
 
     expect(permissions.assertCanDownload).toHaveBeenCalledWith('chat1', 'sender1');
+  });
+
+  it('routes channel moderation through comment-aware permissions', async () => {
+    const { service, deleted, permissions } = setup('channel');
+
+    await service.remove('admin1', 'chat1', 'msg1');
+
+    expect(permissions.assertCanModifyMessage).toHaveBeenCalledWith(
+      'chat1',
+      'admin1',
+      'sender1',
+      false,
+    );
+    expect(deleted).toEqual(['msg1']);
   });
 });
 

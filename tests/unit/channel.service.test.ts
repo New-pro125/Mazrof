@@ -12,7 +12,10 @@ const CHAT_ID = '00000000-0000-7000-8000-000000000010';
 const OWNER = '00000000-0000-7000-8000-000000000001';
 const READER = '00000000-0000-7000-8000-000000000002';
 
-function chat(type: 'channel' | 'group' = 'channel'): ChatRecord {
+function chat(
+  type: 'channel' | 'group' = 'channel',
+  visibility: 'public' | 'private' = type === 'channel' ? 'public' : 'private',
+): ChatRecord {
   return new ChatRecord(
     CHAT_ID,
     type,
@@ -21,7 +24,7 @@ function chat(type: 'channel' | 'group' = 'channel'): ChatRecord {
     OWNER,
     new Date('2026-11-22T00:00:00.000Z'),
     new Date('2026-11-22T00:00:00.000Z'),
-    type === 'channel' ? 'public' : 'private',
+    visibility,
     type === 'channel' ? 'Daily' : null,
   );
 }
@@ -33,7 +36,11 @@ function setup() {
       async (): Promise<{ role: 'subscriber' } | null> => ({ role: 'subscriber' }),
     ),
   };
-  const policy = { requireChannel: vi.fn(async () => chat()), assertChannelUnblocked: vi.fn() };
+  const policy = {
+    requireChannel: vi.fn(async () => chat()),
+    assertChannelJoinable: vi.fn(async () => undefined),
+    assertChannelUnblocked: vi.fn(),
+  };
   const chatService = { view: vi.fn(async () => ({ id: CHAT_ID, type: 'channel' })) };
 
   const service = new ChannelService(
@@ -94,5 +101,61 @@ describe('ChannelService', () => {
     policy.requireChannel.mockRejectedValueOnce(new NotFoundException('Channel not found'));
 
     await expect(service.subscribe(READER, CHAT_ID)).rejects.toBeInstanceOf(NotFoundException);
+  });
+
+  it('checks joinability before block status and membership mutation', async () => {
+    const { service, policy } = setup();
+    const calls: string[] = [];
+    policy.requireChannel.mockImplementationOnce(async () => {
+      calls.push('requireChannel');
+      return chat();
+    });
+    policy.assertChannelJoinable.mockImplementationOnce(async () => {
+      calls.push('assertChannelJoinable');
+    });
+    policy.assertChannelUnblocked.mockImplementationOnce(async () => {
+      calls.push('assertChannelUnblocked');
+    });
+
+    await expect(service.subscribe(READER, CHAT_ID)).resolves.toMatchObject({ created: true });
+    expect(calls).toEqual(['requireChannel', 'assertChannelJoinable', 'assertChannelUnblocked']);
+  });
+
+  it('keeps open subscription on public channels', async () => {
+    const { service, members, policy } = setup();
+    const publicChat = chat('channel', 'public');
+    policy.requireChannel.mockResolvedValueOnce(publicChat);
+
+    await expect(service.subscribe(READER, CHAT_ID)).resolves.toMatchObject({ created: true });
+    expect(policy.assertChannelJoinable).toHaveBeenCalledWith(publicChat, READER);
+    expect(members.addOrReactivateSubscriber).toHaveBeenCalledWith(CHAT_ID, READER.toLowerCase());
+  });
+
+  it('hides private channels from non-members without adding them', async () => {
+    const { service, members, policy } = setup();
+    const privateChat = chat('channel', 'private');
+    policy.requireChannel.mockResolvedValueOnce(privateChat);
+    policy.assertChannelJoinable.mockRejectedValueOnce(new NotFoundException('Channel not found'));
+
+    await expect(service.subscribe(READER, CHAT_ID)).rejects.toBeInstanceOf(NotFoundException);
+    expect(members.addOrReactivateSubscriber).not.toHaveBeenCalled();
+  });
+
+  it('treats an active private subscriber as an idempotent no-op', async () => {
+    const { service, members, policy } = setup();
+    const privateChat = chat('channel', 'private');
+    policy.requireChannel.mockResolvedValueOnce(privateChat);
+    members.addOrReactivateSubscriber.mockResolvedValueOnce(null);
+
+    await expect(service.subscribe(READER, CHAT_ID)).resolves.toMatchObject({ created: false });
+    expect(policy.assertChannelJoinable).toHaveBeenCalledWith(privateChat, READER);
+  });
+
+  it('rejects soft-left subscribers from private channels', async () => {
+    const { service, policy } = setup();
+    policy.requireChannel.mockResolvedValueOnce(chat('channel', 'private'));
+    policy.assertChannelJoinable.mockRejectedValueOnce(new NotFoundException('Channel not found'));
+
+    await expect(service.subscribe(READER, CHAT_ID)).rejects.toMatchObject({ code: 'NOT_FOUND' });
   });
 });

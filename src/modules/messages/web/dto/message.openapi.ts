@@ -282,7 +282,7 @@ export const messageContracts = {
     tags: ['Chats'],
     summary: 'Create a channel',
     description:
-      'Creates a public broadcast channel owned by the caller. Only the owner and admins may publish posts.',
+      'Creates a public broadcast channel owned by the caller. The owner can switch visibility; non-members need an invite to subscribe to a private channel. Only the owner and admins may publish posts.',
     security: bearerSecurity,
     request: { body: createChannelSchema },
     responses: {
@@ -295,7 +295,7 @@ export const messageContracts = {
     tags: ['Chats'],
     summary: 'Subscribe to a channel',
     description:
-      'Verified user only. Returns 201 on first subscription and 200 for an active or reactivated subscriber. Preserves read, mute, and timer state.',
+      'Verified user only. Returns 201 on first subscription and 200 for an active or reactivated subscriber. Non-members of a private channel receive 404 NOT_FOUND and must use an invite. Preserves read, mute, and timer state.',
     security: bearerSecurity,
     request: { params: chatParamsSchema },
     responses: {
@@ -321,8 +321,9 @@ export const messageContracts = {
   setVisibility: {
     operationId: 'chats.setVisibility',
     tags: ['Chats'],
-    summary: 'Change group visibility',
-    description: 'Owner only. Visibility is metadata only; public groups are not discoverable yet.',
+    summary: 'Change group or channel visibility',
+    description:
+      'Owner only. Group visibility is metadata only; channel visibility controls open subscription.',
     security: bearerSecurity,
     request: { params: chatParamsSchema, body: setGroupVisibilitySchema },
     responses: {

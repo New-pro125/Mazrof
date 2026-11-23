@@ -11,7 +11,10 @@ const OWNER = '00000000-0000-7000-8000-000000000001';
 const ADMIN = '00000000-0000-7000-8000-000000000002';
 const MEMBER = '00000000-0000-7000-8000-000000000003';
 
-function chat(type: 'group' | 'direct' | 'channel' = 'group'): ChatRecord {
+function chat(
+  type: 'group' | 'direct' | 'channel' = 'group',
+  visibility: 'public' | 'private' = type === 'channel' ? 'public' : 'private',
+): ChatRecord {
   return new ChatRecord(
     CHAT_ID,
     type,
@@ -20,7 +23,7 @@ function chat(type: 'group' | 'direct' | 'channel' = 'group'): ChatRecord {
     OWNER,
     new Date(),
     new Date(),
-    type === 'channel' ? 'public' : 'private',
+    visibility,
     type === 'channel' ? 'Daily' : null,
   );
 }
@@ -146,5 +149,37 @@ describe('MessagingPolicy channel ownership and blocking', () => {
     expect(members.listByChat).not.toHaveBeenCalled();
     expect(blocks.isBlockedBetween).toHaveBeenCalledTimes(1);
     expect(blocks.isBlockedBetween).toHaveBeenCalledWith(OWNER, MEMBER);
+  });
+});
+
+describe('MessagingPolicy channel joining', () => {
+  it('allows public channels without a membership lookup', async () => {
+    const { members, policy } = setup();
+
+    await expect(policy.assertChannelJoinable(chat('channel'), MEMBER)).resolves.toBeUndefined();
+    expect(members.find).not.toHaveBeenCalled();
+  });
+
+  it('allows private channels for an active member', async () => {
+    const { members, policy } = setup();
+
+    await expect(
+      policy.assertChannelJoinable(chat('channel', 'private'), MEMBER),
+    ).resolves.toBeUndefined();
+    expect(members.find).toHaveBeenCalledWith(CHAT_ID, MEMBER);
+  });
+
+  it('hides private channels from missing and soft-left members', async () => {
+    const { members, policy } = setup();
+    members.find.mockResolvedValueOnce(null as never);
+
+    await expect(
+      policy.assertChannelJoinable(chat('channel', 'private'), MEMBER),
+    ).rejects.toMatchObject({ code: 'NOT_FOUND', message: 'Channel not found' });
+
+    members.find.mockResolvedValueOnce(membership(MEMBER, 'member', new Date()));
+    await expect(
+      policy.assertChannelJoinable(chat('channel', 'private'), MEMBER),
+    ).rejects.toMatchObject({ code: 'NOT_FOUND', message: 'Channel not found' });
   });
 });

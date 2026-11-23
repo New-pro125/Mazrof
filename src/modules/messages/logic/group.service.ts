@@ -70,6 +70,27 @@ export class GroupService {
     return this.toMemberViews(await this.members.listByChat(chatId));
   }
 
+  async searchMembers(
+    viewerId: string,
+    chatId: string,
+    query: string,
+    limit: number,
+  ): Promise<GroupMemberView[]> {
+    await this.policy.requireManagedChat(chatId);
+    await this.policy.requireMember(chatId, viewerId);
+
+    const needle = query.toLowerCase();
+    const members = await this.toMemberViews(await this.members.listByChat(chatId));
+
+    return members
+      .filter(
+        (member) =>
+          member.displayName.toLowerCase().includes(needle) ||
+          (member.username?.toLowerCase().includes(needle) ?? false),
+      )
+      .slice(0, limit);
+  }
+
   async setVisibility(
     ownerId: string,
     chatId: string,

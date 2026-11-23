@@ -74,8 +74,9 @@ describe('Channel lifecycle', () => {
   });
 
   it('rejects unauthenticated writes and invalid channel ids', async () => {
-    const anonymous = await app.request
-      .post('/api/chats/00000000-0000-7000-8000-000000000099/subscribe');
+    const anonymous = await app.request.post(
+      '/api/chats/00000000-0000-7000-8000-000000000099/subscribe',
+    );
     expect(anonymous.status).toBe(401);
 
     const user = await fixture.verifiedUser('Reader');
@@ -88,12 +89,11 @@ describe('Channel lifecycle', () => {
 
   it('documents subscriber as a member role', async () => {
     const docs = await app.request.get('/api/openapi.json');
-    const schemas = docs.body.components.schemas as Record<
-      string,
-      { properties?: Record<string, { enum?: string[] }> }
-    >;
+    const schemas = docs.body.components.schemas as {
+      GroupMember: { properties: { role: { enum: string[] } } };
+    };
 
-    expect(schemas['GroupMember']?.properties?.['role']?.enum).toEqual([
+    expect(schemas.GroupMember.properties.role.enum).toEqual([
       'member',
       'admin',
       'owner',

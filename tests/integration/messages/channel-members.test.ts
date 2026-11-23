@@ -63,7 +63,9 @@ describe('Channel members', () => {
     ];
     const chatId = await createChannel(owner);
 
-    const outsiderList = await app.request.get(`/api/chats/${chatId}/members`).set(outsider.headers);
+    const outsiderList = await app.request
+      .get(`/api/chats/${chatId}/members`)
+      .set(outsider.headers);
     expect(outsiderList.status).toBe(403);
     expect(outsiderList.body.error.code).toBe('NOT_CHAT_MEMBER');
 
@@ -92,9 +94,7 @@ describe('Channel members', () => {
     expect((await app.request.post(`/api/chats/${chatId}/leave`).set(reader.headers)).status).toBe(
       204,
     );
-    const afterLeave = await app.request
-      .get(`/api/chats/${chatId}/messages`)
-      .set(reader.headers);
+    const afterLeave = await app.request.get(`/api/chats/${chatId}/messages`).set(reader.headers);
     expect(afterLeave.status).toBe(403);
     expect(afterLeave.body.error.code).toBe('NOT_CHAT_MEMBER');
 

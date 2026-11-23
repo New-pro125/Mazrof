@@ -170,13 +170,10 @@ export class GroupService {
     }
 
     const role: Exclude<ChatMemberRole, 'owner'> =
-      action === 'promote'
-        ? 'admin'
-        : chat.type === 'channel'
-          ? 'subscriber'
-          : 'member';
+      action === 'promote' ? 'admin' : chat.type === 'channel' ? 'subscriber' : 'member';
 
-    const updated = target.role === role ? target : await this.members.setRole(chatId, userId, role);
+    const updated =
+      target.role === role ? target : await this.members.setRole(chatId, userId, role);
 
     if (!updated) {
       throw new NotFoundException('Chat member not found');

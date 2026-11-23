@@ -112,11 +112,7 @@ export class MessagingPolicy {
     }
   }
 
-  private async requireOwner(
-    chat: ChatRecord,
-    userId: string,
-    label: string,
-  ): Promise<ChatRecord> {
+  private async requireOwner(chat: ChatRecord, userId: string, label: string): Promise<ChatRecord> {
     const membership = await this.members.find(chat.id, userId);
 
     if (!membership || membership.leftAt !== null || membership.role !== 'owner') {

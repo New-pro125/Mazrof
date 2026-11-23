@@ -6,7 +6,10 @@ import type { ApiResponse } from '@/core/http/response/api-response.js';
 import type { ChannelService } from '@/modules/messages/logic/channel.service.js';
 import { MESSAGES_TYPES } from '@/modules/messages/messages.types.js';
 import type { ChatViewPresenter } from '@/modules/messages/web/chat-view.presenter.js';
-import { chatParamsSchema, createChannelSchema } from '@/modules/messages/web/dto/message.schemas.js';
+import {
+  chatParamsSchema,
+  createChannelSchema,
+} from '@/modules/messages/web/dto/message.schemas.js';
 
 @injectable()
 export class ChannelController {

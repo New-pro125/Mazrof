@@ -4,11 +4,11 @@ import {
   NotChatMemberException,
 } from '@/core/errors/domain.error.js';
 import { ForbiddenException } from '@/core/errors/http.error.js';
+import { ChatPermissionService } from '@/modules/messages/logic/chat-permission.service.js';
 import {
   ChatMemberRecord,
   type ChatMemberRole,
 } from '@/modules/messages/logic/entities/chat-member-record.js';
-import { ChatPermissionService } from '@/modules/messages/logic/chat-permission.service.js';
 import type { ChatRepository } from '@/modules/messages/logic/ports/chat.repository.js';
 import type { ChatMemberRepository } from '@/modules/messages/logic/ports/chat-member.repository.js';
 
@@ -138,14 +138,18 @@ describe('ChatPermissionService channel rules', () => {
     await expect(
       service.assertCanModifyMessage(CHAT, SUBSCRIBER, SUBSCRIBER, true),
     ).resolves.toBeUndefined();
-    await expect(service.assertCanModifyMessage(CHAT, OWNER, ADMIN, false)).resolves.toBeUndefined();
-    await expect(service.assertCanModifyMessage(CHAT, ADMIN, SUBSCRIBER, true)).resolves.toBeUndefined();
-    await expect(service.assertCanModifyMessage(CHAT, ADMIN, SUBSCRIBER, false)).rejects.toBeInstanceOf(
-      ForbiddenException,
-    );
-    await expect(service.assertCanModifyMessage(CHAT, SUBSCRIBER, ADMIN, true)).rejects.toBeInstanceOf(
-      ForbiddenException,
-    );
+    await expect(
+      service.assertCanModifyMessage(CHAT, OWNER, ADMIN, false),
+    ).resolves.toBeUndefined();
+    await expect(
+      service.assertCanModifyMessage(CHAT, ADMIN, SUBSCRIBER, true),
+    ).resolves.toBeUndefined();
+    await expect(
+      service.assertCanModifyMessage(CHAT, ADMIN, SUBSCRIBER, false),
+    ).rejects.toBeInstanceOf(ForbiddenException);
+    await expect(
+      service.assertCanModifyMessage(CHAT, SUBSCRIBER, ADMIN, true),
+    ).rejects.toBeInstanceOf(ForbiddenException);
   });
 
   it('requires an active subscription for downloads', async () => {

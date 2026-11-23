@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { UserBlockedException } from '@/core/errors/domain.error.js';
 import { NotFoundException } from '@/core/errors/http.error.js';
-import type { ChatService } from '@/modules/messages/logic/chat.service.js';
 import { ChannelService } from '@/modules/messages/logic/channel.service.js';
+import type { ChatService } from '@/modules/messages/logic/chat.service.js';
 import { ChatRecord } from '@/modules/messages/logic/entities/chat-record.js';
 import type { MessagingPolicy } from '@/modules/messages/logic/messaging-policy.service.js';
 import type { ChatRepository } from '@/modules/messages/logic/ports/chat.repository.js';

@@ -12,11 +12,11 @@ import { PostgresMessageMentionRepository } from '@/modules/messages/data/postgr
 import { PostgresMessagePinRepository } from '@/modules/messages/data/postgres-message-pin.repository.js';
 import { ChannelService } from '@/modules/messages/logic/channel.service.js';
 import { ChatService } from '@/modules/messages/logic/chat.service.js';
+import { ChatPermissionService } from '@/modules/messages/logic/chat-permission.service.js';
 import { DraftService } from '@/modules/messages/logic/draft.service.js';
 import { GroupService } from '@/modules/messages/logic/group.service.js';
 import { GroupInviteService } from '@/modules/messages/logic/group-invite.service.js';
 import { GroupInviteTokenFactory } from '@/modules/messages/logic/group-invite-token.factory.js';
-import { ChatPermissionService } from '@/modules/messages/logic/chat-permission.service.js';
 import { MediaKindPolicy } from '@/modules/messages/logic/media-kind.policy.js';
 import { MediaReferenceReaderService } from '@/modules/messages/logic/media-reference-reader.service.js';
 import { MentionService } from '@/modules/messages/logic/mention.service.js';

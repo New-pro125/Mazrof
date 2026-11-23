@@ -10,6 +10,7 @@ import { PostgresMessageRepository } from '@/modules/messages/data/postgres-mess
 import { PostgresMessageDraftRepository } from '@/modules/messages/data/postgres-message-draft.repository.js';
 import { PostgresMessageMentionRepository } from '@/modules/messages/data/postgres-message-mention.repository.js';
 import { PostgresMessagePinRepository } from '@/modules/messages/data/postgres-message-pin.repository.js';
+import { ChannelService } from '@/modules/messages/logic/channel.service.js';
 import { ChatService } from '@/modules/messages/logic/chat.service.js';
 import { DraftService } from '@/modules/messages/logic/draft.service.js';
 import { GroupService } from '@/modules/messages/logic/group.service.js';
@@ -92,6 +93,7 @@ export class MessagesContainer extends Container {
       .inSingletonScope();
     this.bind<ChatService>(MESSAGES_TYPES.ChatService).to(ChatService).inSingletonScope();
     this.bind<GroupService>(MESSAGES_TYPES.GroupService).to(GroupService).inSingletonScope();
+    this.bind<ChannelService>(MESSAGES_TYPES.ChannelService).to(ChannelService).inSingletonScope();
     this.bind<GroupInviteTokenFactory>(MESSAGES_TYPES.GroupInviteTokenFactory)
       .to(GroupInviteTokenFactory)
       .inSingletonScope();

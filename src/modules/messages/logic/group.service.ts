@@ -64,7 +64,7 @@ export class GroupService {
   }
 
   async listMembers(viewerId: string, chatId: string): Promise<GroupMemberView[]> {
-    await this.policy.requireGroup(chatId);
+    await this.policy.requireManagedChat(chatId);
     await this.policy.requireMember(chatId, viewerId);
 
     return this.toMemberViews(await this.members.listByChat(chatId));
@@ -100,13 +100,13 @@ export class GroupService {
   }
 
   async removeMember(ownerId: string, chatId: string, userId: string): Promise<void> {
-    await this.policy.requireGroup(chatId);
-    await this.policy.requireGroupOwner(chatId, ownerId);
+    await this.policy.requireManagedChat(chatId);
+    await this.policy.requireManagedOwner(chatId, ownerId);
 
     const target = await this.members.find(chatId, userId);
 
     if (!target) {
-      throw new NotFoundException('Group member not found');
+      throw new NotFoundException('Chat member not found');
     }
 
     if (target.role === 'owner') {
@@ -114,27 +114,27 @@ export class GroupService {
     }
 
     if (target.leftAt !== null) {
-      throw new NotFoundException('Group member not found');
+      throw new NotFoundException('Chat member not found');
     }
 
     await this.members.softLeave(chatId, userId, new Date());
   }
 
   promoteAdmin(ownerId: string, chatId: string, userId: string): Promise<GroupMemberView> {
-    return this.changeRole(ownerId, chatId, userId, 'admin');
+    return this.changeRole(ownerId, chatId, userId, 'promote');
   }
 
   demoteAdmin(ownerId: string, chatId: string, userId: string): Promise<GroupMemberView> {
-    return this.changeRole(ownerId, chatId, userId, 'member');
+    return this.changeRole(ownerId, chatId, userId, 'demote');
   }
 
   async leave(chatId: string, userId: string): Promise<void> {
-    await this.policy.requireGroup(chatId);
+    await this.policy.requireManagedChat(chatId);
 
     const membership = await this.members.find(chatId, userId);
 
     if (!membership || membership.leftAt !== null) {
-      throw new NotFoundException('Group membership not found');
+      throw new NotFoundException('Chat membership not found');
     }
 
     if (membership.role === 'owner') {
@@ -145,8 +145,8 @@ export class GroupService {
   }
 
   async deleteGroup(ownerId: string, chatId: string): Promise<void> {
-    await this.policy.requireGroup(chatId);
-    await this.policy.requireGroupOwner(chatId, ownerId);
+    await this.policy.requireManagedChat(chatId);
+    await this.policy.requireManagedOwner(chatId, ownerId);
     await this.chats.delete(chatId);
   }
 
@@ -154,26 +154,32 @@ export class GroupService {
     ownerId: string,
     chatId: string,
     userId: string,
-    role: Exclude<ChatMemberRole, 'owner'>,
+    action: 'promote' | 'demote',
   ): Promise<GroupMemberView> {
-    await this.policy.requireGroup(chatId);
-    await this.policy.requireGroupOwner(chatId, ownerId);
+    const chat = await this.policy.requireManagedChat(chatId);
+    await this.policy.requireManagedOwner(chatId, ownerId);
 
     const target = await this.members.find(chatId, userId);
 
     if (!target || target.leftAt !== null) {
-      throw new NotFoundException('Group member not found');
+      throw new NotFoundException('Chat member not found');
     }
 
     if (target.role === 'owner') {
       throw new OwnerRoleImmutableException();
     }
 
-    const updated =
-      target.role === role ? target : await this.members.setRole(chatId, userId, role);
+    const role: Exclude<ChatMemberRole, 'owner'> =
+      action === 'promote'
+        ? 'admin'
+        : chat.type === 'channel'
+          ? 'subscriber'
+          : 'member';
+
+    const updated = target.role === role ? target : await this.members.setRole(chatId, userId, role);
 
     if (!updated) {
-      throw new NotFoundException('Group member not found');
+      throw new NotFoundException('Chat member not found');
     }
 
     return this.toMemberView(updated);

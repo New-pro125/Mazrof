@@ -274,43 +274,45 @@ One-on-one messaging lives in the `messages` module and is mounted at
 `/api/chats`. All routes require a bearer token and a verified email; writes also
 use the shared `rl:messages:` bucket (120 requests per 15 minutes).
 
-| Method   | Path                                             | Description                                                            |
-| -------- | ------------------------------------------------ | ---------------------------------------------------------------------- |
-| `POST`   | `/api/chats`                                     | Open (or retrieve) a direct chat                                       |
-| `GET`    | `/api/chats`                                     | List the caller's chats, most active first                             |
-| `POST`   | `/api/chats/group`                               | Create a group with an owner and initial members                       |
-| `PATCH`  | `/api/chats/:chatId/visibility`                  | Change group visibility (owner only)                                   |
-| `GET`    | `/api/chats/:chatId/invite`                      | Read invite metadata and token hint (owner only)                       |
-| `POST`   | `/api/chats/:chatId/invite`                      | Issue or rotate a group invite (owner only)                            |
-| `DELETE` | `/api/chats/:chatId/invite`                      | Revoke a group invite (owner only, idempotent)                         |
-| `POST`   | `/api/chats/invite/:token/join`                  | Join a group with an invite token (verified user)                      |
-| `GET`    | `/api/chats/:chatId/members`                     | List active group members                                              |
-| `POST`   | `/api/chats/:chatId/members`                     | Add or re-add group members (owner only)                               |
-| `DELETE` | `/api/chats/:chatId/members/:userId`             | Remove a member (owner only, soft)                                     |
-| `POST`   | `/api/chats/:chatId/members/:userId/admin`       | Promote an active member to admin (owner only)                         |
-| `DELETE` | `/api/chats/:chatId/members/:userId/admin`       | Demote an admin to member (owner only)                                 |
-| `POST`   | `/api/chats/:chatId/leave`                       | Leave a group (owner cannot)                                           |
-| `DELETE` | `/api/chats/:chatId`                             | Delete a group (owner only, cascades)                                  |
-| `POST`   | `/api/chats/:chatId/read`                        | Advance the caller's read watermark                                    |
-| `PATCH`  | `/api/chats/:chatId/mute`                        | Set or clear the caller's chat mute                                    |
-| `PATCH`  | `/api/chats/:chatId/self-destruct`               | Set or clear the caller's timer preset                                 |
-| `PUT`    | `/api/chats/:chatId/draft`                       | Save the caller's unsent text draft                                    |
-| `GET`    | `/api/chats/:chatId/draft`                       | Read the caller's draft (or `null`)                                    |
-| `DELETE` | `/api/chats/:chatId/draft`                       | Clear the caller's draft (idempotent)                                  |
-| `GET`    | `/api/chats/mentions`                            | List the caller's mentions with unread count                           |
-| `POST`   | `/api/chats/mentions/:mentionId/read`            | Mark one mention as read                                               |
-| `POST`   | `/api/chats/mentions/read`                       | Mark up to 100 mentions as read                                        |
-| `POST`   | `/api/chats/:chatId/messages/:messageId/pin`     | Pin a message for a chosen duration                                    |
-| `DELETE` | `/api/chats/:chatId/messages/:messageId/pin`     | Remove the caller's pin (idempotent)                                   |
-| `GET`    | `/api/chats/:chatId/pins`                        | List the caller's pinned messages                                      |
-| `POST`   | `/api/chats/:chatId/messages`                    | Send a text message                                                    |
-| `GET`    | `/api/chats/:chatId/messages`                    | List history with keyset pagination                                    |
-| `GET`    | `/api/chats/:chatId/messages/search`             | Search message text by keyword                                         |
-| `PATCH`  | `/api/chats/:chatId/messages/:messageId`         | Edit an owned message, or any non-owner group message as admin/owner   |
-| `DELETE` | `/api/chats/:chatId/messages/:messageId`         | Delete an owned message, or any non-owner group message as admin/owner |
-| `POST`   | `/api/chats/:chatId/messages/:messageId/forward` | Forward a message into another chat                                    |
-| `POST`   | `/api/chats/:chatId/messages/media`              | Attach a ready `mediaId` as a media message                            |
-| `POST`   | `/api/chats/:chatId/messages/media/upload`       | Multipart upload-and-send in one request                               |
+| Method   | Path                                             | Description                                                             |
+| -------- | ------------------------------------------------ | ----------------------------------------------------------------------- |
+| `POST`   | `/api/chats`                                     | Open (or retrieve) a direct chat                                        |
+| `GET`    | `/api/chats`                                     | List the caller's chats, most active first                              |
+| `POST`   | `/api/chats/group`                               | Create a group with an owner and initial members                        |
+| `POST`   | `/api/chats/channel`                             | Create a public broadcast channel (owner is the creator)                |
+| `POST`   | `/api/chats/:chatId/subscribe`                   | Subscribe to a channel (201 first time, 200 when active or reactivated) |
+| `PATCH`  | `/api/chats/:chatId/visibility`                  | Change group visibility (owner only)                                    |
+| `GET`    | `/api/chats/:chatId/invite`                      | Read invite metadata and token hint (owner only)                        |
+| `POST`   | `/api/chats/:chatId/invite`                      | Issue or rotate a group invite (owner only)                             |
+| `DELETE` | `/api/chats/:chatId/invite`                      | Revoke a group invite (owner only, idempotent)                          |
+| `POST`   | `/api/chats/invite/:token/join`                  | Join a group with an invite token (verified user)                       |
+| `GET`    | `/api/chats/:chatId/members`                     | List active group members                                               |
+| `POST`   | `/api/chats/:chatId/members`                     | Add or re-add group members (owner only)                                |
+| `DELETE` | `/api/chats/:chatId/members/:userId`             | Remove a member (owner only, soft)                                      |
+| `POST`   | `/api/chats/:chatId/members/:userId/admin`       | Promote an active member to admin (owner only)                          |
+| `DELETE` | `/api/chats/:chatId/members/:userId/admin`       | Demote an admin to member (group) or subscriber (channel), owner only   |
+| `POST`   | `/api/chats/:chatId/leave`                       | Leave a group (owner cannot)                                            |
+| `DELETE` | `/api/chats/:chatId`                             | Delete a group (owner only, cascades)                                   |
+| `POST`   | `/api/chats/:chatId/read`                        | Advance the caller's read watermark                                     |
+| `PATCH`  | `/api/chats/:chatId/mute`                        | Set or clear the caller's chat mute                                     |
+| `PATCH`  | `/api/chats/:chatId/self-destruct`               | Set or clear the caller's timer preset                                  |
+| `PUT`    | `/api/chats/:chatId/draft`                       | Save the caller's unsent text draft                                     |
+| `GET`    | `/api/chats/:chatId/draft`                       | Read the caller's draft (or `null`)                                     |
+| `DELETE` | `/api/chats/:chatId/draft`                       | Clear the caller's draft (idempotent)                                   |
+| `GET`    | `/api/chats/mentions`                            | List the caller's mentions with unread count                            |
+| `POST`   | `/api/chats/mentions/:mentionId/read`            | Mark one mention as read                                                |
+| `POST`   | `/api/chats/mentions/read`                       | Mark up to 100 mentions as read                                         |
+| `POST`   | `/api/chats/:chatId/messages/:messageId/pin`     | Pin a message for a chosen duration                                     |
+| `DELETE` | `/api/chats/:chatId/messages/:messageId/pin`     | Remove the caller's pin (idempotent)                                    |
+| `GET`    | `/api/chats/:chatId/pins`                        | List the caller's pinned messages                                       |
+| `POST`   | `/api/chats/:chatId/messages`                    | Send a text message                                                     |
+| `GET`    | `/api/chats/:chatId/messages`                    | List history with keyset pagination                                     |
+| `GET`    | `/api/chats/:chatId/messages/search`             | Search message text by keyword                                          |
+| `PATCH`  | `/api/chats/:chatId/messages/:messageId`         | Edit an owned message, or any non-owner group message as admin/owner    |
+| `DELETE` | `/api/chats/:chatId/messages/:messageId`         | Delete an owned message, or any non-owner group message as admin/owner  |
+| `POST`   | `/api/chats/:chatId/messages/:messageId/forward` | Forward a message into another chat                                     |
+| `POST`   | `/api/chats/:chatId/messages/media`              | Attach a ready `mediaId` as a media message                             |
+| `POST`   | `/api/chats/:chatId/messages/media/upload`       | Multipart upload-and-send in one request                                |
 
 `PATCH /api/chats/:chatId/mute` accepts
 `{ "preset": "8h" | "7d" | "forever" | null }`. `"8h"` and `"7d"` expire
@@ -356,6 +358,18 @@ a missing or soft-left target returns `404`, a non-owner caller returns `403`, a
 returns `409 OWNER_ROLE_IMMUTABLE`. A removed admin keeps the admin role on the soft-left row; the
 owner can demote before removal if re-promotion is unwanted. Direct and secret chats keep
 sender-only edit/delete behavior.
+
+### Channels
+
+Channels are public in Phase 3.4: a verified user can create one with an optional `description`
+and anyone can subscribe by chat id. Reading history and writing require an active subscription;
+non-subscribers receive `403 NOT_CHAT_MEMBER`. The owner and promoted admins publish top-level
+posts, while subscribers write threaded comments and may reply to posts or other comments, including
+nested replies. A subscriber's parentless post returns `403 CHANNEL_ADMIN_REQUIRED`; media and
+forwarded messages into a channel follow the same rule. The owner promotes and demotes admins with
+the existing member-role routes, and demotion returns the member to `subscriber`. Chat responses
+include `description` (the channel description, or `null` for other chat types). Channel privacy,
+invite links, and broader forwarding behavior remain later phases.
 
 `POST /api/chats/:chatId/messages` accepts `{ "body": "...", "replyToMessageId":
 "<uuid>" }` with a body of 1–4096 characters. Replies must reference a message in
@@ -675,8 +689,8 @@ domain codes to statuses, converts `UniqueConstraintException` to
 and sets `Retry-After` for `AccountLockedException`. Zod and body-parser
 failures are normalized in the same mapper. Principal public domain codes
 include `400 VALIDATION_ERROR`, `401 UNAUTHORIZED`, `403 FORBIDDEN` (with
-`EMAIL_NOT_VERIFIED`, `USER_BLOCKED`, `NOT_CHAT_MEMBER`, and
-`E2EE_NOT_ALLOWED` variants), `404 NOT_FOUND`, `409 CONFLICT` (including
+`EMAIL_NOT_VERIFIED`, `USER_BLOCKED`, `NOT_CHAT_MEMBER`, `CHANNEL_ADMIN_REQUIRED`,
+and `E2EE_NOT_ALLOWED` variants), `404 NOT_FOUND`, `409 CONFLICT` (including
 `MEDIA_IN_USE`), `422 MEDIA_INFECTED`, `423 ACCOUNT_LOCKED`, and
 `503 MEDIA_SCAN_UNAVAILABLE`.
 

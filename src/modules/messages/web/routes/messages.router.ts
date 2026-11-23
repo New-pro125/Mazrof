@@ -8,6 +8,7 @@ import type { RequestScopeMiddleware } from '@/core/http/middleware/request-scop
 import { DocumentedRouter } from '@/core/http/openapi/documented-router.js';
 import type { OpenApiRegistry } from '@/core/http/openapi/openapi.registry.js';
 import { MESSAGES_TYPES } from '@/modules/messages/messages.types.js';
+import type { ChannelController } from '@/modules/messages/web/channel.controller.js';
 import type { ChatController } from '@/modules/messages/web/chat.controller.js';
 import type { DraftController } from '@/modules/messages/web/draft.controller.js';
 import { messageContracts } from '@/modules/messages/web/dto/message.openapi.js';
@@ -44,6 +45,30 @@ export class MessagesRouter {
         req.container
           .get<GroupController>(MESSAGES_TYPES.GroupController)
           .joinByInvite(req, res, next),
+    );
+
+    routes.post(
+      '/channel',
+      messageContracts.createChannel,
+      this.requireAuth.handle,
+      this.requireVerifiedEmail.handle,
+      this.limiter.handle,
+      (req, res, next) =>
+        req.container
+          .get<ChannelController>(MESSAGES_TYPES.ChannelController)
+          .create(req, res, next),
+    );
+
+    routes.post(
+      '/:chatId/subscribe',
+      messageContracts.subscribe,
+      this.requireAuth.handle,
+      this.requireVerifiedEmail.handle,
+      this.limiter.handle,
+      (req, res, next) =>
+        req.container
+          .get<ChannelController>(MESSAGES_TYPES.ChannelController)
+          .subscribe(req, res, next),
     );
 
     routes.patch(

@@ -163,6 +163,7 @@ export class PostgresChatRepository implements ChatRepository {
             type: input.type,
             title: input.title,
             directKey: input.directKey,
+            visibility: 'public',
             description: input.description ?? null,
             createdBy: input.createdBy,
           })

@@ -12,6 +12,7 @@ import { combinedMediaFieldsSchema } from '@/core/media/media-form.schema.js';
 import {
   addGroupMembersSchema,
   chatParamsSchema,
+  createChannelSchema,
   createGroupSchema,
   editMessageSchema,
   forwardMessageSchema,
@@ -275,6 +276,33 @@ export const messageContracts = {
       ...commonErrorResponses,
     },
   },
+  createChannel: {
+    operationId: 'chats.createChannel',
+    tags: ['Chats'],
+    summary: 'Create a channel',
+    description:
+      'Creates a public broadcast channel owned by the caller. Only the owner and admins may publish posts.',
+    security: bearerSecurity,
+    request: { body: createChannelSchema },
+    responses: {
+      201: { description: 'The new channel', schema: chatResponse },
+      ...commonErrorResponses,
+    },
+  },
+  subscribe: {
+    operationId: 'chats.subscribe',
+    tags: ['Chats'],
+    summary: 'Subscribe to a channel',
+    description:
+      'Verified user only. Returns 201 on first subscription and 200 for an active or reactivated subscriber. Preserves read, mute, and timer state.',
+    security: bearerSecurity,
+    request: { params: chatParamsSchema },
+    responses: {
+      200: { description: 'The channel for an existing subscriber', schema: chatResponse },
+      201: { description: 'The newly subscribed channel', schema: chatResponse },
+      ...commonErrorResponses,
+    },
+  },
   createGroup: {
     operationId: 'chats.createGroup',
     tags: ['Chats'],
@@ -353,8 +381,9 @@ export const messageContracts = {
   listGroupMembers: {
     operationId: 'chats.listGroupMembers',
     tags: ['Chats'],
-    summary: 'List active group members',
-    description: 'Active members only; users who left are omitted. Requires an active membership.',
+    summary: 'List active group or channel members',
+    description:
+      'Active group or channel members only; users who left are omitted. Requires an active membership.',
     security: bearerSecurity,
     request: { params: chatParamsSchema },
     responses: {
@@ -367,7 +396,7 @@ export const messageContracts = {
     tags: ['Chats'],
     summary: 'Add or re-add group members',
     description:
-      'Owner only. Re-adding a former member reactivates their membership. A full group returns 409 GROUP_FULL without writing.',
+      'Owner only. Re-adding a former group or channel member reactivates their membership. A full group returns 409 GROUP_FULL without writing.',
     security: bearerSecurity,
     request: { params: chatParamsSchema, body: addGroupMembersSchema },
     responses: {
@@ -379,9 +408,9 @@ export const messageContracts = {
   promoteAdmin: {
     operationId: 'chats.promoteAdmin',
     tags: ['Chats'],
-    summary: 'Promote a group member to admin',
+    summary: 'Promote a group or channel member to admin',
     description:
-      'Owner only. Promotes an active member. Repeated promotion of an admin is idempotent. The owner role cannot be changed.',
+      'Owner only. Promotes an active group or channel member. Repeated promotion of an admin is idempotent. The owner role cannot be changed.',
     security: bearerSecurity,
     request: { params: memberParamsSchema },
     responses: {
@@ -393,9 +422,9 @@ export const messageContracts = {
   demoteAdmin: {
     operationId: 'chats.demoteAdmin',
     tags: ['Chats'],
-    summary: 'Demote a group admin to member',
+    summary: 'Demote a group or channel admin',
     description:
-      'Owner only. Demotes an active admin. Repeated demotion of a member is idempotent. The owner role cannot be changed.',
+      'Owner only. Demotes an active group or channel admin. Repeated demotion of a member is idempotent. The owner role cannot be changed.',
     security: bearerSecurity,
     request: { params: memberParamsSchema },
     responses: {
@@ -407,8 +436,9 @@ export const messageContracts = {
   removeGroupMember: {
     operationId: 'chats.removeGroupMember',
     tags: ['Chats'],
-    summary: 'Remove a member from a group',
-    description: 'Owner only. Marks the target membership as left; the owner cannot be removed.',
+    summary: 'Remove a member from a group or channel',
+    description:
+      'Owner only. Marks the target group or channel membership as left; the owner cannot be removed.',
     security: bearerSecurity,
     request: { params: memberParamsSchema },
     responses: { 204: noContentResponse, ...commonErrorResponses, 409: conflictErrorResponse },
@@ -416,8 +446,9 @@ export const messageContracts = {
   leaveGroup: {
     operationId: 'chats.leaveGroup',
     tags: ['Chats'],
-    summary: 'Leave a group',
-    description: 'Marks the caller membership as left. The owner must delete the group instead.',
+    summary: 'Leave a group or channel',
+    description:
+      "Marks the caller's group or channel membership as left. The owner must delete the chat instead.",
     security: bearerSecurity,
     request: { params: chatParamsSchema },
     responses: { 204: noContentResponse, ...commonErrorResponses, 409: conflictErrorResponse },
@@ -425,7 +456,7 @@ export const messageContracts = {
   deleteGroup: {
     operationId: 'chats.deleteGroup',
     tags: ['Chats'],
-    summary: 'Delete a group',
+    summary: 'Delete a group or channel',
     description: 'Owner only. Hard-deletes the chat and cascades its memberships and messages.',
     security: bearerSecurity,
     request: { params: chatParamsSchema },

@@ -41,7 +41,7 @@ describe('channel repository operations', () => {
       },
       owner.id,
     );
-    expect(chat.id).toBeTruthy();
+    expect(chat).toMatchObject({ id: chat.id, visibility: 'public', description: 'Daily' });
     expect((await members.find(chat.id, owner.id))?.role).toBe('owner');
 
     const first = await members.addOrReactivateSubscriber(chat.id, subscriber.id);

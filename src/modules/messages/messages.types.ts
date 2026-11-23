@@ -30,6 +30,7 @@ export const MESSAGES_TYPES = {
   MediaReferenceReader: Symbol.for('Messages.MediaReferenceReader'),
   ChatController: Symbol.for('Messages.ChatController'),
   GroupController: Symbol.for('Messages.GroupController'),
+  ChannelController: Symbol.for('Messages.ChannelController'),
   ChatViewPresenter: Symbol.for('Messages.ChatViewPresenter'),
   DraftController: Symbol.for('Messages.DraftController'),
   MentionController: Symbol.for('Messages.MentionController'),

@@ -36,6 +36,7 @@ import { ReadReceiptService } from '@/modules/messages/logic/read-receipt.servic
 import { SearchService } from '@/modules/messages/logic/search.service.js';
 import { SelfDestructCleanupWorker } from '@/modules/messages/logic/self-destruct-cleanup.worker.js';
 import { MESSAGES_TYPES } from '@/modules/messages/messages.types.js';
+import { ChannelController } from '@/modules/messages/web/channel.controller.js';
 import { ChatController } from '@/modules/messages/web/chat.controller.js';
 import { ChatViewPresenter } from '@/modules/messages/web/chat-view.presenter.js';
 import { DraftController } from '@/modules/messages/web/draft.controller.js';
@@ -126,6 +127,7 @@ export class MessagesContainer extends Container {
       .to(ChatViewPresenter)
       .inSingletonScope();
     this.bind<GroupController>(MESSAGES_TYPES.GroupController).to(GroupController);
+    this.bind<ChannelController>(MESSAGES_TYPES.ChannelController).to(ChannelController);
     this.bind<ChatController>(MESSAGES_TYPES.ChatController).to(ChatController);
     this.bind<DraftController>(MESSAGES_TYPES.DraftController).to(DraftController);
     this.bind<MentionController>(MESSAGES_TYPES.MentionController).to(MentionController);

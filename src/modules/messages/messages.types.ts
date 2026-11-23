@@ -17,6 +17,7 @@ export const MESSAGES_TYPES = {
   ReadReceiptService: Symbol.for('Messages.ReadReceiptService'),
   ChatService: Symbol.for('Messages.ChatService'),
   GroupService: Symbol.for('Messages.GroupService'),
+  ChannelService: Symbol.for('Messages.ChannelService'),
   GroupInviteService: Symbol.for('Messages.GroupInviteService'),
   GroupInviteTokenFactory: Symbol.for('Messages.GroupInviteTokenFactory'),
   MessageService: Symbol.for('Messages.MessageService'),

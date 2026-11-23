@@ -44,16 +44,59 @@ export class MessagingPolicy {
 
   async requireGroupOwner(chatId: string, userId: string): Promise<ChatRecord> {
     const chat = await this.requireGroup(chatId);
-    const membership = await this.members.find(chatId, userId);
 
-    if (!membership || membership.leftAt !== null || membership.role !== 'owner') {
-      throw new ForbiddenException('Only the group owner may perform this action');
+    return this.requireOwner(chat, userId, 'group');
+  }
+
+  async requireChannel(chatId: string): Promise<ChatRecord> {
+    const chat = await this.chats.findById(chatId);
+
+    if (chat?.type !== 'channel') {
+      throw new NotFoundException('Channel not found');
     }
 
     return chat;
   }
 
+  async requireManagedChat(chatId: string): Promise<ChatRecord> {
+    const chat = await this.chats.findById(chatId);
+
+    if (chat?.type !== 'group' && chat?.type !== 'channel') {
+      throw new NotFoundException('Chat not found');
+    }
+
+    return chat;
+  }
+
+  async requireChannelOwner(chatId: string, userId: string): Promise<ChatRecord> {
+    const chat = await this.requireChannel(chatId);
+
+    return this.requireOwner(chat, userId, 'channel');
+  }
+
+  async requireManagedOwner(chatId: string, userId: string): Promise<ChatRecord> {
+    const chat = await this.requireManagedChat(chatId);
+
+    return this.requireOwner(chat, userId, 'chat');
+  }
+
+  async assertChannelUnblocked(chatId: string, userId: string): Promise<void> {
+    const members = await this.members.listByChat(chatId);
+    const owner = members.find((member) => member.role === 'owner');
+
+    if (owner) {
+      await this.assertPairUnblocked(owner.userId, userId);
+    }
+  }
+
   async assertChatUnblocked(chatId: string, userId: string): Promise<void> {
+    const chat = await this.chats.findById(chatId);
+
+    if (chat?.type === 'channel') {
+      await this.assertChannelUnblocked(chatId, userId);
+      return;
+    }
+
     const memberships = await this.members.listByChat(chatId);
 
     for (const member of memberships) {
@@ -67,5 +110,19 @@ export class MessagingPolicy {
     if (await this.blocks.isBlockedBetween(firstUserId, secondUserId)) {
       throw new UserBlockedException();
     }
+  }
+
+  private async requireOwner(
+    chat: ChatRecord,
+    userId: string,
+    label: string,
+  ): Promise<ChatRecord> {
+    const membership = await this.members.find(chat.id, userId);
+
+    if (!membership || membership.leftAt !== null || membership.role !== 'owner') {
+      throw new ForbiddenException(`Only the ${label} owner may perform this action`);
+    }
+
+    return chat;
   }
 }

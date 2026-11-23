@@ -15,6 +15,7 @@ import {
   type ChatMemberRole,
 } from '@/modules/messages/logic/entities/chat-member-record.js';
 import type { ChatRecord } from '@/modules/messages/logic/entities/chat-record.js';
+import type { GroupMemberView } from '@/modules/messages/logic/entities/group-member-view.js';
 import { GroupService as GroupServiceClass } from '@/modules/messages/logic/group.service.js';
 import type { MessagingPolicy } from '@/modules/messages/logic/messaging-policy.service.js';
 import type { ChatRepository } from '@/modules/messages/logic/ports/chat.repository.js';
@@ -35,6 +36,7 @@ function makeService(maxMembers = 3) {
   const members = {
     find: vi.fn(),
     listByChat: vi.fn(),
+    searchActiveMembers: vi.fn(),
     addMany: vi.fn(),
     softLeave: vi.fn(),
     setRole: vi.fn(),
@@ -389,45 +391,78 @@ describe('GroupService', () => {
     expect(members.setRole).toHaveBeenCalledWith(channel().id, GUEST, 'subscriber');
   });
 
-  it('searches active member usernames and display names case-insensitively', async () => {
-    const { service, members, users, policy } = makeService();
-    members.listByChat.mockResolvedValue([
-      membership(OWNER, 'owner'),
-      membership(GUEST, 'member'),
-      membership(HEX_GUEST, 'subscriber'),
-    ]);
-    users.findSummaries.mockResolvedValue([
-      { id: OWNER, username: 'owner', displayName: 'Boss', avatarKey: null },
-      { id: GUEST, username: 'ALICE', displayName: 'Alice Smith', avatarKey: null },
-      { id: HEX_GUEST, username: null, displayName: 'Bob Jones', avatarKey: null },
+  it('searches through the repository and maps matches to member views', async () => {
+    const { service, members, policy } = makeService();
+    members.searchActiveMembers.mockResolvedValue([
+      {
+        userId: GUEST,
+        username: 'alice',
+        displayName: 'Alice Smith',
+        avatarKey: null,
+        role: 'member',
+        joinedAt: new Date('2026-01-02T00:00:00Z'),
+      },
+      {
+        userId: HEX_GUEST,
+        username: null,
+        displayName: 'Bob Jones',
+        avatarKey: 'avatar-key',
+        role: 'subscriber',
+        joinedAt: new Date('2026-01-01T00:00:00Z'),
+      },
     ]);
 
-    await expect(service.searchMembers(OWNER, chat().id, 'alice', 30)).resolves.toMatchObject([
-      { userId: GUEST, username: 'ALICE', displayName: 'Alice Smith' },
+    const result = await service.searchMembers(OWNER, chat().id, 'ALICE', 30);
+
+    expect(result).toMatchObject([
+      {
+        userId: GUEST,
+        username: 'alice',
+        displayName: 'Alice Smith',
+        avatarKey: null,
+        role: 'member',
+        joinedAt: new Date('2026-01-02T00:00:00Z'),
+      },
+      {
+        userId: HEX_GUEST,
+        username: null,
+        displayName: 'Bob Jones',
+        avatarKey: 'avatar-key',
+        role: 'subscriber',
+        joinedAt: new Date('2026-01-01T00:00:00Z'),
+      },
     ]);
-    await expect(service.searchMembers(OWNER, chat().id, 'JONES', 30)).resolves.toMatchObject([
-      { userId: HEX_GUEST, displayName: 'Bob Jones' },
-    ]);
+    expect(members.searchActiveMembers).toHaveBeenCalledWith(chat().id, 'ALICE', 30);
     expect(policy.requireManagedChat).toHaveBeenCalledWith(chat().id);
     expect(policy.requireMember).toHaveBeenCalledWith(chat().id, OWNER);
   });
 
-  it('preserves membership order, skips null usernames, and caps results with limit', async () => {
+  it('keeps repository order and limit without re-filtering or bulk-loading members', async () => {
     const { service, members, users } = makeService();
-    members.listByChat.mockResolvedValue([
-      membership(OWNER, 'owner'),
-      membership(GUEST, 'member'),
-      membership(HEX_GUEST, 'subscriber'),
-    ]);
-    users.findSummaries.mockResolvedValue([
-      { id: OWNER, username: null, displayName: 'Alpha', avatarKey: null },
-      { id: GUEST, username: 'beta', displayName: 'Beta', avatarKey: null },
-      { id: HEX_GUEST, username: 'gamma', displayName: 'Gamma', avatarKey: null },
+    members.searchActiveMembers.mockResolvedValue([
+      {
+        userId: OWNER,
+        username: null,
+        displayName: 'Alpha',
+        avatarKey: null,
+        role: 'owner',
+        joinedAt: new Date('2026-01-01T00:00:00Z'),
+      },
+      {
+        userId: GUEST,
+        username: 'beta',
+        displayName: 'Beta',
+        avatarKey: null,
+        role: 'member',
+        joinedAt: new Date('2026-01-02T00:00:00Z'),
+      },
     ]);
 
-    await expect(service.searchMembers(OWNER, chat().id, 'a', 2)).resolves.toMatchObject([
-      { userId: OWNER, displayName: 'Alpha' },
-      { userId: GUEST, displayName: 'Beta' },
-    ]);
+    const result = await service.searchMembers(OWNER, chat().id, 'a', 2);
+
+    expect(result.map((member: GroupMemberView) => member.userId)).toEqual([OWNER, GUEST]);
+    expect(members.searchActiveMembers).toHaveBeenCalledWith(chat().id, 'a', 2);
+    expect(members.listByChat).not.toHaveBeenCalled();
+    expect(users.findSummaries).not.toHaveBeenCalled();
   });
 });

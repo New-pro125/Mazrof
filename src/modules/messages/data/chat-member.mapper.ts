@@ -1,9 +1,10 @@
 import type { InferSelectModel } from 'drizzle-orm';
-import { chatMembers } from '@/core/database/schema/index.js';
+import { chatMembers, users } from '@/core/database/schema/index.js';
 import {
   ChatMemberRecord,
   type ChatMemberRole,
 } from '@/modules/messages/logic/entities/chat-member-record.js';
+import { ChatMemberSearchResult } from '@/modules/messages/logic/entities/chat-member-search-result.js';
 import type { SelfDestructPreset } from '@/modules/messages/logic/entities/self-destruct-preset.js';
 
 /** Explicit column selection for the `chat_members` table. */
@@ -25,7 +26,37 @@ export type ChatMemberRow = Pick<
   keyof typeof chatMemberSelection
 >;
 
+/** Explicit columns for the membership/user join used by member search. */
+export const chatMemberSearchSelection = {
+  userId: chatMembers.userId,
+  username: users.username,
+  displayName: users.displayName,
+  avatarKey: users.avatarKey,
+  role: chatMembers.role,
+  joinedAt: chatMembers.joinedAt,
+} as const;
+
+export type ChatMemberSearchRow = {
+  userId: string;
+  username: string | null;
+  displayName: string;
+  avatarKey: string | null;
+  role: string;
+  joinedAt: Date;
+};
+
 export class ChatMemberMapper {
+  toSearchResult(row: ChatMemberSearchRow): ChatMemberSearchResult {
+    return new ChatMemberSearchResult(
+      row.userId,
+      row.username,
+      row.displayName,
+      row.avatarKey,
+      row.role as ChatMemberRole,
+      row.joinedAt,
+    );
+  }
+
   toRecord(row: ChatMemberRow): ChatMemberRecord {
     return new ChatMemberRecord(
       row.chatId,

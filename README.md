@@ -397,11 +397,12 @@ NOT_CHAT_MEMBER`.
 
 `GET /api/chats/:chatId/members/search` accepts `q` (required, 1–100
 characters) and `limit` (1–100, default 30). It filters active group or channel
-members in memory by a case-insensitive substring of `username` or
-`displayName`, returns the same member summaries as `GET .../members`, and omits
-users who left; non-members receive `403 NOT_CHAT_MEMBER`. There is no pagination
-cursor. `GET /api/chats/:chatId/messages/search` already covers groups and
-channels, so Phase 3.6 adds only member search.
+members in PostgreSQL by a case-insensitive substring of `username` or
+`displayName`, applies the limit in the query, and returns the same member
+summaries as `GET .../members`; users who left are omitted and `%`, `_`, and
+`\` in `q` are treated literally. Non-members receive `403 NOT_CHAT_MEMBER`.
+There is no pagination cursor. `GET /api/chats/:chatId/messages/search` already
+covers groups and channels, so Phase 3.6 adds only member search.
 
 Only the sender can edit or delete a message. Deletes are tombstones: the row
 stays in history with `body: null` and a `deletedAt` timestamp. Forwarding copies

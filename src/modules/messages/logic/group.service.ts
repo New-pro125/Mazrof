@@ -79,16 +79,19 @@ export class GroupService {
     await this.policy.requireManagedChat(chatId);
     await this.policy.requireMember(chatId, viewerId);
 
-    const needle = query.toLowerCase();
-    const members = await this.toMemberViews(await this.members.listByChat(chatId));
+    const matches = await this.members.searchActiveMembers(chatId, query, limit);
 
-    return members
-      .filter(
-        (member) =>
-          member.displayName.toLowerCase().includes(needle) ||
-          (member.username?.toLowerCase().includes(needle) ?? false),
-      )
-      .slice(0, limit);
+    return matches.map(
+      (match) =>
+        new GroupMemberView(
+          match.userId,
+          match.username,
+          match.displayName,
+          match.avatarKey,
+          match.role,
+          match.joinedAt,
+        ),
+    );
   }
 
   async setVisibility(

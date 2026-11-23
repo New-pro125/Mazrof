@@ -2,6 +2,7 @@ import type {
   ChatMemberRecord,
   ChatMemberRole,
 } from '@/modules/messages/logic/entities/chat-member-record.js';
+import type { ChatMemberSearchResult } from '@/modules/messages/logic/entities/chat-member-search-result.js';
 import type { SelfDestructPreset } from '@/modules/messages/logic/entities/self-destruct-preset.js';
 
 export interface ChatMemberRepository {
@@ -24,6 +25,17 @@ export interface ChatMemberRepository {
 
   /** Active members of a chat, oldest membership first. Left members are excluded. */
   listByChat(chatId: string): Promise<ChatMemberRecord[]>;
+
+  /**
+   * Active members whose username or display name contains `needle` as a
+   * case-insensitive literal substring, oldest membership first. `limit` is
+   * applied in the database so the result never grows with the chat's size.
+   */
+  searchActiveMembers(
+    chatId: string,
+    needle: string,
+    limit: number,
+  ): Promise<ChatMemberSearchResult[]>;
 
   /**
    * Active memberships for several chats, used to hydrate chat lists without

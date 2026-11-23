@@ -69,6 +69,32 @@ describe('Group/channel member search', () => {
     );
   });
 
+  it('treats LIKE wildcards in the query as literal characters', async () => {
+    const [owner, discounted, regular, escaped] = [
+      await fixture.verifiedUser('Owner'),
+      await fixture.verifiedUser('50% Off'),
+      await fixture.verifiedUser('Full Price'),
+      await fixture.verifiedUser('Path\\Name'),
+    ];
+    const groupId = await fixture.createGroup(owner.headers, 'Team', [
+      discounted.id,
+      regular.id,
+      escaped.id,
+    ]);
+
+    const percent = await search(owner.headers, groupId, '%');
+    expect(percent.status).toBe(200);
+    expect(percent.body.data).toMatchObject([{ userId: discounted.id, displayName: '50% Off' }]);
+
+    const underscore = await search(owner.headers, groupId, '_');
+    expect(underscore.status).toBe(200);
+    expect(underscore.body.data).toEqual([]);
+
+    const backslash = await search(owner.headers, groupId, '\\');
+    expect(backslash.status).toBe(200);
+    expect(backslash.body.data).toMatchObject([{ userId: escaped.id, displayName: 'Path\\Name' }]);
+  });
+
   it('searches channel subscribers', async () => {
     const [owner, reader] = [
       await fixture.verifiedUser('Owner'),

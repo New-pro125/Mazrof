@@ -6,6 +6,8 @@
 
 **Architecture:** Add a query schema and `chats.searchGroupMembers` contract, register a literal `/:chatId/members/search` route before the `/:chatId/members/:userId` routes, and implement `GroupService.searchMembers` as an in-memory filter over the same active membership and user-summary data used by `listMembers`. No database, port, error model, or configuration changes are needed.
 
+> **Superseded on 2026-11-23:** the human partner approved a performance redesign for very large channels. `GroupService.searchMembers` now calls `ChatMemberRepository.searchActiveMembers`, which filters, orders, and limits in PostgreSQL via a `chat_members` → `users` join with escaped `ILIKE`; the in-memory filter and bulk `findSummaries` call are gone. Public behavior, error codes, and configuration are unchanged. The committed spec records the current approach.
+
 **Tech Stack:** Node 24, TypeScript 7.0.2, ESM, Express 5, Inversify 8 child containers, Zod, Drizzle ORM, Vitest/Supertest, Biome, pino, OpenAPI 3.1 via DocumentedRouter.
 
 **Spec:** `docs/superpowers/specs/2026-11-23-group-channel-member-search-design.md` (commit `a71faa0`).

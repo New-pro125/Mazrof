@@ -86,6 +86,7 @@ describe('ChannelService', () => {
 
     await expect(service.subscribe(READER, CHAT_ID)).rejects.toBeInstanceOf(UserBlockedException);
     expect(policy.requireChannel).toHaveBeenCalledWith(CHAT_ID);
+    expect(policy.assertChannelUnblocked).toHaveBeenCalledWith(expect.any(ChatRecord), READER);
   });
 
   it('rejects non-channel chat ids', async () => {

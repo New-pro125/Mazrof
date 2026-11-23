@@ -396,7 +396,7 @@ export const messageContracts = {
     tags: ['Chats'],
     summary: 'Add or re-add group members',
     description:
-      'Owner only. Re-adding a former group or channel member reactivates their membership. A full group returns 409 GROUP_FULL without writing.',
+      'Owner only. Re-adding a former group member reactivates their membership. A full group returns 409 GROUP_FULL without writing.',
     security: bearerSecurity,
     request: { params: chatParamsSchema, body: addGroupMembersSchema },
     responses: {

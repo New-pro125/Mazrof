@@ -213,7 +213,7 @@ describe('MessageService media behavior', () => {
         forwardedFromMessageId: 'msg1',
       },
     ]);
-    expect(permissions.assertCanPost).toHaveBeenCalledWith('chat1', 'sender1', null);
+    expect(permissions.assertCanPost).toHaveBeenCalledTimes(1);
     expect(permissions.assertCanPost).toHaveBeenCalledWith('chat2', 'sender1', null);
   });
 

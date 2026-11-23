@@ -327,7 +327,6 @@ export class MessageService {
     await this.rejectSecretChat(sourceChatId);
     await this.rejectSecretChat(targetChatId);
     await this.policy.requireMember(sourceChatId, userId);
-    await this.permissions.assertCanPost(sourceChatId, userId, null);
     await this.policy.requireMember(targetChatId, userId);
     await this.permissions.assertCanPost(targetChatId, userId, null);
     await this.policy.assertChatUnblocked(sourceChatId, userId);

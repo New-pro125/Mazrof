@@ -151,4 +151,23 @@ describe('Channel posting', () => {
       .send({ targetChatId: channelId });
     expect(ownerForward.status).toBe(201);
   });
+
+  it('lets subscribers forward channel posts out of a channel', async () => {
+    const [owner, reader] = [
+      await fixture.verifiedUser('Owner'),
+      await fixture.verifiedUser('Reader'),
+    ];
+    const channelId = await fixture.createChannel(owner.headers);
+    const targetChatId = await fixture.createGroup(reader.headers, 'Destination');
+    await app.request.post(`/api/chats/${channelId}/subscribe`).set(reader.headers);
+
+    const postResponse = await post(owner, channelId, 'Shareable');
+    const forwarded = await app.request
+      .post(`/api/chats/${channelId}/messages/${postResponse.body.data.id as string}/forward`)
+      .set(reader.headers)
+      .send({ targetChatId });
+
+    expect(forwarded.status).toBe(201);
+    expect(forwarded.body.data.forwardedFromChatId).toBe(channelId);
+  });
 });

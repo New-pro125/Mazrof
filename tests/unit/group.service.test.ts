@@ -388,4 +388,46 @@ describe('GroupService', () => {
     });
     expect(members.setRole).toHaveBeenCalledWith(channel().id, GUEST, 'subscriber');
   });
+
+  it('searches active member usernames and display names case-insensitively', async () => {
+    const { service, members, users, policy } = makeService();
+    members.listByChat.mockResolvedValue([
+      membership(OWNER, 'owner'),
+      membership(GUEST, 'member'),
+      membership(HEX_GUEST, 'subscriber'),
+    ]);
+    users.findSummaries.mockResolvedValue([
+      { id: OWNER, username: 'owner', displayName: 'Boss', avatarKey: null },
+      { id: GUEST, username: 'ALICE', displayName: 'Alice Smith', avatarKey: null },
+      { id: HEX_GUEST, username: null, displayName: 'Bob Jones', avatarKey: null },
+    ]);
+
+    await expect(service.searchMembers(OWNER, chat().id, 'alice', 30)).resolves.toMatchObject([
+      { userId: GUEST, username: 'ALICE', displayName: 'Alice Smith' },
+    ]);
+    await expect(service.searchMembers(OWNER, chat().id, 'JONES', 30)).resolves.toMatchObject([
+      { userId: HEX_GUEST, displayName: 'Bob Jones' },
+    ]);
+    expect(policy.requireManagedChat).toHaveBeenCalledWith(chat().id);
+    expect(policy.requireMember).toHaveBeenCalledWith(chat().id, OWNER);
+  });
+
+  it('preserves membership order, skips null usernames, and caps results with limit', async () => {
+    const { service, members, users } = makeService();
+    members.listByChat.mockResolvedValue([
+      membership(OWNER, 'owner'),
+      membership(GUEST, 'member'),
+      membership(HEX_GUEST, 'subscriber'),
+    ]);
+    users.findSummaries.mockResolvedValue([
+      { id: OWNER, username: null, displayName: 'Alpha', avatarKey: null },
+      { id: GUEST, username: 'beta', displayName: 'Beta', avatarKey: null },
+      { id: HEX_GUEST, username: 'gamma', displayName: 'Gamma', avatarKey: null },
+    ]);
+
+    await expect(service.searchMembers(OWNER, chat().id, 'a', 2)).resolves.toMatchObject([
+      { userId: OWNER, displayName: 'Alpha' },
+      { userId: GUEST, displayName: 'Beta' },
+    ]);
+  });
 });

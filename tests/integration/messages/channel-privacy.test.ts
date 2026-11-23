@@ -53,7 +53,10 @@ describe('Channel privacy', () => {
   });
 
   it('keeps active subscribers after the owner switches to private', async () => {
-    const [owner, reader] = [await fixture.verifiedUser('Owner'), await fixture.verifiedUser('Reader')];
+    const [owner, reader] = [
+      await fixture.verifiedUser('Owner'),
+      await fixture.verifiedUser('Reader'),
+    ];
     const chatId = await fixture.createChannel(owner.headers, 'News');
 
     expect((await subscribe(reader.headers, chatId)).status).toBe(201);
@@ -67,7 +70,10 @@ describe('Channel privacy', () => {
   });
 
   it('keeps promoted channel admins after the owner switches to private', async () => {
-    const [owner, admin] = [await fixture.verifiedUser('Owner'), await fixture.verifiedUser('Admin')];
+    const [owner, admin] = [
+      await fixture.verifiedUser('Owner'),
+      await fixture.verifiedUser('Admin'),
+    ];
     const chatId = await fixture.createChannel(owner.headers, 'News');
 
     expect((await subscribe(admin.headers, chatId)).status).toBe(201);
@@ -85,7 +91,10 @@ describe('Channel privacy', () => {
   });
 
   it('allows only the owner to change channel visibility', async () => {
-    const [owner, guest] = [await fixture.verifiedUser('Owner'), await fixture.verifiedUser('Guest')];
+    const [owner, guest] = [
+      await fixture.verifiedUser('Owner'),
+      await fixture.verifiedUser('Guest'),
+    ];
     const chatId = await fixture.createChannel(owner.headers, 'News');
 
     const denied = await setVisibility(guest.headers, chatId, 'private');
@@ -98,7 +107,10 @@ describe('Channel privacy', () => {
   });
 
   it('still blocks a blocked active subscriber after the channel goes private', async () => {
-    const [owner, reader] = [await fixture.verifiedUser('Owner'), await fixture.verifiedUser('Reader')];
+    const [owner, reader] = [
+      await fixture.verifiedUser('Owner'),
+      await fixture.verifiedUser('Reader'),
+    ];
     const chatId = await fixture.createChannel(owner.headers, 'News');
 
     expect((await subscribe(reader.headers, chatId)).status).toBe(201);

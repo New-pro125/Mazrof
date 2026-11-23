@@ -48,10 +48,7 @@ describe('Channel forward attribution', () => {
   });
 
   it('leaves attribution null for forwards from non-channel chats', async () => {
-    const [alice, bob] = [
-      await fixture.verifiedUser('Alice'),
-      await fixture.verifiedUser('Bob'),
-    ];
+    const [alice, bob] = [await fixture.verifiedUser('Alice'), await fixture.verifiedUser('Bob')];
     const source = await fixture.openDirectChat(bob.id, alice.headers);
     const target = await fixture.createGroup(alice.headers, 'Scratchpad');
     const sent = await app.request

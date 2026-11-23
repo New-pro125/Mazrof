@@ -281,11 +281,11 @@ use the shared `rl:messages:` bucket (120 requests per 15 minutes).
 | `POST`   | `/api/chats/group`                               | Create a group with an owner and initial members                        |
 | `POST`   | `/api/chats/channel`                             | Create a public broadcast channel (owner is the creator)                |
 | `POST`   | `/api/chats/:chatId/subscribe`                   | Subscribe to a channel (201 first time, 200 when active or reactivated) |
-| `PATCH`  | `/api/chats/:chatId/visibility`                  | Change group visibility (owner only)                                    |
-| `GET`    | `/api/chats/:chatId/invite`                      | Read invite metadata and token hint (owner only)                        |
-| `POST`   | `/api/chats/:chatId/invite`                      | Issue or rotate a group invite (owner only)                             |
-| `DELETE` | `/api/chats/:chatId/invite`                      | Revoke a group invite (owner only, idempotent)                          |
-| `POST`   | `/api/chats/invite/:token/join`                  | Join a group with an invite token (verified user)                       |
+| `PATCH`  | `/api/chats/:chatId/visibility`                  | Change group or channel visibility (owner only)                         |
+| `GET`    | `/api/chats/:chatId/invite`                      | Read group or channel invite metadata and token hint (owner only)       |
+| `POST`   | `/api/chats/:chatId/invite`                      | Issue or rotate a group or channel invite (owner only)                  |
+| `DELETE` | `/api/chats/:chatId/invite`                      | Revoke a group or channel invite (owner only, idempotent)               |
+| `POST`   | `/api/chats/invite/:token/join`                  | Join a group (`member`) or channel (`subscriber`) with an invite token  |
 | `GET`    | `/api/chats/:chatId/members`                     | List active group or channel members                                    |
 | `POST`   | `/api/chats/:chatId/members`                     | Add or re-add group members (owner only)                                |
 | `DELETE` | `/api/chats/:chatId/members/:userId`             | Remove a group or channel member (owner only, soft)                     |
@@ -339,16 +339,18 @@ instead. Membership changes do not change chat-list ordering.
 Groups are private by default. The owner may `PATCH .../visibility` with
 `{ "visibility": "private" }` or `{ "visibility": "public" }`; the flag is
 returned on group chat views and is metadata only until global discovery ships.
-One reusable invite link is active per group. `POST .../invite` returns the raw
-token and `${APP_ORIGIN}/invite/{token}` URL once (201 on first issue, 200 on
-rotation); `GET .../invite` returns only the token hint and timestamps. Only the
-SHA-256 hash is stored, so a lost link must be replaced by rotation. Rotation or
-`DELETE .../invite` invalidates earlier links immediately. A verified user with a
-valid link joins as a member immediately; an active member is a no-op, a
-soft-left member is reactivated as `member` with read/mute state preserved, and
-owner blocks plus `GROUP_MAX_MEMBERS` still return `403 USER_BLOCKED` or
-`409 GROUP_FULL`. Unknown, revoked, and rotated tokens return
-`404 GROUP_INVITE_INVALID`.
+One reusable invite link is active per group or channel. `POST .../invite`
+returns the raw token and `${APP_ORIGIN}/invite/{token}` URL once (201 on first
+issue, 200 on rotation); `GET .../invite` returns only the token hint and
+timestamps. Only the SHA-256 hash is stored, so a lost link must be replaced by
+rotation. Rotation or `DELETE .../invite` invalidates earlier links immediately.
+A verified user with a valid link joins as `member` in a group or `subscriber`
+in a channel; an active member is a no-op and a soft-left member is reactivated
+as that requested role with read/mute state preserved. Owner blocks still return
+`403 USER_BLOCKED`, and `GROUP_MAX_MEMBERS` still applies to groups with
+`409 GROUP_FULL`; channel invites are uncapped. Unknown, revoked, and rotated
+tokens return `404 GROUP_INVITE_INVALID`, and missing metadata returns
+`404 GROUP_INVITE_NOT_FOUND`. Both codes cover group and channel invites.
 
 Group roles are fixed. Members may post, edit/delete their own messages, and receive signed URLs
 for all group media. Admins may also edit/delete non-owner messages, including other admins'
@@ -361,16 +363,19 @@ sender-only edit/delete behavior.
 
 ### Channels
 
-Channels are public in Phase 3.4: a verified user can create one with an optional `description`
-and anyone can subscribe by chat id. Reading history and writing require an active subscription;
+Channels start public: a verified user can create one with an optional `description`, and anyone
+can subscribe by chat id. The owner may `PATCH .../visibility` to `private`; non-members then
+receive `404 NOT_FOUND` on `POST .../subscribe` and must use an invite. One reusable invite link is
+active per channel; redemption joins as `subscriber`, and channel invites are uncapped
+(`GROUP_MAX_MEMBERS` applies only to groups). Existing subscribers and promoted admins keep access
+when a channel becomes private. Reading history and writing require an active subscription;
 non-subscribers receive `403 NOT_CHAT_MEMBER`. The owner and promoted admins publish top-level
 posts, while subscribers write threaded comments and may reply to posts or other comments, including
 nested replies. A subscriber's parentless post returns `403 CHANNEL_ADMIN_REQUIRED`; media and
 forwarded messages into a channel follow the same rule. Subscribers may forward a post out of a
 channel to another chat they can write in. The owner promotes and demotes admins with the existing
 member-role routes, and demotion returns the member to `subscriber`. Chat responses include
-`description` (the channel description, or `null` for other chat types). Channel privacy, invite
-links, and channel-attributed forwarding remain later phases.
+`description` (the channel description, or `null` for other chat types).
 
 `POST /api/chats/:chatId/messages` accepts `{ "body": "...", "replyToMessageId":
 "<uuid>" }` with a body of 1–4096 characters. Replies must reference a message in
@@ -392,9 +397,11 @@ NOT_CHAT_MEMBER`.
 Only the sender can edit or delete a message. Deletes are tombstones: the row
 stays in history with `body: null` and a `deletedAt` timestamp. Forwarding copies
 the body into a target chat the caller belongs to and records
-`forwardedFromChatId` and `forwardedFromMessageId`. Non-members receive `403
-NOT_CHAT_MEMBER` on every chat-scoped operation. Sending and forwarding bump the
-chat's `updated_at`, so a newly active conversation moves to the top of
+`forwardedFromChatId` and `forwardedFromMessageId`. Forwards out of a channel also
+record `forwardedFromTitle`: a stable snapshot of the source channel title at
+forward time, and `null` for forwards from other chat types. Non-members receive
+`403 NOT_CHAT_MEMBER` on every chat-scoped operation. Sending and forwarding bump
+the chat's `updated_at`, so a newly active conversation moves to the top of
 `GET /api/chats`.
 
 ### Read receipts

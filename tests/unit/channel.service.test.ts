@@ -106,15 +106,17 @@ describe('ChannelService', () => {
   it('checks joinability before block status and membership mutation', async () => {
     const { service, policy } = setup();
     const calls: string[] = [];
-    policy.requireChannel.mockImplementationOnce(async () => {
+    policy.requireChannel.mockImplementationOnce(() => {
       calls.push('requireChannel');
-      return chat();
+      return Promise.resolve(chat());
     });
-    policy.assertChannelJoinable.mockImplementationOnce(async () => {
+    policy.assertChannelJoinable.mockImplementationOnce(() => {
       calls.push('assertChannelJoinable');
+      return Promise.resolve(undefined);
     });
-    policy.assertChannelUnblocked.mockImplementationOnce(async () => {
+    policy.assertChannelUnblocked.mockImplementationOnce(() => {
       calls.push('assertChannelUnblocked');
+      return Promise.resolve(undefined);
     });
 
     await expect(service.subscribe(READER, CHAT_ID)).resolves.toMatchObject({ created: true });

@@ -57,6 +57,7 @@ export const chatSchema = z
     id: z.uuid(),
     type: z.enum(['direct', 'secret', 'group', 'channel']),
     visibility: z.enum(['private', 'public']).nullable(),
+    description: z.string().nullable(),
     title: z.string().nullable(),
     unreadCount: z.number().int().nonnegative(),
     selfDestructPreset: selfDestructPresetSchema.nullable(),

@@ -31,6 +31,7 @@ export class MessagePresenter {
       replyToMessageId: message.replyToMessageId,
       forwardedFromChatId: message.forwardedFromChatId,
       forwardedFromMessageId: message.forwardedFromMessageId,
+      forwardedFromTitle: message.forwardedFromTitle,
       editedAt: message.editedAt?.toISOString() ?? null,
       deletedAt: message.deletedAt?.toISOString() ?? null,
       createdAt: message.createdAt.toISOString(),

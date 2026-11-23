@@ -1,0 +1,3 @@
+ALTER TABLE "messages" ADD COLUMN "forwarded_from_title" text;--> statement-breakpoint
+ALTER TABLE "messages" ADD CONSTRAINT "messages_forwarded_title_check" CHECK ("forwarded_from_title" is null or char_length("forwarded_from_title") between 1 and 128);--> statement-breakpoint
+ALTER TABLE "messages" ADD CONSTRAINT "messages_forwarded_title_source_check" CHECK ("forwarded_from_title" is null or "forwarded_from_chat_id" is not null);

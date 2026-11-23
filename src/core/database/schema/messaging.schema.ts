@@ -228,6 +228,7 @@ export const messages = pgTable(
     replyToMessageId: uuid('reply_to_message_id'),
     forwardedFromChatId: uuid('forwarded_from_chat_id'),
     forwardedFromMessageId: uuid('forwarded_from_message_id'),
+    forwardedFromTitle: text('forwarded_from_title'),
     editedAt: timestamp('edited_at', { withTimezone: true }),
     deletedAt: timestamp('deleted_at', { withTimezone: true }),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
@@ -268,6 +269,14 @@ export const messages = pgTable(
     check(
       'messages_secret_no_reply_forward_check',
       sql`${sql.identifier('type')} <> 'secret' or (${sql.identifier('reply_to_message_id')} is null and ${sql.identifier('forwarded_from_chat_id')} is null and ${sql.identifier('forwarded_from_message_id')} is null)`,
+    ),
+    check(
+      'messages_forwarded_title_check',
+      sql`${sql.identifier('forwarded_from_title')} is null or char_length(${sql.identifier('forwarded_from_title')}) between 1 and 128`,
+    ),
+    check(
+      'messages_forwarded_title_source_check',
+      sql`${sql.identifier('forwarded_from_title')} is null or ${sql.identifier('forwarded_from_chat_id')} is not null`,
     ),
     // Soft deletion clears the media columns to release the FK, so the shape
     // requirement applies to live rows only. An expiring row is also exempt:

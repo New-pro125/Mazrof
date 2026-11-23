@@ -14,6 +14,7 @@ export interface CreateMessageInput {
   replyToMessageId?: string | null;
   forwardedFromChatId?: string | null;
   forwardedFromMessageId?: string | null;
+  forwardedFromTitle?: string | null;
   expiresAt?: Date | null;
 }
 

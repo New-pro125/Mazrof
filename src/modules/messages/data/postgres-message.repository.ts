@@ -55,6 +55,7 @@ export class PostgresMessageRepository implements MessageRepository {
             replyToMessageId: input.replyToMessageId ?? null,
             forwardedFromChatId: input.forwardedFromChatId ?? null,
             forwardedFromMessageId: input.forwardedFromMessageId ?? null,
+            forwardedFromTitle: input.forwardedFromTitle ?? null,
             expiresAt: input.expiresAt ?? null,
           })
           .returning(messageSelection);

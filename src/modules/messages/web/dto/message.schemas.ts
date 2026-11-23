@@ -120,6 +120,12 @@ export const searchMessagesQuerySchema = z.object({
   cursor: z.uuid().optional(),
 });
 
+/** Keyset-free search over active group or channel member summaries. */
+export const searchGroupMembersQuerySchema = z.object({
+  q: z.string().trim().min(1).max(100),
+  limit: z.coerce.number().int().min(1).max(100).default(30),
+});
+
 /** Body for editing an owned message. */
 export const editMessageSchema = z.object({
   body: messageBodySchema,
@@ -188,4 +194,5 @@ export type ListMentionsQuerySchema = z.infer<typeof listMentionsQuerySchema>;
 export type SendMessageSchema = z.infer<typeof sendMessageSchema>;
 export type ListMessagesQuerySchema = z.infer<typeof listMessagesQuerySchema>;
 export type SearchMessagesQuerySchema = z.infer<typeof searchMessagesQuerySchema>;
+export type SearchGroupMembersQuerySchema = z.infer<typeof searchGroupMembersQuerySchema>;
 export type SendMediaMessageSchema = z.infer<typeof sendMediaMessageSchema>;

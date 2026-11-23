@@ -27,6 +27,7 @@ import {
   pinMessageSchema,
   readMentionsSchema,
   saveDraftSchema,
+  searchGroupMembersQuerySchema,
   searchMessagesQuerySchema,
   selfDestructPresetSchema,
   sendMediaMessageSchema,
@@ -390,6 +391,22 @@ export const messageContracts = {
     request: { params: chatParamsSchema },
     responses: {
       200: { description: 'The active members', schema: groupMemberListResponse },
+      ...commonErrorResponses,
+    },
+  },
+  searchGroupMembers: {
+    operationId: 'chats.searchGroupMembers',
+    tags: ['Chats'],
+    summary: 'Search active group or channel members',
+    description:
+      'Case-insensitive substring search over active member usernames and display names. Requires an active membership.',
+    security: bearerSecurity,
+    request: {
+      params: chatParamsSchema,
+      query: searchGroupMembersQuerySchema,
+    },
+    responses: {
+      200: { description: 'The matching active members', schema: groupMemberListResponse },
       ...commonErrorResponses,
     },
   },

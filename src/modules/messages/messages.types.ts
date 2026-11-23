@@ -10,7 +10,7 @@ export const MESSAGES_TYPES = {
   RequestScope: Symbol.for('Messages.RequestScope'),
   MessagesRateLimiter: Symbol.for('Messages.MessagesRateLimiter'),
   MessagingPolicy: Symbol.for('Messages.MessagingPolicy'),
-  GroupPermissionService: Symbol.for('Messages.GroupPermissionService'),
+  ChatPermissionService: Symbol.for('Messages.ChatPermissionService'),
   DraftService: Symbol.for('Messages.DraftService'),
   MentionService: Symbol.for('Messages.MentionService'),
   MuteService: Symbol.for('Messages.MuteService'),

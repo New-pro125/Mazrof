@@ -15,7 +15,7 @@ import { DraftService } from '@/modules/messages/logic/draft.service.js';
 import { GroupService } from '@/modules/messages/logic/group.service.js';
 import { GroupInviteService } from '@/modules/messages/logic/group-invite.service.js';
 import { GroupInviteTokenFactory } from '@/modules/messages/logic/group-invite-token.factory.js';
-import { GroupPermissionService } from '@/modules/messages/logic/group-permission.service.js';
+import { ChatPermissionService } from '@/modules/messages/logic/chat-permission.service.js';
 import { MediaKindPolicy } from '@/modules/messages/logic/media-kind.policy.js';
 import { MediaReferenceReaderService } from '@/modules/messages/logic/media-reference-reader.service.js';
 import { MentionService } from '@/modules/messages/logic/mention.service.js';
@@ -98,8 +98,8 @@ export class MessagesContainer extends Container {
     this.bind<GroupInviteService>(MESSAGES_TYPES.GroupInviteService)
       .to(GroupInviteService)
       .inSingletonScope();
-    this.bind<GroupPermissionService>(MESSAGES_TYPES.GroupPermissionService)
-      .to(GroupPermissionService)
+    this.bind<ChatPermissionService>(MESSAGES_TYPES.ChatPermissionService)
+      .to(ChatPermissionService)
       .inSingletonScope();
     this.bind<MessageService>(MESSAGES_TYPES.MessageService).to(MessageService).inSingletonScope();
     this.bind<SearchService>(MESSAGES_TYPES.SearchService).to(SearchService).inSingletonScope();

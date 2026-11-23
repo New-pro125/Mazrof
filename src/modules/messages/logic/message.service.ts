@@ -16,7 +16,7 @@ import type { IncomingMediaUpload, MediaAccess } from '@/core/media/media-access
 import type { DraftService } from '@/modules/messages/logic/draft.service.js';
 import type { MediaKind, MessageRecord } from '@/modules/messages/logic/entities/message-record.js';
 import { SelfDestructTimer } from '@/modules/messages/logic/entities/self-destruct-timer.js';
-import type { GroupPermissionService } from '@/modules/messages/logic/group-permission.service.js';
+import type { ChatPermissionService } from '@/modules/messages/logic/chat-permission.service.js';
 import type { MediaKindPolicy } from '@/modules/messages/logic/media-kind.policy.js';
 import type { MentionService } from '@/modules/messages/logic/mention.service.js';
 import type { MessagingPolicy } from '@/modules/messages/logic/messaging-policy.service.js';
@@ -85,8 +85,8 @@ export class MessageService {
     @inject(MESSAGES_TYPES.DraftService) private readonly drafts: DraftService,
     @inject(MESSAGES_TYPES.MentionService) private readonly mentions: MentionService,
     @inject(CORE_TYPES.Logger) private readonly logger: Logger,
-    @inject(MESSAGES_TYPES.GroupPermissionService)
-    private readonly permissions: GroupPermissionService,
+    @inject(MESSAGES_TYPES.ChatPermissionService)
+    private readonly permissions: ChatPermissionService,
   ) {}
 
   async send(userId: string, chatId: string, input: SendMessageInput): Promise<MessageRecord> {

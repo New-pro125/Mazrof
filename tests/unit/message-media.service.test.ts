@@ -13,7 +13,7 @@ import type { VirusScanner } from '@/modules/media/logic/ports/virus-scanner.js'
 import { MediaContainer } from '@/modules/media/media.container.js';
 import { MEDIA_TYPES } from '@/modules/media/media.types.js';
 import { MessageRecord } from '@/modules/messages/logic/entities/message-record.js';
-import type { GroupPermissionService } from '@/modules/messages/logic/group-permission.service.js';
+import type { ChatPermissionService } from '@/modules/messages/logic/chat-permission.service.js';
 import { MediaKindPolicy } from '@/modules/messages/logic/media-kind.policy.js';
 import { MessageService } from '@/modules/messages/logic/message.service.js';
 import type { MessagingPolicy } from '@/modules/messages/logic/messaging-policy.service.js';
@@ -130,7 +130,7 @@ function setup(chatType: 'direct' | 'secret' | 'group' = 'direct') {
       hideForMessage: () => Promise.resolve(),
     } as never,
     { warn: () => undefined } as never,
-    permissions as unknown as GroupPermissionService,
+    permissions as unknown as ChatPermissionService,
   );
   return { service, created, deleted, released, lookups, stores, permissions };
 }

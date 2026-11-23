@@ -1,9 +1,9 @@
 import type { InferSelectModel } from 'drizzle-orm';
 import { groupInvites } from '@/core/database/schema/index.js';
-import { GroupInviteRecord } from '@/modules/messages/logic/entities/group-invite-record.js';
+import { ChatInviteRecord } from '@/modules/messages/logic/entities/chat-invite-record.js';
 
 /** Explicit column selection for the `group_invites` table. */
-export const groupInviteSelection = {
+export const chatInviteSelection = {
   chatId: groupInvites.chatId,
   tokenHash: groupInvites.tokenHash,
   tokenHint: groupInvites.tokenHint,
@@ -15,13 +15,13 @@ export const groupInviteSelection = {
 type GroupInviteTableRow = InferSelectModel<typeof groupInvites>;
 
 /** The selection renames the `created_by` column to the record's `createdById`. */
-export type GroupInviteRow = Omit<GroupInviteTableRow, 'createdBy'> & {
+export type ChatInviteRow = Omit<GroupInviteTableRow, 'createdBy'> & {
   createdById: GroupInviteTableRow['createdBy'];
 };
 
-export class GroupInviteMapper {
-  toRecord(row: GroupInviteRow): GroupInviteRecord {
-    return new GroupInviteRecord(
+export class ChatInviteMapper {
+  toRecord(row: ChatInviteRow): ChatInviteRecord {
+    return new ChatInviteRecord(
       row.chatId,
       row.tokenHash,
       row.tokenHint,

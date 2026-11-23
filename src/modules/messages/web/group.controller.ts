@@ -5,18 +5,12 @@ import { UnauthorizedException } from '@/core/errors/http.error.js';
 import type { ApiResponse } from '@/core/http/response/api-response.js';
 import type { GroupMemberView } from '@/modules/messages/logic/entities/group-member-view.js';
 import type { GroupService } from '@/modules/messages/logic/group.service.js';
-import type {
-  GroupInviteIssueResult,
-  GroupInviteService,
-  GroupInviteView,
-} from '@/modules/messages/logic/group-invite.service.js';
 import { MESSAGES_TYPES } from '@/modules/messages/messages.types.js';
 import type { ChatViewPresenter } from '@/modules/messages/web/chat-view.presenter.js';
 import {
   addGroupMembersSchema,
   chatParamsSchema,
   createGroupSchema,
-  inviteTokenParamsSchema,
   memberParamsSchema,
   setGroupVisibilitySchema,
 } from '@/modules/messages/web/dto/message.schemas.js';
@@ -25,7 +19,6 @@ import {
 export class GroupController {
   constructor(
     @inject(MESSAGES_TYPES.GroupService) private readonly groups: GroupService,
-    @inject(MESSAGES_TYPES.GroupInviteService) private readonly invites: GroupInviteService,
     @inject(MESSAGES_TYPES.ChatViewPresenter) private readonly presenter: ChatViewPresenter,
     @inject(CORE_TYPES.ApiResponse) private readonly response: ApiResponse,
   ) {}
@@ -34,30 +27,6 @@ export class GroupController {
     const { chatId } = chatParamsSchema.parse(req.params);
     const { visibility } = setGroupVisibilitySchema.parse(req.body);
     const view = await this.groups.setVisibility(this.requireUser(req).id, chatId, visibility);
-    this.response.ok(res, this.presenter.present(view));
-  };
-
-  getInvite: RequestHandler = async (req, res) => {
-    const { chatId } = chatParamsSchema.parse(req.params);
-    const invite = await this.invites.get(this.requireUser(req).id, chatId);
-    this.response.ok(res, this.presentInvite(invite));
-  };
-
-  issueInvite: RequestHandler = async (req, res) => {
-    const { chatId } = chatParamsSchema.parse(req.params);
-    const result = await this.invites.issue(this.requireUser(req).id, chatId);
-    this.response.send(res, result.rotated ? 200 : 201, this.presentIssue(result));
-  };
-
-  revokeInvite: RequestHandler = async (req, res) => {
-    const { chatId } = chatParamsSchema.parse(req.params);
-    await this.invites.revoke(this.requireUser(req).id, chatId);
-    this.response.noContent(res);
-  };
-
-  joinByInvite: RequestHandler = async (req, res) => {
-    const { token } = inviteTokenParamsSchema.parse(req.params);
-    const view = await this.invites.redeem(this.requireUser(req).id, token);
     this.response.ok(res, this.presenter.present(view));
   };
 
@@ -115,23 +84,6 @@ export class GroupController {
     await this.groups.deleteGroup(this.requireUser(req).id, chatId);
     this.response.noContent(res);
   };
-
-  private presentInvite(invite: GroupInviteView) {
-    return {
-      tokenHint: invite.tokenHint,
-      createdAt: invite.createdAt.toISOString(),
-      updatedAt: invite.updatedAt.toISOString(),
-    };
-  }
-
-  private presentIssue(result: GroupInviteIssueResult) {
-    return {
-      ...this.presentInvite(result.invite),
-      token: result.token,
-      url: result.url,
-      rotated: result.rotated,
-    };
-  }
 
   private requireUser(req: Request): Express.User {
     if (!req.isAuthenticated()) {

@@ -4,19 +4,19 @@ import { MessagesRateLimiter } from '@/core/http/middleware/rate-limit.js';
 import { RequestScopeMiddleware } from '@/core/http/middleware/request-scope.js';
 import type { MediaReferenceReader } from '@/core/media/media-reference.port.js';
 import { PostgresChatRepository } from '@/modules/messages/data/postgres-chat.repository.js';
+import { PostgresChatInviteRepository } from '@/modules/messages/data/postgres-chat-invite.repository.js';
 import { PostgresChatMemberRepository } from '@/modules/messages/data/postgres-chat-member.repository.js';
-import { PostgresGroupInviteRepository } from '@/modules/messages/data/postgres-group-invite.repository.js';
 import { PostgresMessageRepository } from '@/modules/messages/data/postgres-message.repository.js';
 import { PostgresMessageDraftRepository } from '@/modules/messages/data/postgres-message-draft.repository.js';
 import { PostgresMessageMentionRepository } from '@/modules/messages/data/postgres-message-mention.repository.js';
 import { PostgresMessagePinRepository } from '@/modules/messages/data/postgres-message-pin.repository.js';
 import { ChannelService } from '@/modules/messages/logic/channel.service.js';
 import { ChatService } from '@/modules/messages/logic/chat.service.js';
+import { ChatInviteService } from '@/modules/messages/logic/chat-invite.service.js';
+import { ChatInviteTokenFactory } from '@/modules/messages/logic/chat-invite-token.factory.js';
 import { ChatPermissionService } from '@/modules/messages/logic/chat-permission.service.js';
 import { DraftService } from '@/modules/messages/logic/draft.service.js';
 import { GroupService } from '@/modules/messages/logic/group.service.js';
-import { GroupInviteService } from '@/modules/messages/logic/group-invite.service.js';
-import { GroupInviteTokenFactory } from '@/modules/messages/logic/group-invite-token.factory.js';
 import { MediaKindPolicy } from '@/modules/messages/logic/media-kind.policy.js';
 import { MediaReferenceReaderService } from '@/modules/messages/logic/media-reference-reader.service.js';
 import { MentionService } from '@/modules/messages/logic/mention.service.js';
@@ -26,8 +26,8 @@ import { MuteService } from '@/modules/messages/logic/mute.service.js';
 import { PinService } from '@/modules/messages/logic/pin.service.js';
 import { PinCleanupWorker } from '@/modules/messages/logic/pin-cleanup.worker.js';
 import type { ChatRepository } from '@/modules/messages/logic/ports/chat.repository.js';
+import type { ChatInviteRepository } from '@/modules/messages/logic/ports/chat-invite.repository.js';
 import type { ChatMemberRepository } from '@/modules/messages/logic/ports/chat-member.repository.js';
-import type { GroupInviteRepository } from '@/modules/messages/logic/ports/group-invite.repository.js';
 import type { MessageRepository } from '@/modules/messages/logic/ports/message.repository.js';
 import type { MessageDraftRepository } from '@/modules/messages/logic/ports/message-draft.repository.js';
 import type { MessageMentionRepository } from '@/modules/messages/logic/ports/message-mention.repository.js';
@@ -38,6 +38,7 @@ import { SelfDestructCleanupWorker } from '@/modules/messages/logic/self-destruc
 import { MESSAGES_TYPES } from '@/modules/messages/messages.types.js';
 import { ChannelController } from '@/modules/messages/web/channel.controller.js';
 import { ChatController } from '@/modules/messages/web/chat.controller.js';
+import { ChatInviteController } from '@/modules/messages/web/chat-invite.controller.js';
 import { ChatViewPresenter } from '@/modules/messages/web/chat-view.presenter.js';
 import { DraftController } from '@/modules/messages/web/draft.controller.js';
 import { GroupController } from '@/modules/messages/web/group.controller.js';
@@ -79,8 +80,8 @@ export class MessagesContainer extends Container {
     this.bind<MessageMentionRepository>(MESSAGES_TYPES.MessageMentionRepository)
       .to(PostgresMessageMentionRepository)
       .inSingletonScope();
-    this.bind<GroupInviteRepository>(MESSAGES_TYPES.GroupInviteRepository)
-      .to(PostgresGroupInviteRepository)
+    this.bind<ChatInviteRepository>(MESSAGES_TYPES.ChatInviteRepository)
+      .to(PostgresChatInviteRepository)
       .inSingletonScope();
 
     this.bind<MessagingPolicy>(MESSAGES_TYPES.MessagingPolicy)
@@ -95,11 +96,11 @@ export class MessagesContainer extends Container {
     this.bind<ChatService>(MESSAGES_TYPES.ChatService).to(ChatService).inSingletonScope();
     this.bind<GroupService>(MESSAGES_TYPES.GroupService).to(GroupService).inSingletonScope();
     this.bind<ChannelService>(MESSAGES_TYPES.ChannelService).to(ChannelService).inSingletonScope();
-    this.bind<GroupInviteTokenFactory>(MESSAGES_TYPES.GroupInviteTokenFactory)
-      .to(GroupInviteTokenFactory)
+    this.bind<ChatInviteTokenFactory>(MESSAGES_TYPES.ChatInviteTokenFactory)
+      .to(ChatInviteTokenFactory)
       .inSingletonScope();
-    this.bind<GroupInviteService>(MESSAGES_TYPES.GroupInviteService)
-      .to(GroupInviteService)
+    this.bind<ChatInviteService>(MESSAGES_TYPES.ChatInviteService)
+      .to(ChatInviteService)
       .inSingletonScope();
     this.bind<ChatPermissionService>(MESSAGES_TYPES.ChatPermissionService)
       .to(ChatPermissionService)
@@ -127,6 +128,7 @@ export class MessagesContainer extends Container {
       .to(ChatViewPresenter)
       .inSingletonScope();
     this.bind<GroupController>(MESSAGES_TYPES.GroupController).to(GroupController);
+    this.bind<ChatInviteController>(MESSAGES_TYPES.ChatInviteController).to(ChatInviteController);
     this.bind<ChannelController>(MESSAGES_TYPES.ChannelController).to(ChannelController);
     this.bind<ChatController>(MESSAGES_TYPES.ChatController).to(ChatController);
     this.bind<DraftController>(MESSAGES_TYPES.DraftController).to(DraftController);

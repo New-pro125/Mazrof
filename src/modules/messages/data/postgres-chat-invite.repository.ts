@@ -6,27 +6,27 @@ import type { AppDatabase } from '@/core/database/database.provider.js';
 import { groupInvites } from '@/core/database/schema/index.js';
 import { PersistenceException, UniqueConstraintException } from '@/core/errors/repository.error.js';
 import {
-  GroupInviteMapper,
-  groupInviteSelection,
-} from '@/modules/messages/data/group-invite.mapper.js';
-import type { GroupInviteRecord } from '@/modules/messages/logic/entities/group-invite-record.js';
+  ChatInviteMapper,
+  chatInviteSelection,
+} from '@/modules/messages/data/chat-invite.mapper.js';
+import type { ChatInviteRecord } from '@/modules/messages/logic/entities/chat-invite-record.js';
 import type {
-  GroupInviteRepository,
-  GroupInviteUpsertInput,
-} from '@/modules/messages/logic/ports/group-invite.repository.js';
+  ChatInviteRepository,
+  ChatInviteUpsertInput,
+} from '@/modules/messages/logic/ports/chat-invite.repository.js';
 
-/** PostgreSQL persistence for the single active invite per group. */
+/** PostgreSQL persistence for the single active invite per group or channel. */
 @injectable()
-export class PostgresGroupInviteRepository implements GroupInviteRepository {
-  private readonly mapper = new GroupInviteMapper();
+export class PostgresChatInviteRepository implements ChatInviteRepository {
+  private readonly mapper = new ChatInviteMapper();
   private readonly inspector = new PostgresErrorInspector();
 
   constructor(@inject(CORE_TYPES.Db) private readonly db: AppDatabase) {}
 
-  async findByChatId(chatId: string): Promise<GroupInviteRecord | null> {
+  async findByChatId(chatId: string): Promise<ChatInviteRecord | null> {
     try {
       const rows = await this.db
-        .select(groupInviteSelection)
+        .select(chatInviteSelection)
         .from(groupInvites)
         .where(eq(groupInvites.chatId, chatId))
         .limit(1);
@@ -37,10 +37,10 @@ export class PostgresGroupInviteRepository implements GroupInviteRepository {
     }
   }
 
-  async findByTokenHash(tokenHash: string): Promise<GroupInviteRecord | null> {
+  async findByTokenHash(tokenHash: string): Promise<ChatInviteRecord | null> {
     try {
       const rows = await this.db
-        .select(groupInviteSelection)
+        .select(chatInviteSelection)
         .from(groupInvites)
         .where(eq(groupInvites.tokenHash, tokenHash))
         .limit(1);
@@ -51,7 +51,7 @@ export class PostgresGroupInviteRepository implements GroupInviteRepository {
     }
   }
 
-  async upsert(input: GroupInviteUpsertInput): Promise<GroupInviteRecord> {
+  async upsert(input: ChatInviteUpsertInput): Promise<ChatInviteRecord> {
     try {
       const rows = await this.db
         .insert(groupInvites)
@@ -69,7 +69,7 @@ export class PostgresGroupInviteRepository implements GroupInviteRepository {
             updatedAt: new Date(),
           },
         })
-        .returning(groupInviteSelection);
+        .returning(chatInviteSelection);
 
       const row = rows[0];
 

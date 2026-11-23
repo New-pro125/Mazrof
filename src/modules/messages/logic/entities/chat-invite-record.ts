@@ -1,5 +1,5 @@
-/** The persisted half of a group invite: no raw token is ever stored. */
-export class GroupInviteRecord {
+/** The persisted half of a group or channel invite: no raw token is ever stored. */
+export class ChatInviteRecord {
   constructor(
     readonly chatId: string,
     readonly tokenHash: string,
@@ -10,7 +10,7 @@ export class GroupInviteRecord {
   ) {}
 }
 
-export interface GeneratedGroupInviteToken {
+export interface GeneratedChatInviteToken {
   readonly token: string;
   readonly tokenHash: string;
   readonly tokenHint: string;

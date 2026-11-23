@@ -327,14 +327,14 @@ export const messageContracts = {
     security: bearerSecurity,
     request: { params: chatParamsSchema, body: setGroupVisibilitySchema },
     responses: {
-      200: { description: 'The updated group', schema: chatResponse },
+      200: { description: 'The updated group or channel', schema: chatResponse },
       ...commonErrorResponses,
     },
   },
   getInvite: {
     operationId: 'chats.getInvite',
     tags: ['Chats'],
-    summary: 'Read group invite metadata',
+    summary: 'Read group or channel invite metadata',
     description: 'Owner only. Returns the token hint and timestamps; never returns the raw token.',
     security: bearerSecurity,
     request: { params: chatParamsSchema },
@@ -346,9 +346,9 @@ export const messageContracts = {
   issueInvite: {
     operationId: 'chats.issueInvite',
     tags: ['Chats'],
-    summary: 'Issue or rotate a group invite',
+    summary: 'Issue or rotate a group or channel invite',
     description:
-      'Owner only. Creates the first invite with 201, or rotates it with 200. The raw token and URL are returned once.',
+      'Owner only. Creates the first invite with 201, or rotates it with 200. The raw token and URL are returned once. One reusable link serves each group or channel.',
     security: bearerSecurity,
     request: { params: chatParamsSchema },
     responses: {
@@ -360,7 +360,7 @@ export const messageContracts = {
   revokeInvite: {
     operationId: 'chats.revokeInvite',
     tags: ['Chats'],
-    summary: 'Revoke a group invite',
+    summary: 'Revoke a group or channel invite',
     description: 'Owner only. Deletes the active invite; repeating the call is a successful no-op.',
     security: bearerSecurity,
     request: { params: chatParamsSchema },
@@ -369,13 +369,13 @@ export const messageContracts = {
   joinByInvite: {
     operationId: 'chats.joinByInvite',
     tags: ['Chats'],
-    summary: 'Join a group with an invite token',
+    summary: 'Join a group or channel with an invite token',
     description:
-      'Verified user only. Adds or reactivates the caller as a member. Unknown, revoked, and rotated tokens return 404 GROUP_INVITE_INVALID.',
+      'Verified user only. Adds or reactivates the caller as a member (`member` for groups, `subscriber` for uncapped channels). Unknown, revoked, and rotated tokens return 404 GROUP_INVITE_INVALID.',
     security: bearerSecurity,
     request: { params: inviteTokenParamsSchema },
     responses: {
-      200: { description: 'The joined group', schema: chatResponse },
+      200: { description: 'The joined group or channel', schema: chatResponse },
       ...commonErrorResponses,
       409: conflictErrorResponse,
     },

@@ -54,14 +54,15 @@ export interface ChatMemberRepository {
   ): Promise<{ added: ChatMemberRecord[]; full: boolean }>;
 
   /**
-   * Invite-redemption admission. Uses the same chat-row lock and cap as
-   * `addMany`, but a reactivated row is forced to `member`; read/mute/timer
-   * state is preserved.
+   * Invite-redemption admission. Uses the same chat-row lock as `addMany`, but
+   * a reactivated row is forced to the requested role; read/mute/timer state is
+   * preserved. `maxMembers: null` means the chat is uncapped.
    */
   addInvitee(
     chatId: string,
     userIds: readonly string[],
-    maxMembers: number,
+    role: 'member' | 'subscriber',
+    maxMembers: number | null,
   ): Promise<{ added: ChatMemberRecord[]; full: boolean }>;
 
   /**

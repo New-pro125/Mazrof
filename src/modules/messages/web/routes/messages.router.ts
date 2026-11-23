@@ -10,6 +10,7 @@ import type { OpenApiRegistry } from '@/core/http/openapi/openapi.registry.js';
 import { MESSAGES_TYPES } from '@/modules/messages/messages.types.js';
 import type { ChannelController } from '@/modules/messages/web/channel.controller.js';
 import type { ChatController } from '@/modules/messages/web/chat.controller.js';
+import type { ChatInviteController } from '@/modules/messages/web/chat-invite.controller.js';
 import type { DraftController } from '@/modules/messages/web/draft.controller.js';
 import { messageContracts } from '@/modules/messages/web/dto/message.openapi.js';
 import type { GroupController } from '@/modules/messages/web/group.controller.js';
@@ -43,7 +44,7 @@ export class MessagesRouter {
       this.limiter.handle,
       (req, res, next) =>
         req.container
-          .get<GroupController>(MESSAGES_TYPES.GroupController)
+          .get<ChatInviteController>(MESSAGES_TYPES.ChatInviteController)
           .joinByInvite(req, res, next),
     );
 
@@ -90,7 +91,7 @@ export class MessagesRouter {
       this.requireVerifiedEmail.handle,
       (req, res, next) =>
         req.container
-          .get<GroupController>(MESSAGES_TYPES.GroupController)
+          .get<ChatInviteController>(MESSAGES_TYPES.ChatInviteController)
           .getInvite(req, res, next),
     );
 
@@ -102,7 +103,7 @@ export class MessagesRouter {
       this.limiter.handle,
       (req, res, next) =>
         req.container
-          .get<GroupController>(MESSAGES_TYPES.GroupController)
+          .get<ChatInviteController>(MESSAGES_TYPES.ChatInviteController)
           .issueInvite(req, res, next),
     );
 
@@ -114,7 +115,7 @@ export class MessagesRouter {
       this.limiter.handle,
       (req, res, next) =>
         req.container
-          .get<GroupController>(MESSAGES_TYPES.GroupController)
+          .get<ChatInviteController>(MESSAGES_TYPES.ChatInviteController)
           .revokeInvite(req, res, next),
     );
 

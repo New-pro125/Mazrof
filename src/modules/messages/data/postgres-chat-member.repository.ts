@@ -306,7 +306,8 @@ export class PostgresChatMemberRepository implements ChatMemberRepository {
   async addInvitee(
     chatId: string,
     userIds: readonly string[],
-    maxMembers: number,
+    role: 'member' | 'subscriber',
+    maxMembers: number | null,
   ): Promise<{ added: ChatMemberRecord[]; full: boolean }> {
     const uniqueIds = [...new Set(userIds.map((id) => id.toLowerCase()))];
 
@@ -334,7 +335,7 @@ export class PostgresChatMemberRepository implements ChatMemberRepository {
         const activeIds = new Set(active.map((row) => row.userId));
         const newcomers = uniqueIds.filter((id) => !activeIds.has(id));
 
-        if (activeIds.size + newcomers.length > maxMembers) {
+        if (maxMembers !== null && activeIds.size + newcomers.length > maxMembers) {
           return { added: [], full: true };
         }
 
@@ -343,10 +344,10 @@ export class PostgresChatMemberRepository implements ChatMemberRepository {
         for (const userId of newcomers) {
           const rows = await tx
             .insert(chatMembers)
-            .values({ chatId, userId, role: 'member' })
+            .values({ chatId, userId, role })
             .onConflictDoUpdate({
               target: [chatMembers.chatId, chatMembers.userId],
-              set: { role: 'member', leftAt: null, joinedAt: sql`now()` },
+              set: { role, leftAt: null, joinedAt: sql`now()` },
             })
             .returning(chatMemberSelection);
 

@@ -93,7 +93,7 @@ export class MessageService {
     // Secret chats carry ciphertext only, so no ordinary text or reply is allowed.
     await this.rejectSecretChat(chatId);
     await this.policy.requireMember(chatId, userId);
-    await this.permissions.assertCanPost(chatId, userId);
+    await this.permissions.assertCanPost(chatId, userId, input.replyToMessageId ?? null);
     await this.policy.assertChatUnblocked(chatId, userId);
 
     if (input.replyToMessageId !== undefined) {
@@ -127,7 +127,7 @@ export class MessageService {
   ): Promise<MessageRecord> {
     await this.rejectSecretChat(chatId);
     await this.policy.requireMember(chatId, userId);
-    await this.permissions.assertCanPost(chatId, userId);
+    await this.permissions.assertCanPost(chatId, userId, input.replyToMessageId ?? null);
     await this.policy.assertChatUnblocked(chatId, userId);
 
     if (input.replyToMessageId !== undefined) {
@@ -170,7 +170,7 @@ export class MessageService {
   ): Promise<MessageRecord> {
     await this.rejectSecretChat(chatId);
     await this.policy.requireMember(chatId, userId);
-    await this.permissions.assertCanPost(chatId, userId);
+    await this.permissions.assertCanPost(chatId, userId, input.replyToMessageId ?? null);
     await this.policy.assertChatUnblocked(chatId, userId);
 
     if (input.replyToMessageId !== undefined) {
@@ -327,9 +327,9 @@ export class MessageService {
     await this.rejectSecretChat(sourceChatId);
     await this.rejectSecretChat(targetChatId);
     await this.policy.requireMember(sourceChatId, userId);
-    await this.permissions.assertCanPost(sourceChatId, userId);
+    await this.permissions.assertCanPost(sourceChatId, userId, null);
     await this.policy.requireMember(targetChatId, userId);
-    await this.permissions.assertCanPost(targetChatId, userId);
+    await this.permissions.assertCanPost(targetChatId, userId, null);
     await this.policy.assertChatUnblocked(sourceChatId, userId);
 
     if (targetChatId !== sourceChatId) {
@@ -424,8 +424,13 @@ export class MessageService {
   ): Promise<void> {
     const chat = await this.chats.findById(chatId);
 
-    if (chat?.type === 'group') {
-      await this.permissions.assertCanModifyMessage(chatId, userId, message.senderId);
+    if (chat?.type === 'group' || chat?.type === 'channel') {
+      await this.permissions.assertCanModifyMessage(
+        chatId,
+        userId,
+        message.senderId,
+        message.replyToMessageId !== null,
+      );
       return;
     }
 

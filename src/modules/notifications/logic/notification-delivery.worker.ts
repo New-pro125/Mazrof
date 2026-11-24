@@ -37,10 +37,14 @@ export class NotificationDeliveryWorker {
       return Promise.resolve();
     }
 
-    this.worker = new Worker<{ outboxId: string }>(NOTIFICATION_QUEUE_NAME, (job) => this.process(job), {
-      connection: this.redis,
-      concurrency: this.config.notifications.queueConcurrency,
-    });
+    this.worker = new Worker<{ outboxId: string }>(
+      NOTIFICATION_QUEUE_NAME,
+      (job) => this.process(job),
+      {
+        connection: this.redis,
+        concurrency: this.config.notifications.queueConcurrency,
+      },
+    );
     this.worker.on('error', (error: Error) => {
       this.logger.error({ err: error }, 'Notification delivery worker error');
     });

@@ -2,9 +2,8 @@ import { Queue } from 'bullmq';
 import { inject, injectable } from 'inversify';
 import type { AppConfig } from '@/core/config/app.config.js';
 import { CORE_TYPES } from '@/core/container/core.types.js';
+import { NOTIFICATION_QUEUE_NAME } from '@/modules/notifications/data/notification-queue-name.js';
 import type { RedisClient } from '@/types/redis.js';
-
-const QUEUE_NAME = 'notification-delivery';
 
 export interface NotificationDeliveryJob {
   outboxId: string;
@@ -42,7 +41,9 @@ export class NotificationDeliveryQueue {
   }
 
   private client(): Queue<NotificationDeliveryJob> {
-    this.queue ??= new Queue<NotificationDeliveryJob>(QUEUE_NAME, { connection: this.redis });
+    this.queue ??= new Queue<NotificationDeliveryJob>(NOTIFICATION_QUEUE_NAME, {
+      connection: this.redis,
+    });
 
     return this.queue;
   }

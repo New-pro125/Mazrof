@@ -5,6 +5,8 @@ export const NOTIFICATION_TYPES = {
   NotificationDeliveryQueue: Symbol.for('Notifications.DeliveryQueue'),
   NotificationTargetCipher: Symbol.for('Notifications.TargetCipher'),
   WebPushSubscriptionCodec: Symbol.for('Notifications.WebPushSubscriptionCodec'),
+  WebPushNotificationSender: Symbol.for('Notifications.WebPushNotificationSender'),
+  LoggingNotificationSender: Symbol.for('Notifications.LoggingNotificationSender'),
   NotificationTargetService: Symbol.for('Notifications.TargetService'),
   NotificationPublisherService: Symbol.for('Notifications.PublisherService'),
   NotificationDeliveryWorker: Symbol.for('Notifications.DeliveryWorker'),

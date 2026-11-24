@@ -5,14 +5,13 @@ import type { AppConfig } from '@/core/config/app.config.js';
 import { CORE_TYPES } from '@/core/container/core.types.js';
 import type { NotificationMuteReader } from '@/core/notifications/notification-mute.reader.js';
 import type { NotificationSender } from '@/core/notifications/notification-sender.js';
+import { NOTIFICATION_QUEUE_NAME } from '@/modules/notifications/data/notification-queue-name.js';
 import type { NotificationTargetCipher } from '@/modules/notifications/data/notification-target-cipher.js';
 import type { NotificationTargetRecord } from '@/modules/notifications/logic/entities/notification-target-record.js';
 import type { NotificationOutboxRepository } from '@/modules/notifications/logic/ports/notification-outbox.repository.js';
 import type { NotificationTargetRepository } from '@/modules/notifications/logic/ports/notification-target.repository.js';
 import { NOTIFICATION_TYPES } from '@/modules/notifications/notifications.types.js';
 import type { RedisClient } from '@/types/redis.js';
-
-const QUEUE_NAME = 'notification-delivery';
 
 /** Consumes outbox jobs, rechecking target and mute state before each send. */
 @injectable()
@@ -38,7 +37,7 @@ export class NotificationDeliveryWorker {
       return Promise.resolve();
     }
 
-    this.worker = new Worker<{ outboxId: string }>(QUEUE_NAME, (job) => this.process(job), {
+    this.worker = new Worker<{ outboxId: string }>(NOTIFICATION_QUEUE_NAME, (job) => this.process(job), {
       connection: this.redis,
       concurrency: this.config.notifications.queueConcurrency,
     });

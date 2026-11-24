@@ -1,4 +1,4 @@
-import { randomBytes } from 'node:crypto';
+import { createHash, randomBytes } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 import { DomainException } from '@/core/errors/domain.error.js';
 import { NotificationTargetCipher } from '@/modules/notifications/data/notification-target-cipher.js';
@@ -24,5 +24,16 @@ describe('NotificationTargetCipher', () => {
     expect(() =>
       cipher.decrypt({ ...sealed, authTag: randomBytes(16).toString('base64url') }),
     ).toThrow(DomainException);
+  });
+
+  it('uses an explicit identity for the hash and hint when provided', () => {
+    const cipher = new NotificationTargetCipher(key);
+    const sealed = cipher.encrypt('canonical-subscription-string', 'https://push.example.com/1234');
+
+    expect(sealed.hint).toBe('1234');
+    expect(sealed.hash).toBe(
+      createHash('sha256').update('https://push.example.com/1234').digest('hex'),
+    );
+    expect(cipher.decrypt(sealed)).toBe('canonical-subscription-string');
   });
 });

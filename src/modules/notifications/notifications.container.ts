@@ -10,6 +10,7 @@ import { NotificationDeliveryQueue } from '@/modules/notifications/data/notifica
 import { NotificationTargetCipher } from '@/modules/notifications/data/notification-target-cipher.js';
 import { PostgresNotificationOutboxRepository } from '@/modules/notifications/data/postgres-notification-outbox.repository.js';
 import { PostgresNotificationTargetRepository } from '@/modules/notifications/data/postgres-notification-target.repository.js';
+import { WebPushSubscriptionCodec } from '@/modules/notifications/data/web-push-subscription.codec.js';
 import { NotificationDeliveryWorker } from '@/modules/notifications/logic/notification-delivery.worker.js';
 import { NotificationPublisherService } from '@/modules/notifications/logic/notification-publisher.service.js';
 import { NotificationReconciler } from '@/modules/notifications/logic/notification-reconciler.service.js';
@@ -34,6 +35,8 @@ export class NotificationsContainer extends Container {
     this.bind<NotificationTargetCipher>(
       NOTIFICATION_TYPES.NotificationTargetCipher,
     ).toConstantValue(new NotificationTargetCipher(key));
+    this.bind<WebPushSubscriptionCodec>(NOTIFICATION_TYPES.WebPushSubscriptionCodec)
+      .toConstantValue(new WebPushSubscriptionCodec());
     this.bind<NotificationTargetRepository>(NOTIFICATION_TYPES.NotificationTargetRepository)
       .to(PostgresNotificationTargetRepository)
       .inSingletonScope();

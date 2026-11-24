@@ -3,9 +3,14 @@ import { Container } from 'inversify';
 import type { AppConfig } from '@/core/config/app.config.js';
 import { CORE_TYPES } from '@/core/container/core.types.js';
 import { RequestScopeMiddleware } from '@/core/http/middleware/request-scope.js';
+import type { NotificationPublisher } from '@/core/notifications/notification-publisher.js';
+import { NotificationDeliveryQueue } from '@/modules/notifications/data/notification-delivery.queue.js';
 import { NotificationTargetCipher } from '@/modules/notifications/data/notification-target-cipher.js';
+import { PostgresNotificationOutboxRepository } from '@/modules/notifications/data/postgres-notification-outbox.repository.js';
 import { PostgresNotificationTargetRepository } from '@/modules/notifications/data/postgres-notification-target.repository.js';
+import { NotificationPublisherService } from '@/modules/notifications/logic/notification-publisher.service.js';
 import { NotificationTargetService } from '@/modules/notifications/logic/notification-target.service.js';
+import type { NotificationOutboxRepository } from '@/modules/notifications/logic/ports/notification-outbox.repository.js';
 import type { NotificationTargetRepository } from '@/modules/notifications/logic/ports/notification-target.repository.js';
 import { NOTIFICATION_TYPES } from '@/modules/notifications/notifications.types.js';
 import { NotificationTargetController } from '@/modules/notifications/web/notification-target.controller.js';
@@ -28,6 +33,15 @@ export class NotificationsContainer extends Container {
     this.bind<NotificationTargetRepository>(NOTIFICATION_TYPES.NotificationTargetRepository)
       .to(PostgresNotificationTargetRepository)
       .inSingletonScope();
+    this.bind<NotificationOutboxRepository>(NOTIFICATION_TYPES.NotificationOutboxRepository)
+      .to(PostgresNotificationOutboxRepository)
+      .inSingletonScope();
+    this.bind<NotificationDeliveryQueue>(NOTIFICATION_TYPES.NotificationDeliveryQueue)
+      .to(NotificationDeliveryQueue)
+      .inSingletonScope();
+    this.bind<NotificationPublisherService>(NOTIFICATION_TYPES.NotificationPublisherService)
+      .to(NotificationPublisherService)
+      .inSingletonScope();
     this.bind<NotificationTargetService>(NOTIFICATION_TYPES.NotificationTargetService)
       .to(NotificationTargetService)
       .inSingletonScope();
@@ -37,5 +51,14 @@ export class NotificationsContainer extends Container {
     this.bind<NotificationsRouter>(NOTIFICATION_TYPES.NotificationsRouter)
       .to(NotificationsRouter)
       .inSingletonScope();
+
+    if (root.isBound(CORE_TYPES.NotificationPublisher)) {
+      root.unbind(CORE_TYPES.NotificationPublisher);
+    }
+    root
+      .bind<NotificationPublisher>(CORE_TYPES.NotificationPublisher)
+      .toConstantValue(
+        this.get<NotificationPublisherService>(NOTIFICATION_TYPES.NotificationPublisherService),
+      );
   }
 }

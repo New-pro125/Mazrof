@@ -516,6 +516,48 @@ manual media deletion returns `409 MEDIA_IN_USE` while referenced. Media
 messages cannot be edited. Deleting a chat cascades message rows but does not
 trigger media garbage collection in this phase.
 
+### Notifications
+
+Notification targets are registered through an authenticated REST registry. The
+handle (for example a Web Push endpoint) is encrypted with AES-256-GCM at rest;
+only a SHA-256 hash and a short hint are stored for deduplication and display,
+and neither the plaintext handle nor its ciphertext is ever returned.
+
+| Method   | Path                                   | Description                            |
+| -------- | -------------------------------------- | -------------------------------------- |
+| `POST`   | `/api/notifications/targets`           | Register a target for the current user |
+| `GET`    | `/api/notifications/targets`           | List the current user's active targets |
+| `DELETE` | `/api/notifications/targets/:targetId` | Revoke a target                        |
+
+`POST` accepts `{ "platform": "web" | "ios" | "android" | "custom", "handle": "...", "label": "..." }`, where `handle` is 1–2048 characters and `label` is optional (1–120 characters). `GET` returns an array of `{ id, platform, handleHash, handleHint, label, createdAt, updatedAt }`. `DELETE` returns `204 No Content`. All routes require bearer authentication and a verified email. Revoking a target suppresses deliveries already queued for it. A user may hold at most `NOTIFICATION_MAX_TARGETS_PER_USER` active targets (`409 NOTIFICATION_TARGET_LIMIT_EXCEEDED`), and a revoked id returns `404 NOTIFICATION_TARGET_NOT_FOUND`.
+
+When notifications are disabled, these routes are not mounted and return `404`.
+
+Cloud message sends emit `message_created`, and also `message_reply` and
+`mention_created` when applicable. Every event carries identifiers only —
+`chatId`, `messageId`, `senderId`, and `occurredAt`, plus `replyToMessageId` or
+the affected user id. Message bodies, previews, encryption keys, and E2EE
+material are never persisted in a notification row. Secret chats do not emit
+events, and voice calls do not emit events in this phase.
+
+Chat mute state is checked twice: once when an event is published and again
+immediately before delivery, so muting a chat also suppresses work already
+queued. Fan-out is best effort — a publisher failure is logged and never fails
+the stored message.
+
+Each recipient/type pair is written to a durable outbox row with `pending`,
+`sent`, `failed`, or `dead` status, an attempt count, and attempt timestamps.
+BullMQ retries failed deliveries with exponential backoff; after
+`NOTIFICATION_MAX_ATTEMPTS` the row is marked `dead`. On startup, due `pending`
+rows are re-enqueued so a crash between the database commit and queue insert
+cannot lose a delivery. Only the newest active target per user is used for a
+given event.
+
+The delivery adapter is a fake/logging sender: it records dispatch metadata
+(delivery id, target id, platform, handle hash, and event type) without the
+decrypted handle or a message body. No Web Push, FCM, or APNs provider is
+configured, so nothing is delivered to a device in this phase.
+
 ### Two-factor authentication
 
 | Method | Path                                      | Description                                           |
@@ -808,6 +850,21 @@ return `503 MEDIA_SCAN_UNAVAILABLE` and leaves the object pending for retry. No
 `NODE_ENV` check changes that default. Setting `MEDIA_SCAN_REQUIRED=false` is the
 only bypass, is meant for local development and tests, and must never be used in
 production.
+
+### Notifications
+
+| Variable                             | Default               | Purpose                                                   |
+| ------------------------------------ | --------------------- | --------------------------------------------------------- |
+| `NOTIFICATIONS_ENABLED`              | `true`                | Mount target routes and start the delivery worker.        |
+| `NOTIFICATION_TARGET_ENCRYPTION_KEY` | required when enabled | Base64url-encoded 32-byte AES-256 key for target handles. |
+| `NOTIFICATION_MAX_TARGETS_PER_USER`  | `20`                  | Maximum active targets per user.                          |
+| `NOTIFICATION_QUEUE_CONCURRENCY`     | `5`                   | BullMQ delivery worker concurrency.                       |
+| `NOTIFICATION_MAX_ATTEMPTS`          | `5`                   | Delivery attempts before an outbox row is marked `dead`.  |
+| `NOTIFICATION_BACKOFF_MS`            | `1000`                | Initial exponential backoff delay for a failed delivery.  |
+
+Generate the target encryption key with the same command as the other 32-byte
+keys above. With notifications disabled the key is not required, no worker or
+queue is created, and target routes return `404`.
 
 ## Scripts
 

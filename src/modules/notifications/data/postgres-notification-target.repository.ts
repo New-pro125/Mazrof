@@ -3,7 +3,7 @@ import { inject, injectable } from 'inversify';
 import { CORE_TYPES } from '@/core/container/core.types.js';
 import { PostgresErrorInspector } from '@/core/database/database.error-inspector.js';
 import type { AppDatabase } from '@/core/database/database.provider.js';
-import { notificationTargets } from '@/core/database/schema/index.js';
+import { notificationTargets, users } from '@/core/database/schema/index.js';
 import { PersistenceException, UniqueConstraintException } from '@/core/errors/repository.error.js';
 import { NotificationTargetRecord } from '@/modules/notifications/logic/entities/notification-target-record.js';
 import type {
@@ -37,6 +37,52 @@ export class PostgresNotificationTargetRepository implements NotificationTargetR
         );
       }
       throw new PersistenceException('Failed to create notification target', { cause: error });
+    }
+  }
+
+  async createWithinLimit(
+    userId: string,
+    maxActive: number,
+    input: CreateNotificationTargetInput,
+  ): Promise<NotificationTargetRecord | null> {
+    try {
+      return await this.db.transaction(async (tx) => {
+        await tx.execute(
+          sql`select ${users.id} from ${users} where ${users.id} = ${userId} for update`,
+        );
+
+        const [countRow] = await tx
+          .select({ count: sql<number>`count(*)::int` })
+          .from(notificationTargets)
+          .where(
+            and(eq(notificationTargets.userId, userId), isNull(notificationTargets.revokedAt)),
+          );
+
+        if ((countRow?.count ?? 0) >= maxActive) {
+          return null;
+        }
+
+        const [row] = await tx.insert(notificationTargets).values(input).returning();
+
+        if (!row) {
+          throw new PersistenceException('PostgreSQL did not return the created target');
+        }
+
+        return this.toRecord(row);
+      });
+    } catch (error) {
+      if (error instanceof PersistenceException) {
+        throw error;
+      }
+      if (this.inspector.isUniqueViolation(error)) {
+        throw new UniqueConstraintException(
+          this.inspector.constraintName(error) ?? 'notification_targets_user_hash_active_unique',
+          { cause: error },
+        );
+      }
+      throw new PersistenceException('Failed to create notification target within limit', {
+        cause: error,
+      });
     }
   }
 

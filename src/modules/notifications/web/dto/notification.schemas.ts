@@ -2,13 +2,37 @@ import { z } from 'zod';
 
 export const notificationPlatformSchema = z.enum(['web', 'ios', 'android', 'custom']);
 
-export const createTargetSchema = z
+export const webPushSubscriptionSchema = z
   .object({
-    platform: notificationPlatformSchema,
+    endpoint: z
+      .url()
+      .max(2048)
+      .refine((value) => new URL(value).protocol === 'https:', 'endpoint must be an https URL'),
+    p256dh: z.base64url().min(1).max(256),
+    auth: z.base64url().min(1).max(256),
+  })
+  .strict();
+
+const webTargetSchema = z
+  .object({
+    platform: z.literal('web'),
+    subscription: webPushSubscriptionSchema,
+    label: z.string().min(1).max(120).optional(),
+  })
+  .strict();
+
+const opaqueTargetSchema = z
+  .object({
+    platform: z.enum(['ios', 'android', 'custom']),
     handle: z.string().min(1).max(2048),
     label: z.string().min(1).max(120).optional(),
   })
   .strict();
+
+export const createTargetSchema = z.discriminatedUnion('platform', [
+  webTargetSchema,
+  opaqueTargetSchema,
+]);
 
 export const targetParamsSchema = z.object({ targetId: z.uuid() }).strict();
 

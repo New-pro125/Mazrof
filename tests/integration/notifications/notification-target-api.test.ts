@@ -35,11 +35,33 @@ describe('notification target API', () => {
     const created = await app.request
       .post('/api/notifications/targets')
       .set(user.headers)
-      .send({ platform: 'web', handle: 'endpoint-1234', label: 'laptop' });
+      .send({
+        platform: 'web',
+        subscription: {
+          endpoint: 'https://push.example.com/endpoint',
+          p256dh: 'cDI1NmRoLXZhbHVl',
+          auth: 'YXV0aC12YWx1ZQ',
+        },
+        label: 'laptop',
+      });
     expect(created.status).toBe(201);
     expect(created.body.success).toBe(true);
     expect(created.body.data).not.toHaveProperty('handle');
-    expect(created.body.data.handleHint).toBe('1234');
+    expect(created.body.data.handleHint).toBe('oint');
+
+    const duplicate = await app.request
+      .post('/api/notifications/targets')
+      .set(user.headers)
+      .send({
+        platform: 'web',
+        subscription: {
+          endpoint: 'https://push.example.com/endpoint',
+          p256dh: 'cDI1NmRoLXZhbHVl',
+          auth: 'YXV0aC12YWx1ZQ',
+        },
+      });
+    expect(duplicate.status).toBe(409);
+    expect(duplicate.body.error.code).toBe('CONFLICT');
 
     const targetId = created.body.data.id as string;
     const listed = await app.request.get('/api/notifications/targets').set(user.headers);
@@ -62,6 +84,20 @@ describe('notification target API', () => {
       .post('/api/notifications/targets')
       .set(user.headers)
       .send({ platform: 'carrier-pigeon', handle: '' });
+
+    expect(response.status).toBe(400);
+    expect(response.body.error.code).toBe('VALIDATION_ERROR');
+  });
+
+  it('rejects a malformed Web Push subscription', async () => {
+    const user = await fixture.verifiedUser('NotifyWebValidation');
+    const response = await app.request
+      .post('/api/notifications/targets')
+      .set(user.headers)
+      .send({
+        platform: 'web',
+        subscription: { endpoint: 'http://push.example.com', p256dh: '', auth: '' },
+      });
 
     expect(response.status).toBe(400);
     expect(response.body.error.code).toBe('VALIDATION_ERROR');
@@ -98,13 +134,27 @@ describe('notification target API', () => {
       const first = await app.request
         .post('/api/notifications/targets')
         .set(user.headers)
-        .send({ platform: 'web', handle: 'first-handle-0001' });
+        .send({
+          platform: 'web',
+          subscription: {
+            endpoint: 'https://push.example.com/first-0001',
+            p256dh: 'cDI1NmRoLXZhbHVl',
+            auth: 'YXV0aC12YWx1ZQ',
+          },
+        });
       expect(first.status).toBe(201);
 
       const second = await app.request
         .post('/api/notifications/targets')
         .set(user.headers)
-        .send({ platform: 'web', handle: 'second-handle-002' });
+        .send({
+          platform: 'web',
+          subscription: {
+            endpoint: 'https://push.example.com/second-002',
+            p256dh: 'cDI1NmRoLXZhbHVl',
+            auth: 'YXV0aC12YWx1ZQ',
+          },
+        });
       expect(second.status).toBe(409);
       expect(second.body.error.code).toBe('NOTIFICATION_TARGET_LIMIT_EXCEEDED');
     } finally {

@@ -4,6 +4,7 @@ import { CORE_TYPES } from '@/core/container/core.types.js';
 import { DomainException } from '@/core/errors/domain.error.js';
 import { ErrorCode } from '@/core/errors/error-code.js';
 import type { NotificationTargetCipher } from '@/modules/notifications/data/notification-target-cipher.js';
+import type { WebPushSubscriptionCodec } from '@/modules/notifications/data/web-push-subscription.codec.js';
 import type { NotificationTargetRecord } from '@/modules/notifications/logic/entities/notification-target-record.js';
 import type { NotificationTargetRepository } from '@/modules/notifications/logic/ports/notification-target.repository.js';
 import { NOTIFICATION_TYPES } from '@/modules/notifications/notifications.types.js';
@@ -24,6 +25,22 @@ class TargetNotFoundException extends DomainException {
   }
 }
 
+type CreateTargetInput =
+  | {
+      platform: 'web';
+      subscription: {
+        endpoint: string;
+        p256dh: string;
+        auth: string;
+      };
+      label?: string | undefined;
+    }
+  | {
+      platform: 'ios' | 'android' | 'custom';
+      handle: string;
+      label?: string | undefined;
+    };
+
 @injectable()
 export class NotificationTargetService {
   constructor(
@@ -31,24 +48,31 @@ export class NotificationTargetService {
     private readonly repository: NotificationTargetRepository,
     @inject(NOTIFICATION_TYPES.NotificationTargetCipher)
     private readonly cipher: NotificationTargetCipher,
+    @inject(NOTIFICATION_TYPES.WebPushSubscriptionCodec)
+    private readonly codec: WebPushSubscriptionCodec,
     @inject(CORE_TYPES.Config) private readonly config: AppConfig,
   ) {}
 
-  async create(
-    userId: string,
-    input: {
-      platform: NotificationTargetRecord['platform'];
-      handle: string;
-      label?: string | undefined;
-    },
-  ): Promise<NotificationTargetRecord> {
+  async create(userId: string, input: CreateTargetInput): Promise<NotificationTargetRecord> {
     if (
       (await this.repository.countActive(userId)) >= this.config.notifications.maxTargetsPerUser
     ) {
       throw new TargetLimitException();
     }
 
-    const sealed = this.cipher.encrypt(input.handle);
+    const sealed =
+      input.platform === 'web'
+        ? this.cipher.encrypt(
+            this.codec.encode({
+              endpoint: input.subscription.endpoint,
+              keys: {
+                p256dh: input.subscription.p256dh,
+                auth: input.subscription.auth,
+              },
+            }),
+            input.subscription.endpoint,
+          )
+        : this.cipher.encrypt(input.handle);
 
     return this.repository.create({
       userId,

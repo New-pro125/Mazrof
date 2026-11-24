@@ -23,7 +23,7 @@ class NotificationTargetDecryptionException extends DomainException {
 export class NotificationTargetCipher {
   constructor(private readonly key: Buffer) {}
 
-  encrypt(handle: string): SealedHandle {
+  encrypt(handle: string, identity: string = handle): SealedHandle {
     const iv = this.newIv();
     const cipher = createCipheriv('aes-256-gcm', this.key, iv);
     const ciphertext = Buffer.concat([cipher.update(handle, 'utf8'), cipher.final()]);
@@ -32,8 +32,8 @@ export class NotificationTargetCipher {
       ciphertext: ciphertext.toString('base64url'),
       iv: iv.toString('base64url'),
       authTag: cipher.getAuthTag().toString('base64url'),
-      hash: createHash('sha256').update(handle).digest('hex'),
-      hint: handle.slice(-4),
+      hash: createHash('sha256').update(identity).digest('hex'),
+      hint: identity.slice(-4),
     };
   }
 

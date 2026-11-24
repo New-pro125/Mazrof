@@ -24,15 +24,20 @@ export class NotificationsModule implements AppModule {
   }
 
   async configure(): Promise<void> {
-    await this.container
-      .get<NotificationReconciler>(NOTIFICATION_TYPES.NotificationReconciler)
-      .requeuePending();
+    const reconciler = this.container.get<NotificationReconciler>(
+      NOTIFICATION_TYPES.NotificationReconciler,
+    );
+
+    await reconciler.requeuePending();
     await this.container
       .get<NotificationDeliveryWorker>(NOTIFICATION_TYPES.NotificationDeliveryWorker)
       .start();
+    reconciler.startRelay();
   }
 
   async dispose(): Promise<void> {
+    this.container.get<NotificationReconciler>(NOTIFICATION_TYPES.NotificationReconciler).stopRelay();
+
     await this.container
       .get<NotificationDeliveryWorker>(NOTIFICATION_TYPES.NotificationDeliveryWorker)
       .close();

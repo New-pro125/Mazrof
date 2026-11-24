@@ -3,6 +3,10 @@ import { CORE_TYPES } from '@/core/container/core.types.js';
 import { MessagesRateLimiter } from '@/core/http/middleware/rate-limit.js';
 import { RequestScopeMiddleware } from '@/core/http/middleware/request-scope.js';
 import type { MediaReferenceReader } from '@/core/media/media-reference.port.js';
+import { NoopNotificationPublisher } from '@/core/notifications/noop-notification-publisher.js';
+import type { NotificationMuteReader } from '@/core/notifications/notification-mute.reader.js';
+import type { NotificationPublisher } from '@/core/notifications/notification-publisher.js';
+import type { NotificationRecipientReader } from '@/core/notifications/notification-recipient.reader.js';
 import { PostgresChatRepository } from '@/modules/messages/data/postgres-chat.repository.js';
 import { PostgresChatInviteRepository } from '@/modules/messages/data/postgres-chat-invite.repository.js';
 import { PostgresChatMemberRepository } from '@/modules/messages/data/postgres-chat-member.repository.js';
@@ -23,6 +27,8 @@ import { MentionService } from '@/modules/messages/logic/mention.service.js';
 import { MessageService } from '@/modules/messages/logic/message.service.js';
 import { MessagingPolicy } from '@/modules/messages/logic/messaging-policy.service.js';
 import { MuteService } from '@/modules/messages/logic/mute.service.js';
+import { NotificationMuteService } from '@/modules/messages/logic/notification-mute.service.js';
+import { NotificationRecipientService } from '@/modules/messages/logic/notification-recipient.service.js';
 import { PinService } from '@/modules/messages/logic/pin.service.js';
 import { PinCleanupWorker } from '@/modules/messages/logic/pin-cleanup.worker.js';
 import type { ChatRepository } from '@/modules/messages/logic/ports/chat.repository.js';
@@ -123,6 +129,27 @@ export class MessagesContainer extends Container {
     this.root
       .bind<MediaReferenceReader>(CORE_TYPES.MediaReferenceReader)
       .toConstantValue(this.get<MediaReferenceReaderService>(MESSAGES_TYPES.MediaReferenceReader));
+
+    this.bind<NotificationRecipientReader>(MESSAGES_TYPES.NotificationRecipientReader)
+      .to(NotificationRecipientService)
+      .inSingletonScope();
+    this.bind<NotificationMuteReader>(MESSAGES_TYPES.NotificationMuteReader)
+      .to(NotificationMuteService)
+      .inSingletonScope();
+    this.root
+      .bind<NotificationRecipientReader>(CORE_TYPES.NotificationRecipientReader)
+      .toConstantValue(
+        this.get<NotificationRecipientService>(MESSAGES_TYPES.NotificationRecipientReader),
+      );
+    this.root
+      .bind<NotificationMuteReader>(CORE_TYPES.NotificationMuteReader)
+      .toConstantValue(this.get<NotificationMuteService>(MESSAGES_TYPES.NotificationMuteReader));
+
+    if (!this.root.isBound(CORE_TYPES.NotificationPublisher)) {
+      this.root
+        .bind<NotificationPublisher>(CORE_TYPES.NotificationPublisher)
+        .toConstantValue(new NoopNotificationPublisher());
+    }
 
     this.bind<ChatViewPresenter>(MESSAGES_TYPES.ChatViewPresenter)
       .to(ChatViewPresenter)

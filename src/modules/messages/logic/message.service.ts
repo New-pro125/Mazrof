@@ -13,6 +13,8 @@ import {
   NotFoundException,
 } from '@/core/errors/http.error.js';
 import type { IncomingMediaUpload, MediaAccess } from '@/core/media/media-access.port.js';
+import type { NotificationEvent } from '@/core/notifications/notification-event.js';
+import type { NotificationPublisher } from '@/core/notifications/notification-publisher.js';
 import type { ChatPermissionService } from '@/modules/messages/logic/chat-permission.service.js';
 import type { DraftService } from '@/modules/messages/logic/draft.service.js';
 import type { MediaKind, MessageRecord } from '@/modules/messages/logic/entities/message-record.js';
@@ -85,6 +87,8 @@ export class MessageService {
     @inject(MESSAGES_TYPES.DraftService) private readonly drafts: DraftService,
     @inject(MESSAGES_TYPES.MentionService) private readonly mentions: MentionService,
     @inject(CORE_TYPES.Logger) private readonly logger: Logger,
+    @inject(CORE_TYPES.NotificationPublisher)
+    private readonly notifications: NotificationPublisher,
     @inject(MESSAGES_TYPES.ChatPermissionService)
     private readonly permissions: ChatPermissionService,
   ) {}
@@ -114,7 +118,8 @@ export class MessageService {
       replyToMessageId: input.replyToMessageId ?? null,
       expiresAt,
     });
-    await this.syncMentions(chatId, message);
+    const mentionedUserIds = await this.syncMentions(chatId, message);
+    await this.publishMessageEvents(chatId, message, userId, mentionedUserIds);
     await this.clearDraftAfterSend(chatId, userId);
 
     return message;
@@ -158,6 +163,8 @@ export class MessageService {
       replyToMessageId: input.replyToMessageId ?? null,
       expiresAt,
     });
+    const mentionedUserIds = await this.syncMentions(chatId, message);
+    await this.publishMessageEvents(chatId, message, userId, mentionedUserIds);
     await this.clearDraftAfterSend(chatId, userId);
 
     return message;
@@ -208,6 +215,8 @@ export class MessageService {
       replyToMessageId: input.replyToMessageId ?? null,
       expiresAt,
     });
+    const mentionedUserIds = await this.syncMentions(chatId, message);
+    await this.publishMessageEvents(chatId, message, userId, mentionedUserIds);
     await this.clearDraftAfterSend(chatId, userId);
 
     return message;
@@ -355,22 +364,74 @@ export class MessageService {
       forwardedFromTitle: sourceChat?.type === 'channel' ? sourceChat.title : null,
       expiresAt,
     });
-    await this.syncMentions(targetChatId, message);
+    const mentionedUserIds = await this.syncMentions(targetChatId, message);
+    await this.publishMessageEvents(targetChatId, message, userId, mentionedUserIds);
     await this.clearDraftAfterSend(targetChatId, userId);
 
     return message;
   }
 
+  /** Notification fan-out is best effort: never fail a message that was stored. */
+  private async publishMessageEvents(
+    chatId: string,
+    message: MessageRecord,
+    senderId: string,
+    mentionedUserIds: readonly string[],
+  ): Promise<void> {
+    const common = {
+      chatId,
+      messageId: message.id,
+      senderId,
+    };
+
+    await this.publish({
+      type: 'message_created',
+      ...common,
+      occurredAt: new Date().toISOString(),
+    });
+
+    if (message.replyToMessageId !== null) {
+      await this.publish({
+        type: 'message_reply',
+        ...common,
+        replyToMessageId: message.replyToMessageId,
+        occurredAt: new Date().toISOString(),
+      });
+    }
+
+    if (mentionedUserIds.length > 0) {
+      await this.publish({
+        type: 'mention_created',
+        ...common,
+        mentionedUserIds: [...mentionedUserIds],
+        occurredAt: new Date().toISOString(),
+      });
+    }
+  }
+
+  private async publish(event: NotificationEvent): Promise<void> {
+    try {
+      await this.notifications.publish(event);
+    } catch (error) {
+      this.logger.warn(
+        { err: error, chatId: event.chatId, messageId: event.messageId, type: event.type },
+        'Failed to publish notification event',
+      );
+    }
+  }
+
   /** Mention indexing is best effort: never fail a message that was stored. */
-  private async syncMentions(chatId: string, message: MessageRecord): Promise<void> {
+  private async syncMentions(chatId: string, message: MessageRecord): Promise<string[]> {
     if (message.type !== 'text' || message.body === null) {
-      return;
+      return [];
     }
 
     try {
-      await this.mentions.sync(chatId, message.id, message.body);
+      return await this.mentions.sync(chatId, message.id, message.body);
     } catch (error) {
       this.logger.warn({ err: error, chatId, messageId: message.id }, 'Failed to sync mentions');
+
+      return [];
     }
   }
 

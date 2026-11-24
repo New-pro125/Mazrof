@@ -23,7 +23,7 @@ export class MentionService {
     @inject(MESSAGES_TYPES.ChatMemberRepository) private readonly members: ChatMemberRepository,
   ) {}
 
-  async sync(chatId: string, messageId: string, body: string): Promise<void> {
+  async sync(chatId: string, messageId: string, body: string): Promise<string[]> {
     const names = this.parser.parse(body);
 
     const [memberships, resolved] = await Promise.all([
@@ -34,9 +34,13 @@ export class MentionService {
     const memberIds = new Set(
       memberships.filter((member) => member.leftAt === null).map((member) => member.userId),
     );
-    const targets = resolved.filter((id): id is string => id !== null && memberIds.has(id));
+    const targets = [
+      ...new Set(resolved.filter((id): id is string => id !== null && memberIds.has(id))),
+    ];
 
-    await this.repository.sync(chatId, messageId, [...new Set(targets)], new Date());
+    await this.repository.sync(chatId, messageId, targets, new Date());
+
+    return targets;
   }
 
   hideForMessage(chatId: string, messageId: string): Promise<void> {

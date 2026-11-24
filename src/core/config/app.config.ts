@@ -342,6 +342,58 @@ export class GroupConfig {
   }
 }
 
+export class NotificationConfig {
+  readonly enabled: boolean;
+  readonly encryptionKey: Buffer | null;
+  readonly maxTargetsPerUser: number;
+  readonly queueConcurrency: number;
+  readonly maxAttempts: number;
+  readonly backoffMs: number;
+
+  constructor(
+    enabled: boolean,
+    encryptionKeyBase64Url: string | undefined,
+    maxTargetsPerUser: number,
+    queueConcurrency: number,
+    maxAttempts: number,
+    backoffMs: number,
+  ) {
+    if (!enabled) {
+      this.enabled = false;
+      this.encryptionKey = null;
+    } else {
+      if (encryptionKeyBase64Url === undefined) {
+        throw new Error('Missing required environment variable: NOTIFICATION_TARGET_ENCRYPTION_KEY');
+      }
+
+      const key = Buffer.from(encryptionKeyBase64Url, 'base64url');
+
+      if (key.length !== 32) {
+        throw new Error('NOTIFICATION_TARGET_ENCRYPTION_KEY must be a base64url 32-byte value');
+      }
+
+      this.enabled = true;
+      this.encryptionKey = key;
+    }
+
+    for (const [name, value] of [
+      ['NOTIFICATION_MAX_TARGETS_PER_USER', maxTargetsPerUser],
+      ['NOTIFICATION_QUEUE_CONCURRENCY', queueConcurrency],
+      ['NOTIFICATION_MAX_ATTEMPTS', maxAttempts],
+      ['NOTIFICATION_BACKOFF_MS', backoffMs],
+    ] as const) {
+      if (!Number.isInteger(value) || value <= 0) {
+        throw new Error(`${name} must be a positive integer`);
+      }
+    }
+
+    this.maxTargetsPerUser = maxTargetsPerUser;
+    this.queueConcurrency = queueConcurrency;
+    this.maxAttempts = maxAttempts;
+    this.backoffMs = backoffMs;
+  }
+}
+
 export class AppConfig {
   readonly nodeEnv: NodeEnvironment;
   readonly port: number;
@@ -365,6 +417,7 @@ export class AppConfig {
   readonly verification: EmailVerificationConfig;
   readonly stories: StoryConfig;
   readonly groups: GroupConfig;
+  readonly notifications: NotificationConfig;
   readonly pinCleanup: PinCleanupConfig;
   readonly selfDestructCleanup: SelfDestructCleanupConfig;
   readonly media: MediaConfig;
@@ -452,6 +505,15 @@ export class AppConfig {
     this.stories = new StoryConfig(env.readNumber('STORY_TTL_SECONDS', 86_400));
 
     this.groups = new GroupConfig(env.readNumber('GROUP_MAX_MEMBERS', 256));
+
+    this.notifications = new NotificationConfig(
+      env.readBoolean('NOTIFICATIONS_ENABLED', true),
+      env.readOptional('NOTIFICATION_TARGET_ENCRYPTION_KEY'),
+      env.readNumber('NOTIFICATION_MAX_TARGETS_PER_USER', 20),
+      env.readNumber('NOTIFICATION_QUEUE_CONCURRENCY', 5),
+      env.readNumber('NOTIFICATION_MAX_ATTEMPTS', 5),
+      env.readNumber('NOTIFICATION_BACKOFF_MS', 1000),
+    );
 
     this.pinCleanup = new PinCleanupConfig(env.readNumber('PIN_CLEANUP_INTERVAL_MINUTES', 5));
 

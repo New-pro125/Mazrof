@@ -39,6 +39,8 @@ export class TestApp {
         chats,
         email_verification_codes,
         media_objects,
+        notification_outbox,
+        notification_targets,
         message_pins,
         message_mentions,
         messages,

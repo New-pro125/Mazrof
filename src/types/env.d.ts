@@ -52,6 +52,13 @@ declare global {
 
       GROUP_MAX_MEMBERS?: string;
 
+      NOTIFICATIONS_ENABLED?: string;
+      NOTIFICATION_TARGET_ENCRYPTION_KEY?: string;
+      NOTIFICATION_MAX_TARGETS_PER_USER?: string;
+      NOTIFICATION_QUEUE_CONCURRENCY?: string;
+      NOTIFICATION_MAX_ATTEMPTS?: string;
+      NOTIFICATION_BACKOFF_MS?: string;
+
       CLAMAV_HOST?: string;
       CLAMAV_PORT?: string;
       CLAMAV_TIMEOUT_MS?: string;

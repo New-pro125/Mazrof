@@ -59,6 +59,8 @@ const STATUS_BY_DOMAIN_CODE: Partial<Record<ErrorCode, number>> = {
   [ErrorCode.MEDIA_INFECTED]: 422,
   [ErrorCode.MEDIA_NOT_READY]: 409,
   [ErrorCode.MEDIA_IN_USE]: 409,
+  [ErrorCode.NOTIFICATION_TARGET_NOT_FOUND]: 404,
+  [ErrorCode.NOTIFICATION_TARGET_LIMIT_EXCEEDED]: 409,
 };
 
 /**

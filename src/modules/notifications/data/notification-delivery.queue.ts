@@ -30,6 +30,8 @@ export class NotificationDeliveryQueue {
         jobId: outboxId,
         attempts: maxAttempts,
         backoff: { type: 'exponential', delay: backoffMs },
+        removeOnComplete: true,
+        removeOnFail: 100,
       },
     );
   }

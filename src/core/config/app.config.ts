@@ -342,25 +342,48 @@ export class GroupConfig {
   }
 }
 
+export type NotificationProvider = 'webpush' | 'logging';
+
+const NOTIFICATION_PROVIDERS: readonly NotificationProvider[] = ['webpush', 'logging'];
+
 export class NotificationConfig {
   readonly enabled: boolean;
   readonly encryptionKey: Buffer | null;
+  readonly provider: NotificationProvider;
+  readonly vapidSubject: string | null;
+  readonly vapidPublicKey: string | null;
+  readonly vapidPrivateKey: string | null;
   readonly maxTargetsPerUser: number;
   readonly queueConcurrency: number;
   readonly maxAttempts: number;
   readonly backoffMs: number;
+  readonly reconcileBatchSize: number;
+  readonly relayIntervalMs: number;
 
   constructor(
     enabled: boolean,
     encryptionKeyBase64Url: string | undefined,
+    provider: NotificationProvider,
+    vapidSubject: string | undefined,
+    vapidPublicKey: string | undefined,
+    vapidPrivateKey: string | undefined,
     maxTargetsPerUser: number,
     queueConcurrency: number,
     maxAttempts: number,
     backoffMs: number,
+    reconcileBatchSize: number,
+    relayIntervalMs: number,
   ) {
+    if (!NOTIFICATION_PROVIDERS.includes(provider)) {
+      throw new Error('NOTIFICATION_PROVIDER must be one of: webpush, logging');
+    }
+
     if (!enabled) {
       this.enabled = false;
       this.encryptionKey = null;
+      this.vapidSubject = null;
+      this.vapidPublicKey = null;
+      this.vapidPrivateKey = null;
     } else {
       if (encryptionKeyBase64Url === undefined) {
         throw new Error(
@@ -374,6 +397,35 @@ export class NotificationConfig {
         throw new Error('NOTIFICATION_TARGET_ENCRYPTION_KEY must be a base64url 32-byte value');
       }
 
+      if (provider === 'webpush') {
+        if (vapidSubject === undefined) {
+          throw new Error('Missing required environment variable: NOTIFICATION_VAPID_SUBJECT');
+        }
+        if (!/^(mailto:.+|https:\/\/.+)$/.test(vapidSubject)) {
+          throw new Error('NOTIFICATION_VAPID_SUBJECT must be a mailto: or https: URL');
+        }
+        if (vapidPublicKey === undefined) {
+          throw new Error('Missing required environment variable: NOTIFICATION_VAPID_PUBLIC_KEY');
+        }
+        if (vapidPrivateKey === undefined) {
+          throw new Error('Missing required environment variable: NOTIFICATION_VAPID_PRIVATE_KEY');
+        }
+        if (!/^[A-Za-z0-9_-]+$/.test(vapidPublicKey)) {
+          throw new Error('NOTIFICATION_VAPID_PUBLIC_KEY must be a base64url value');
+        }
+        if (!/^[A-Za-z0-9_-]+$/.test(vapidPrivateKey)) {
+          throw new Error('NOTIFICATION_VAPID_PRIVATE_KEY must be a base64url value');
+        }
+
+        this.vapidSubject = vapidSubject;
+        this.vapidPublicKey = vapidPublicKey;
+        this.vapidPrivateKey = vapidPrivateKey;
+      } else {
+        this.vapidSubject = null;
+        this.vapidPublicKey = null;
+        this.vapidPrivateKey = null;
+      }
+
       this.enabled = true;
       this.encryptionKey = key;
     }
@@ -383,16 +435,21 @@ export class NotificationConfig {
       ['NOTIFICATION_QUEUE_CONCURRENCY', queueConcurrency],
       ['NOTIFICATION_MAX_ATTEMPTS', maxAttempts],
       ['NOTIFICATION_BACKOFF_MS', backoffMs],
+      ['NOTIFICATION_RECONCILE_BATCH_SIZE', reconcileBatchSize],
+      ['NOTIFICATION_RELAY_INTERVAL_MS', relayIntervalMs],
     ] as const) {
       if (!Number.isInteger(value) || value <= 0) {
         throw new Error(`${name} must be a positive integer`);
       }
     }
 
+    this.provider = provider;
     this.maxTargetsPerUser = maxTargetsPerUser;
     this.queueConcurrency = queueConcurrency;
     this.maxAttempts = maxAttempts;
     this.backoffMs = backoffMs;
+    this.reconcileBatchSize = reconcileBatchSize;
+    this.relayIntervalMs = relayIntervalMs;
   }
 }
 
@@ -511,10 +568,16 @@ export class AppConfig {
     this.notifications = new NotificationConfig(
       env.readBoolean('NOTIFICATIONS_ENABLED', true),
       env.readOptional('NOTIFICATION_TARGET_ENCRYPTION_KEY'),
+      env.readEnum('NOTIFICATION_PROVIDER', NOTIFICATION_PROVIDERS, 'webpush'),
+      env.readOptional('NOTIFICATION_VAPID_SUBJECT'),
+      env.readOptional('NOTIFICATION_VAPID_PUBLIC_KEY'),
+      env.readOptional('NOTIFICATION_VAPID_PRIVATE_KEY'),
       env.readNumber('NOTIFICATION_MAX_TARGETS_PER_USER', 20),
       env.readNumber('NOTIFICATION_QUEUE_CONCURRENCY', 5),
       env.readNumber('NOTIFICATION_MAX_ATTEMPTS', 5),
       env.readNumber('NOTIFICATION_BACKOFF_MS', 1000),
+      env.readNumber('NOTIFICATION_RECONCILE_BATCH_SIZE', 500),
+      env.readNumber('NOTIFICATION_RELAY_INTERVAL_MS', 60000),
     );
 
     this.pinCleanup = new PinCleanupConfig(env.readNumber('PIN_CLEANUP_INTERVAL_MINUTES', 5));

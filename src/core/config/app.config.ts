@@ -363,7 +363,9 @@ export class NotificationConfig {
       this.encryptionKey = null;
     } else {
       if (encryptionKeyBase64Url === undefined) {
-        throw new Error('Missing required environment variable: NOTIFICATION_TARGET_ENCRYPTION_KEY');
+        throw new Error(
+          'Missing required environment variable: NOTIFICATION_TARGET_ENCRYPTION_KEY',
+        );
       }
 
       const key = Buffer.from(encryptionKeyBase64Url, 'base64url');

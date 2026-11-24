@@ -1,8 +1,8 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { z } from 'zod';
 import { UniqueConstraintException } from '@/core/errors/repository.error.js';
-import { PostgresNotificationTargetRepository } from '@/modules/notifications/data/postgres-notification-target.repository.js';
 import { NotificationTargetCipher } from '@/modules/notifications/data/notification-target-cipher.js';
+import { PostgresNotificationTargetRepository } from '@/modules/notifications/data/postgres-notification-target.repository.js';
 import type { NotificationTargetRepository } from '@/modules/notifications/logic/ports/notification-target.repository.js';
 import { AuthFixture } from '../../fixtures/auth.fixture.js';
 import { TestApp } from '../../helpers/test-app.js';

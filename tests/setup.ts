@@ -9,6 +9,7 @@ process.env.MFA_ENCRYPTION_KEY =
   process.env.MFA_ENCRYPTION_KEY || 'MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY';
 process.env.NOTIFICATION_TARGET_ENCRYPTION_KEY =
   process.env.NOTIFICATION_TARGET_ENCRYPTION_KEY || 'bm90aWZpY2F0aW9uLXRlc3Qta2V5LTMyLWJ5dGVzISE';
+process.env.NOTIFICATION_PROVIDER = 'logging';
 process.env.MEDIA_BUCKET = process.env.MEDIA_BUCKET || 'messenger-media';
 process.env.MEDIA_ACCESS_KEY_ID = process.env.MEDIA_ACCESS_KEY_ID || 'minioadmin';
 process.env.MEDIA_SECRET_ACCESS_KEY = process.env.MEDIA_SECRET_ACCESS_KEY || 'minioadmin';

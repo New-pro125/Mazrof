@@ -1,7 +1,7 @@
 /// <reference types="zod-openapi" />
 import { z } from 'zod';
 import {
-  apiErrorResponseSchema,
+  commonErrorResponses,
   conflictErrorResponse,
   noContentResponse,
   successEnvelope,
@@ -29,8 +29,8 @@ export const notificationContracts = {
     request: { body: createTargetSchema },
     responses: {
       201: targetResponse('Target registered'),
-      400: { description: 'Invalid input', schema: apiErrorResponseSchema },
       409: conflictErrorResponse,
+      ...commonErrorResponses,
     },
   },
   listTargets: {
@@ -43,6 +43,7 @@ export const notificationContracts = {
         description: 'Active targets',
         schema: successEnvelope(z.array(targetSchema), 'NotificationTargetListResponse'),
       },
+      ...commonErrorResponses,
     },
   },
   revokeTarget: {
@@ -53,7 +54,7 @@ export const notificationContracts = {
     request: { params: targetParamsSchema },
     responses: {
       204: noContentResponse,
-      404: { description: 'Target not found', schema: apiErrorResponseSchema },
+      ...commonErrorResponses,
     },
   },
 } satisfies Record<string, RouteContract>;

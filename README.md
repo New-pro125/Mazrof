@@ -519,9 +519,10 @@ trigger media garbage collection in this phase.
 ### Notifications
 
 Notification targets are registered through an authenticated REST registry. The
-handle (for example a Web Push endpoint) is encrypted with AES-256-GCM at rest;
-only a SHA-256 hash and a short hint are stored for deduplication and display,
-and neither the plaintext handle nor its ciphertext is ever returned.
+handle — a canonical Web Push subscription string or an opaque token for other
+platforms — is encrypted with AES-256-GCM at rest; only a SHA-256 hash and a
+short hint are stored for deduplication and display, and neither the plaintext
+handle nor its ciphertext is ever returned.
 
 | Method   | Path                                   | Description                            |
 | -------- | -------------------------------------- | -------------------------------------- |
@@ -529,7 +530,9 @@ and neither the plaintext handle nor its ciphertext is ever returned.
 | `GET`    | `/api/notifications/targets`           | List the current user's active targets |
 | `DELETE` | `/api/notifications/targets/:targetId` | Revoke a target                        |
 
-`POST` accepts `{ "platform": "web" | "ios" | "android" | "custom", "handle": "...", "label": "..." }`, where `handle` is 1–2048 characters and `label` is optional (1–120 characters). `GET` returns an array of `{ id, platform, handleHash, handleHint, label, createdAt, updatedAt }`. `DELETE` returns `204 No Content`. All routes require bearer authentication and a verified email. Revoking a target suppresses deliveries already queued for it. A user may hold at most `NOTIFICATION_MAX_TARGETS_PER_USER` active targets (`409 NOTIFICATION_TARGET_LIMIT_EXCEEDED`), and a revoked id returns `404 NOTIFICATION_TARGET_NOT_FOUND`.
+`POST` accepts `{ "platform": "ios" | "android" | "custom", "handle": "...", "label": "..." }` for opaque targets, where `handle` is 1–2048 characters and `label` is optional (1–120 characters). `GET` returns an array of `{ id, platform, handleHash, handleHint, label, createdAt, updatedAt }`. `DELETE` returns `204 No Content`. All routes require bearer authentication and a verified email. Revoking a target suppresses deliveries already queued for it. A user may hold at most `NOTIFICATION_MAX_TARGETS_PER_USER` active targets (`409 NOTIFICATION_TARGET_LIMIT_EXCEEDED`), and a revoked id returns `404 NOTIFICATION_TARGET_NOT_FOUND`.
+
+For `platform: "web"`, send `{ "platform": "web", "subscription": { "endpoint": "https://...", "p256dh": "...", "auth": "..." }, "label": "..." }` instead of `handle`. Re-registering an endpoint while its target is active returns `409 CONFLICT`; revoke the old target first.
 
 When notifications are disabled, these routes are not mounted and return `404`.
 
@@ -548,15 +551,18 @@ the stored message.
 Each recipient/type pair is written to a durable outbox row with `pending`,
 `sent`, `failed`, or `dead` status, an attempt count, and attempt timestamps.
 BullMQ retries failed deliveries with exponential backoff; after
-`NOTIFICATION_MAX_ATTEMPTS` the row is marked `dead`. On startup, due `pending`
-rows are re-enqueued so a crash between the database commit and queue insert
-cannot lose a delivery. Only the newest active target per user is used for a
-given event.
+`NOTIFICATION_MAX_ATTEMPTS` the row is marked `dead`. Due `pending` rows are
+re-enqueued in batches at startup until the backlog is drained and then every
+`NOTIFICATION_RELAY_INTERVAL_MS`; a batch that cannot enqueue anything stops and
+retries on the next interval. Only the newest active target per user is used for
+a given event.
 
-The delivery adapter is a fake/logging sender: it records dispatch metadata
-(delivery id, target id, platform, handle hash, and event type) without the
-decrypted handle or a message body. No Web Push, FCM, or APNs provider is
-configured, so nothing is delivered to a device in this phase.
+Web Push is the default `NOTIFICATION_PROVIDER`. The sender uses VAPID-authenticated
+Web Push and delivers only identifiers: event type, chat, message, sender, time,
+and the mentioned user when present. Clients fetch message details through
+authenticated endpoints, so message bodies, previews, encryption keys, and E2EE
+material are never pushed. `NOTIFICATION_PROVIDER=logging` keeps the old fake
+sender for local development and tests; there is no silent fallback.
 
 ### Two-factor authentication
 
@@ -857,14 +863,22 @@ production.
 | ------------------------------------ | --------------------- | --------------------------------------------------------- |
 | `NOTIFICATIONS_ENABLED`              | `true`                | Mount target routes and start the delivery worker.        |
 | `NOTIFICATION_TARGET_ENCRYPTION_KEY` | required when enabled | Base64url-encoded 32-byte AES-256 key for target handles. |
+| `NOTIFICATION_PROVIDER`              | `webpush`             | Selects `webpush` or the explicit `logging` test adapter. |
+| `NOTIFICATION_VAPID_SUBJECT`         | required for webpush  | `mailto:` or HTTPS VAPID subject.                         |
+| `NOTIFICATION_VAPID_PUBLIC_KEY`      | required for webpush  | Base64url VAPID public key.                               |
+| `NOTIFICATION_VAPID_PRIVATE_KEY`     | required for webpush  | Base64url VAPID private key.                              |
 | `NOTIFICATION_MAX_TARGETS_PER_USER`  | `20`                  | Maximum active targets per user.                          |
 | `NOTIFICATION_QUEUE_CONCURRENCY`     | `5`                   | BullMQ delivery worker concurrency.                       |
 | `NOTIFICATION_MAX_ATTEMPTS`          | `5`                   | Delivery attempts before an outbox row is marked `dead`.  |
 | `NOTIFICATION_BACKOFF_MS`            | `1000`                | Initial exponential backoff delay for a failed delivery.  |
+| `NOTIFICATION_RECONCILE_BATCH_SIZE`  | `500`                 | Maximum pending rows loaded per reconciliation batch.     |
+| `NOTIFICATION_RELAY_INTERVAL_MS`     | `60000`               | Periodic pending-row relay interval.                      |
 
 Generate the target encryption key with the same command as the other 32-byte
-keys above. With notifications disabled the key is not required, no worker or
-queue is created, and target routes return `404`.
+keys above. Generate VAPID keys with `npx web-push generate-vapid-keys`; the
+public key is safe to share with clients, but the private key is a secret. With
+notifications disabled the key is not required, no worker or queue is created,
+and target routes return `404`.
 
 ## Scripts
 

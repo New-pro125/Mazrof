@@ -1,0 +1,102 @@
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { z } from 'zod';
+import { UniqueConstraintException } from '@/core/errors/repository.error.js';
+import { PostgresNotificationTargetRepository } from '@/modules/notifications/data/postgres-notification-target.repository.js';
+import { NotificationTargetCipher } from '@/modules/notifications/data/notification-target-cipher.js';
+import type { NotificationTargetRepository } from '@/modules/notifications/logic/ports/notification-target.repository.js';
+import { AuthFixture } from '../../fixtures/auth.fixture.js';
+import { TestApp } from '../../helpers/test-app.js';
+
+describe('PostgresNotificationTargetRepository', () => {
+  let app: TestApp;
+  let auth: AuthFixture;
+  let repository: NotificationTargetRepository;
+  const cipher = new NotificationTargetCipher(Buffer.alloc(32, 11));
+
+  beforeAll(async () => {
+    app = await TestApp.create();
+    auth = new AuthFixture(app);
+    repository = new PostgresNotificationTargetRepository(app.db);
+  });
+
+  afterAll(async () => {
+    await app.close();
+  });
+
+  beforeEach(async () => {
+    await app.clearDatabase();
+    auth.emails.clear();
+  });
+
+  it('creates a UUIDv7 target, lists it active, and never returns the raw handle', async () => {
+    const user = await auth.createUser();
+    const sealed = cipher.encrypt('opaque-handle-abcd');
+    const record = await repository.create({
+      userId: user.id,
+      platform: 'web',
+      handleCiphertext: sealed.ciphertext,
+      handleIv: sealed.iv,
+      handleAuthTag: sealed.authTag,
+      handleHash: sealed.hash,
+      handleHint: sealed.hint,
+      label: 'Browser',
+    });
+
+    expect(() => z.uuid({ version: 'v7' }).parse(record.id)).not.toThrow();
+    expect(record).toMatchObject({
+      userId: user.id,
+      platform: 'web',
+      handleHash: sealed.hash,
+      handleHint: 'abcd',
+      label: 'Browser',
+    });
+    expect(JSON.stringify(record)).not.toContain('opaque-handle-abcd');
+    expect((await repository.listActive(user.id)).map((item) => item.id)).toEqual([record.id]);
+  });
+
+  it('scopes lookup, revokes idempotently, and counts only active rows', async () => {
+    const owner = await auth.createUser();
+    const other = await auth.createUser();
+    const sealed = cipher.encrypt('scoped-handle-0001');
+    const record = await repository.create({
+      userId: owner.id,
+      platform: 'ios',
+      handleCiphertext: sealed.ciphertext,
+      handleIv: sealed.iv,
+      handleAuthTag: sealed.authTag,
+      handleHash: sealed.hash,
+      handleHint: sealed.hint,
+      label: null,
+    });
+
+    expect(await repository.findActiveById(owner.id, record.id)).toMatchObject({ id: record.id });
+    expect(await repository.findActiveById(other.id, record.id)).toBeNull();
+    expect(await repository.countActive(owner.id)).toBe(1);
+
+    expect(await repository.revoke(owner.id, record.id, new Date())).toBe(true);
+    expect(await repository.revoke(owner.id, record.id, new Date())).toBe(false);
+    expect(await repository.findActiveById(owner.id, record.id)).toBeNull();
+    expect(await repository.listActive(owner.id)).toEqual([]);
+    expect(await repository.countActive(owner.id)).toBe(0);
+  });
+
+  it('wraps duplicate active handles as a unique constraint exception', async () => {
+    const user = await auth.createUser();
+    const sealed = cipher.encrypt('duplicate-handle-01');
+    const input = {
+      userId: user.id,
+      platform: 'custom' as const,
+      handleCiphertext: sealed.ciphertext,
+      handleIv: sealed.iv,
+      handleAuthTag: sealed.authTag,
+      handleHash: sealed.hash,
+      handleHint: sealed.hint,
+      label: null,
+    };
+
+    await repository.create(input);
+
+    await expect(repository.create(input)).rejects.toBeInstanceOf(UniqueConstraintException);
+    expect(await repository.countActive(user.id)).toBe(1);
+  });
+});

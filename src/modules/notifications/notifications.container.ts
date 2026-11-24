@@ -10,6 +10,7 @@ import { NotificationDeliveryQueue } from '@/modules/notifications/data/notifica
 import { NotificationTargetCipher } from '@/modules/notifications/data/notification-target-cipher.js';
 import { PostgresNotificationOutboxRepository } from '@/modules/notifications/data/postgres-notification-outbox.repository.js';
 import { PostgresNotificationTargetRepository } from '@/modules/notifications/data/postgres-notification-target.repository.js';
+import { WebPushNotificationSender } from '@/modules/notifications/data/web-push-notification-sender.js';
 import { WebPushSubscriptionCodec } from '@/modules/notifications/data/web-push-subscription.codec.js';
 import { NotificationDeliveryWorker } from '@/modules/notifications/logic/notification-delivery.worker.js';
 import { NotificationPublisherService } from '@/modules/notifications/logic/notification-publisher.service.js';
@@ -49,9 +50,19 @@ export class NotificationsContainer extends Container {
     this.bind<NotificationPublisherService>(NOTIFICATION_TYPES.NotificationPublisherService)
       .to(NotificationPublisherService)
       .inSingletonScope();
-    this.bind<NotificationSender>(CORE_TYPES.NotificationSender)
+    this.bind<LoggingNotificationSender>(NOTIFICATION_TYPES.LoggingNotificationSender)
       .to(LoggingNotificationSender)
       .inSingletonScope();
+    this.bind<WebPushNotificationSender>(NOTIFICATION_TYPES.WebPushNotificationSender)
+      .to(WebPushNotificationSender)
+      .inSingletonScope();
+
+    const sender =
+      config.notifications.provider === 'webpush'
+        ? this.get<WebPushNotificationSender>(NOTIFICATION_TYPES.WebPushNotificationSender)
+        : this.get<LoggingNotificationSender>(NOTIFICATION_TYPES.LoggingNotificationSender);
+
+    this.bind<NotificationSender>(CORE_TYPES.NotificationSender).toConstantValue(sender);
     this.bind<NotificationDeliveryWorker>(NOTIFICATION_TYPES.NotificationDeliveryWorker)
       .to(NotificationDeliveryWorker)
       .inSingletonScope();

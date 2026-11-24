@@ -4,15 +4,12 @@ import { CORE_TYPES } from '@/core/container/core.types.js';
 import { PostgresErrorInspector } from '@/core/database/database.error-inspector.js';
 import type { AppDatabase } from '@/core/database/database.provider.js';
 import { notificationTargets } from '@/core/database/schema/index.js';
-import {
-  PersistenceException,
-  UniqueConstraintException,
-} from '@/core/errors/repository.error.js';
+import { PersistenceException, UniqueConstraintException } from '@/core/errors/repository.error.js';
+import { NotificationTargetRecord } from '@/modules/notifications/logic/entities/notification-target-record.js';
 import type {
   CreateNotificationTargetInput,
   NotificationTargetRepository,
 } from '@/modules/notifications/logic/ports/notification-target.repository.js';
-import { NotificationTargetRecord } from '@/modules/notifications/logic/entities/notification-target-record.js';
 
 @injectable()
 export class PostgresNotificationTargetRepository implements NotificationTargetRepository {
@@ -35,8 +32,7 @@ export class PostgresNotificationTargetRepository implements NotificationTargetR
       }
       if (this.inspector.isUniqueViolation(error)) {
         throw new UniqueConstraintException(
-          this.inspector.constraintName(error) ??
-            'notification_targets_user_hash_active_unique',
+          this.inspector.constraintName(error) ?? 'notification_targets_user_hash_active_unique',
           { cause: error },
         );
       }

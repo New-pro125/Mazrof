@@ -4,8 +4,8 @@ import { CORE_TYPES } from '@/core/container/core.types.js';
 import { DomainException } from '@/core/errors/domain.error.js';
 import { ErrorCode } from '@/core/errors/error-code.js';
 import type { NotificationTargetCipher } from '@/modules/notifications/data/notification-target-cipher.js';
+import type { NotificationTargetRecord } from '@/modules/notifications/logic/entities/notification-target-record.js';
 import type { NotificationTargetRepository } from '@/modules/notifications/logic/ports/notification-target.repository.js';
-import { NotificationTargetRecord } from '@/modules/notifications/logic/entities/notification-target-record.js';
 import { NOTIFICATION_TYPES } from '@/modules/notifications/notifications.types.js';
 
 class TargetLimitException extends DomainException {
@@ -36,9 +36,15 @@ export class NotificationTargetService {
 
   async create(
     userId: string,
-    input: { platform: NotificationTargetRecord['platform']; handle: string; label?: string },
+    input: {
+      platform: NotificationTargetRecord['platform'];
+      handle: string;
+      label?: string | undefined;
+    },
   ): Promise<NotificationTargetRecord> {
-    if ((await this.repository.countActive(userId)) >= this.config.notifications.maxTargetsPerUser) {
+    if (
+      (await this.repository.countActive(userId)) >= this.config.notifications.maxTargetsPerUser
+    ) {
       throw new TargetLimitException();
     }
 

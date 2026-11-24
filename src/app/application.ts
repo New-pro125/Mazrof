@@ -22,6 +22,7 @@ import { E2eeModule } from '@/modules/e2ee/e2ee.module.js';
 import { HealthModule } from '@/modules/health/health.module.js';
 import { MediaModule } from '@/modules/media/media.module.js';
 import { MessagesModule } from '@/modules/messages/messages.module.js';
+import { NotificationsModule } from '@/modules/notifications/notifications.module.js';
 import { StoriesModule } from '@/modules/stories/stories.module.js';
 
 export class Application {
@@ -96,6 +97,10 @@ export class Application {
       new MessagesModule(container),
       new MediaModule(container),
     ];
+
+    if (config.notifications.enabled) {
+      this.modules.push(new NotificationsModule(container));
+    }
 
     if (config.docsEnabled) {
       const documents = container.get<ApiDocumentBuilder>(CORE_TYPES.ApiDocumentBuilder);

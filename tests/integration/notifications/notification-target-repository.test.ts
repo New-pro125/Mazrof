@@ -99,4 +99,27 @@ describe('PostgresNotificationTargetRepository', () => {
     await expect(repository.create(input)).rejects.toBeInstanceOf(UniqueConstraintException);
     expect(await repository.countActive(user.id)).toBe(1);
   });
+
+  it('allows only one concurrent target when the active limit is one', async () => {
+    const user = await auth.createUser();
+    const attempts = [1, 2, 3, 4, 5].map((value) =>
+      repository.createWithinLimit(user.id, 1, {
+        userId: user.id,
+        platform: 'custom',
+        handleCiphertext: `cipher-${value}`,
+        handleIv: `iv-${value}`,
+        handleAuthTag: `tag-${value}`,
+        handleHash: `${value}`.padStart(64, '0'),
+        handleHint: `000${value}`,
+        label: null,
+      }),
+    );
+
+    const results = await Promise.all(attempts);
+    const created = results.filter((result) => result !== null);
+
+    expect(created).toHaveLength(1);
+    expect(results.filter((result) => result === null)).toHaveLength(4);
+    expect(await repository.countActive(user.id)).toBe(1);
+  });
 });

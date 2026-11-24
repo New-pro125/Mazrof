@@ -54,12 +54,6 @@ export class NotificationTargetService {
   ) {}
 
   async create(userId: string, input: CreateTargetInput): Promise<NotificationTargetRecord> {
-    if (
-      (await this.repository.countActive(userId)) >= this.config.notifications.maxTargetsPerUser
-    ) {
-      throw new TargetLimitException();
-    }
-
     const sealed =
       input.platform === 'web'
         ? this.cipher.encrypt(
@@ -74,16 +68,26 @@ export class NotificationTargetService {
           )
         : this.cipher.encrypt(input.handle);
 
-    return this.repository.create({
+    const created = await this.repository.createWithinLimit(
       userId,
-      platform: input.platform,
-      handleCiphertext: sealed.ciphertext,
-      handleIv: sealed.iv,
-      handleAuthTag: sealed.authTag,
-      handleHash: sealed.hash,
-      handleHint: sealed.hint,
-      label: input.label ?? null,
-    });
+      this.config.notifications.maxTargetsPerUser,
+      {
+        userId,
+        platform: input.platform,
+        handleCiphertext: sealed.ciphertext,
+        handleIv: sealed.iv,
+        handleAuthTag: sealed.authTag,
+        handleHash: sealed.hash,
+        handleHint: sealed.hint,
+        label: input.label ?? null,
+      },
+    );
+
+    if (created === null) {
+      throw new TargetLimitException();
+    }
+
+    return created;
   }
 
   list(userId: string): Promise<NotificationTargetRecord[]> {

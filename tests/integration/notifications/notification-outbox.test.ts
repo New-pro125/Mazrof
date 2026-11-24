@@ -52,7 +52,7 @@ describe('notification outbox', () => {
     expect(rows[0]).toMatchObject({
       type: 'message_created',
       userId: recipient.id,
-      status: 'pending',
+      status: expect.stringMatching(/^(pending|sent)$/),
       attempts: 0,
     });
 

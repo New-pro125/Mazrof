@@ -2,6 +2,8 @@ import type { Router } from 'express';
 import type { Container } from 'inversify';
 import type { AppModule } from '@/core/modules/app.module.js';
 import type { NotificationDeliveryQueue } from '@/modules/notifications/data/notification-delivery.queue.js';
+import type { NotificationDeliveryWorker } from '@/modules/notifications/logic/notification-delivery.worker.js';
+import type { NotificationReconciler } from '@/modules/notifications/logic/notification-reconciler.service.js';
 import { NotificationsContainer } from '@/modules/notifications/notifications.container.js';
 import { NOTIFICATION_TYPES } from '@/modules/notifications/notifications.types.js';
 import type { NotificationsRouter } from '@/modules/notifications/web/notifications.router.js';
@@ -21,14 +23,22 @@ export class NotificationsModule implements AppModule {
     ).router;
   }
 
-  configure(): void {}
+  async configure(): Promise<void> {
+    await this.container
+      .get<NotificationReconciler>(NOTIFICATION_TYPES.NotificationReconciler)
+      .requeuePending();
+    await this.container
+      .get<NotificationDeliveryWorker>(NOTIFICATION_TYPES.NotificationDeliveryWorker)
+      .start();
+  }
 
   async dispose(): Promise<void> {
-    if (this.container.isBound(NOTIFICATION_TYPES.NotificationDeliveryQueue)) {
-      await this.container
-        .get<NotificationDeliveryQueue>(NOTIFICATION_TYPES.NotificationDeliveryQueue)
-        .close();
-    }
+    await this.container
+      .get<NotificationDeliveryWorker>(NOTIFICATION_TYPES.NotificationDeliveryWorker)
+      .close();
+    await this.container
+      .get<NotificationDeliveryQueue>(NOTIFICATION_TYPES.NotificationDeliveryQueue)
+      .close();
     this.container.unbindAll();
   }
 }

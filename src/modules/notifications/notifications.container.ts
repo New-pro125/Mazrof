@@ -4,11 +4,15 @@ import type { AppConfig } from '@/core/config/app.config.js';
 import { CORE_TYPES } from '@/core/container/core.types.js';
 import { RequestScopeMiddleware } from '@/core/http/middleware/request-scope.js';
 import type { NotificationPublisher } from '@/core/notifications/notification-publisher.js';
+import type { NotificationSender } from '@/core/notifications/notification-sender.js';
+import { LoggingNotificationSender } from '@/modules/notifications/data/logging-notification-sender.js';
 import { NotificationDeliveryQueue } from '@/modules/notifications/data/notification-delivery.queue.js';
 import { NotificationTargetCipher } from '@/modules/notifications/data/notification-target-cipher.js';
 import { PostgresNotificationOutboxRepository } from '@/modules/notifications/data/postgres-notification-outbox.repository.js';
 import { PostgresNotificationTargetRepository } from '@/modules/notifications/data/postgres-notification-target.repository.js';
+import { NotificationDeliveryWorker } from '@/modules/notifications/logic/notification-delivery.worker.js';
 import { NotificationPublisherService } from '@/modules/notifications/logic/notification-publisher.service.js';
+import { NotificationReconciler } from '@/modules/notifications/logic/notification-reconciler.service.js';
 import { NotificationTargetService } from '@/modules/notifications/logic/notification-target.service.js';
 import type { NotificationOutboxRepository } from '@/modules/notifications/logic/ports/notification-outbox.repository.js';
 import type { NotificationTargetRepository } from '@/modules/notifications/logic/ports/notification-target.repository.js';
@@ -41,6 +45,15 @@ export class NotificationsContainer extends Container {
       .inSingletonScope();
     this.bind<NotificationPublisherService>(NOTIFICATION_TYPES.NotificationPublisherService)
       .to(NotificationPublisherService)
+      .inSingletonScope();
+    this.bind<NotificationSender>(CORE_TYPES.NotificationSender)
+      .to(LoggingNotificationSender)
+      .inSingletonScope();
+    this.bind<NotificationDeliveryWorker>(NOTIFICATION_TYPES.NotificationDeliveryWorker)
+      .to(NotificationDeliveryWorker)
+      .inSingletonScope();
+    this.bind<NotificationReconciler>(NOTIFICATION_TYPES.NotificationReconciler)
+      .to(NotificationReconciler)
       .inSingletonScope();
     this.bind<NotificationTargetService>(NOTIFICATION_TYPES.NotificationTargetService)
       .to(NotificationTargetService)

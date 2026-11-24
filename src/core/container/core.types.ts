@@ -22,6 +22,10 @@ export const CORE_TYPES = {
   /** Resolves MediaAccess on demand so consumers started at boot do not pin adapters too early. */
   MediaAccessProvider: Symbol.for('Core.MediaAccessProvider'),
   MediaReferenceReader: Symbol.for('Core.MediaReferenceReader'),
+  NotificationPublisher: Symbol.for('Core.NotificationPublisher'),
+  NotificationSender: Symbol.for('Core.NotificationSender'),
+  NotificationRecipientReader: Symbol.for('Core.NotificationRecipientReader'),
+  NotificationMuteReader: Symbol.for('Core.NotificationMuteReader'),
   RequireAuth: Symbol.for('Core.RequireAuth'),
   RequireVerifiedEmail: Symbol.for('Core.RequireVerifiedEmail'),
 

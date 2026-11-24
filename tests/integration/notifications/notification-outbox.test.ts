@@ -35,7 +35,14 @@ describe('notification outbox', () => {
       const created = await app.request
         .post('/api/notifications/targets')
         .set(user.headers)
-        .send({ platform: 'web', handle: `outbox-handle-${user.id.slice(-4)}` });
+        .send({
+          platform: 'web',
+          subscription: {
+            endpoint: `https://push.example.com/outbox-${user.id.slice(-4)}`,
+            p256dh: 'cDI1NmRoLXZhbHVl',
+            auth: 'YXV0aC12YWx1ZQ',
+          },
+        });
       expect(created.status).toBe(201);
     }
 
@@ -143,7 +150,14 @@ describe('notification outbox', () => {
     const created = await app.request
       .post('/api/notifications/targets')
       .set(recipient.headers)
-      .send({ platform: 'web', handle: 'outbox-dedupe-handle-1' });
+      .send({
+        platform: 'web',
+        subscription: {
+          endpoint: 'https://push.example.com/outbox-dedupe-1',
+          p256dh: 'cDI1NmRoLXZhbHVl',
+          auth: 'YXV0aC12YWx1ZQ',
+        },
+      });
     expect(created.status).toBe(201);
 
     const repository = new PostgresNotificationOutboxRepository(app.db);

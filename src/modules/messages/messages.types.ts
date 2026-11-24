@@ -28,6 +28,8 @@ export const MESSAGES_TYPES = {
   PinController: Symbol.for('Messages.PinController'),
   MediaKindPolicy: Symbol.for('Messages.MediaKindPolicy'),
   MediaReferenceReader: Symbol.for('Messages.MediaReferenceReader'),
+  NotificationRecipientReader: Symbol.for('Messages.NotificationRecipientReader'),
+  NotificationMuteReader: Symbol.for('Messages.NotificationMuteReader'),
   ChatController: Symbol.for('Messages.ChatController'),
   GroupController: Symbol.for('Messages.GroupController'),
   ChatInviteController: Symbol.for('Messages.ChatInviteController'),

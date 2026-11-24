@@ -130,6 +130,7 @@ function setup(chatType: 'direct' | 'secret' | 'group' | 'channel' = 'direct') {
       hideForMessage: () => Promise.resolve(),
     } as never,
     { warn: () => undefined } as never,
+    { publish: () => Promise.resolve() } as never,
     permissions as unknown as ChatPermissionService,
   );
   return { service, created, deleted, released, lookups, stores, permissions };

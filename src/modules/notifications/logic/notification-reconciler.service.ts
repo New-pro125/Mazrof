@@ -9,7 +9,7 @@ import { NOTIFICATION_TYPES } from '@/modules/notifications/notifications.types.
 /** Drains due outbox rows after startup and periodically thereafter. */
 @injectable()
 export class NotificationReconciler {
-  private running = false;
+  private running: boolean = false;
   private timer: NodeJS.Timeout | null = null;
 
   constructor(

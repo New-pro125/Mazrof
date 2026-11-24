@@ -30,9 +30,7 @@ export class WebPushSubscriptionCodec {
     }
 
     try {
-      const parsed: unknown = JSON.parse(
-        Buffer.from(parts[2] ?? '', 'base64url').toString('utf8'),
-      );
+      const parsed: unknown = JSON.parse(Buffer.from(parts[2] ?? '', 'base64url').toString('utf8'));
 
       if (typeof parsed !== 'object' || parsed === null) {
         throw new Error('Web Push payload is not an object');

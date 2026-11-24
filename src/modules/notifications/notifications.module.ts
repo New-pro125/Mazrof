@@ -36,7 +36,9 @@ export class NotificationsModule implements AppModule {
   }
 
   async dispose(): Promise<void> {
-    this.container.get<NotificationReconciler>(NOTIFICATION_TYPES.NotificationReconciler).stopRelay();
+    this.container
+      .get<NotificationReconciler>(NOTIFICATION_TYPES.NotificationReconciler)
+      .stopRelay();
 
     await this.container
       .get<NotificationDeliveryWorker>(NOTIFICATION_TYPES.NotificationDeliveryWorker)

@@ -1,5 +1,5 @@
-import * as webpush from 'web-push';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import * as webpush from 'web-push';
 import type { AppConfig } from '@/core/config/app.config.js';
 import { DomainException } from '@/core/errors/domain.error.js';
 import { WebPushNotificationSender } from '@/modules/notifications/data/web-push-notification-sender.js';

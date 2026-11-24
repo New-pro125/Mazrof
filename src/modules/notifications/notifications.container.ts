@@ -36,8 +36,9 @@ export class NotificationsContainer extends Container {
     this.bind<NotificationTargetCipher>(
       NOTIFICATION_TYPES.NotificationTargetCipher,
     ).toConstantValue(new NotificationTargetCipher(key));
-    this.bind<WebPushSubscriptionCodec>(NOTIFICATION_TYPES.WebPushSubscriptionCodec)
-      .toConstantValue(new WebPushSubscriptionCodec());
+    this.bind<WebPushSubscriptionCodec>(
+      NOTIFICATION_TYPES.WebPushSubscriptionCodec,
+    ).toConstantValue(new WebPushSubscriptionCodec());
     this.bind<NotificationTargetRepository>(NOTIFICATION_TYPES.NotificationTargetRepository)
       .to(PostgresNotificationTargetRepository)
       .inSingletonScope();

@@ -1,6 +1,6 @@
-import * as webpush from 'web-push';
 import { inject, injectable } from 'inversify';
 import type { Logger } from 'pino';
+import * as webpush from 'web-push';
 import type { AppConfig } from '@/core/config/app.config.js';
 import { CORE_TYPES } from '@/core/container/core.types.js';
 import { DomainException } from '@/core/errors/domain.error.js';

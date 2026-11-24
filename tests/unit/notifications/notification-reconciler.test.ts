@@ -3,8 +3,9 @@ import { NotificationReconciler } from '@/modules/notifications/logic/notificati
 
 function setup(findPending: ReturnType<typeof vi.fn>) {
   const queue = {
-    enqueue: vi.fn(async (outboxId: string) => {
+    enqueue: vi.fn((outboxId: string): Promise<void> => {
       void outboxId;
+      return Promise.resolve();
     }),
   };
   const logger = { warn: vi.fn(), error: vi.fn() };
@@ -94,7 +95,10 @@ describe('NotificationReconciler', () => {
     const blocked = new Promise<unknown[]>((resolve) => {
       release = () => resolve([]);
     });
-    const findPending = vi.fn().mockImplementationOnce(() => blocked).mockResolvedValue([]);
+    const findPending = vi
+      .fn()
+      .mockImplementationOnce(() => blocked)
+      .mockResolvedValue([]);
     const { reconciler } = setup(findPending);
 
     reconciler.startRelay();

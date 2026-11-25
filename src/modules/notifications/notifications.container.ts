@@ -10,14 +10,18 @@ import { NotificationDeliveryQueue } from '@/modules/notifications/data/notifica
 import { NotificationTargetCipher } from '@/modules/notifications/data/notification-target-cipher.js';
 import { PostgresNotificationOutboxRepository } from '@/modules/notifications/data/postgres-notification-outbox.repository.js';
 import { PostgresNotificationTargetRepository } from '@/modules/notifications/data/postgres-notification-target.repository.js';
+import { WebPushClient } from '@/modules/notifications/data/web-push.client.js';
 import { WebPushNotificationSender } from '@/modules/notifications/data/web-push-notification-sender.js';
 import { WebPushSubscriptionCodec } from '@/modules/notifications/data/web-push-subscription.codec.js';
 import { NotificationDeliveryWorker } from '@/modules/notifications/logic/notification-delivery.worker.js';
+import { NotificationPayloadCodec } from '@/modules/notifications/logic/notification-payload.codec.js';
 import { NotificationPublisherService } from '@/modules/notifications/logic/notification-publisher.service.js';
 import { NotificationReconciler } from '@/modules/notifications/logic/notification-reconciler.service.js';
 import { NotificationTargetService } from '@/modules/notifications/logic/notification-target.service.js';
+import type { NotificationEnqueuer } from '@/modules/notifications/logic/ports/notification-enqueuer.js';
 import type { NotificationOutboxRepository } from '@/modules/notifications/logic/ports/notification-outbox.repository.js';
 import type { NotificationTargetRepository } from '@/modules/notifications/logic/ports/notification-target.repository.js';
+import { TargetHandleAdapter } from '@/modules/notifications/logic/target-handle.adapter.js';
 import { NOTIFICATION_TYPES } from '@/modules/notifications/notifications.types.js';
 import { NotificationTargetController } from '@/modules/notifications/web/notification-target.controller.js';
 import { NotificationsRouter } from '@/modules/notifications/web/notifications.router.js';
@@ -39,6 +43,13 @@ export class NotificationsContainer extends Container {
     this.bind<WebPushSubscriptionCodec>(
       NOTIFICATION_TYPES.WebPushSubscriptionCodec,
     ).toConstantValue(new WebPushSubscriptionCodec());
+    this.bind<NotificationPayloadCodec>(NOTIFICATION_TYPES.NotificationPayloadCodec)
+      .to(NotificationPayloadCodec)
+      .inSingletonScope();
+    this.bind<WebPushClient>(NOTIFICATION_TYPES.WebPushClient).to(WebPushClient).inSingletonScope();
+    this.bind<TargetHandleAdapter>(NOTIFICATION_TYPES.TargetHandleAdapter)
+      .to(TargetHandleAdapter)
+      .inSingletonScope();
     this.bind<NotificationTargetRepository>(NOTIFICATION_TYPES.NotificationTargetRepository)
       .to(PostgresNotificationTargetRepository)
       .inSingletonScope();
@@ -48,6 +59,9 @@ export class NotificationsContainer extends Container {
     this.bind<NotificationDeliveryQueue>(NOTIFICATION_TYPES.NotificationDeliveryQueue)
       .to(NotificationDeliveryQueue)
       .inSingletonScope();
+    this.bind<NotificationEnqueuer>(NOTIFICATION_TYPES.NotificationEnqueuer).toDynamicValue(() =>
+      this.get<NotificationDeliveryQueue>(NOTIFICATION_TYPES.NotificationDeliveryQueue),
+    );
     this.bind<NotificationPublisherService>(NOTIFICATION_TYPES.NotificationPublisherService)
       .to(NotificationPublisherService)
       .inSingletonScope();

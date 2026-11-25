@@ -12,7 +12,6 @@ export interface CreateNotificationTargetInput {
 }
 
 export interface NotificationTargetRepository {
-  create(input: CreateNotificationTargetInput): Promise<NotificationTargetRecord>;
   createWithinLimit(
     userId: string,
     maxActive: number,
@@ -21,6 +20,5 @@ export interface NotificationTargetRepository {
   listActive(userId: string): Promise<NotificationTargetRecord[]>;
   listActiveByUsers(userIds: readonly string[]): Promise<NotificationTargetRecord[]>;
   findActiveById(userId: string, id: string): Promise<NotificationTargetRecord | null>;
-  countActive(userId: string): Promise<number>;
   revoke(userId: string, id: string, at: Date): Promise<boolean>;
 }

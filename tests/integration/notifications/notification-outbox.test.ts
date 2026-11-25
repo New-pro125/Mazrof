@@ -221,4 +221,58 @@ describe('notification outbox', () => {
     await repository.markSent(outboxRow.id, new Date());
     expect(await repository.findById(outboxRow.id)).toMatchObject({ status: 'sent', attempts: 2 });
   });
+
+  it('drains a seeded pending backlog during startup', async () => {
+    const sender = await fixture.verifiedUser('OutboxDrainSender');
+    const recipient = await fixture.verifiedUser('OutboxDrainRecipient');
+    const chatId = await fixture.openDirectChat(recipient.id, sender.headers);
+    const created = await app.request
+      .post('/api/notifications/targets')
+      .set(recipient.headers)
+      .send({
+        platform: 'web',
+        subscription: {
+          endpoint: 'https://push.example.com/outbox-drain-01',
+          p256dh: 'cDI1NmRoLXZhbHVl',
+          auth: 'YXV0aC12YWx1ZQ',
+        },
+      });
+    expect(created.status).toBe(201);
+
+    const seedRepository = new PostgresNotificationOutboxRepository(app.db);
+    const eventId = await seedRepository.nextEventId();
+    const [seeded] = await seedRepository.createMany([
+      {
+        eventId,
+        targetId: created.body.data.id as string,
+        userId: recipient.id,
+        type: 'message_created',
+        payload: {
+          chatId,
+          messageId: eventId,
+          senderId: sender.id,
+          occurredAt: new Date().toISOString(),
+        },
+      },
+    ]);
+    expect(seeded).toBeDefined();
+    if (!seeded) {
+      throw new Error('Outbox row was not seeded');
+    }
+
+    await app.close();
+    app = await TestApp.create();
+    const repository = new PostgresNotificationOutboxRepository(app.db);
+
+    for (let attempt = 0; attempt < 40; attempt += 1) {
+      const row = await repository.findById(seeded.id);
+      if (row?.status === 'sent') {
+        expect(row.status).toBe('sent');
+        return;
+      }
+      await new Promise((resolve) => setTimeout(resolve, 50));
+    }
+
+    throw new Error('Seeded outbox row was not drained during startup');
+  });
 });

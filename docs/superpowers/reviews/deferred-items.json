@@ -1,0 +1,350 @@
+[
+  {
+    "id": "C1",
+    "source": "quality-refactor ledger lines 41, 84",
+    "summary": "npm start targets dist/index.js while build emits dist/src/index.js",
+    "status": "deferred",
+    "rationale": "Scheduled for Task 5: fix the start target and add a post-build guard.",
+    "evidence": [
+      "docs/superpowers/specs/2026-11-25-deferred-minors-followup-design.md",
+      "docs/superpowers/plans/2026-11-25-deferred-minors-followup.md"
+    ],
+    "task": "Task 5"
+  },
+  {
+    "id": "C2",
+    "source": "quality-refactor final review, ledger line 82",
+    "summary": "Web Push sender decodes legacy non-web handles directly",
+    "status": "deferred",
+    "rationale": "Scheduled for Task 9: route delivery through TargetHandleAdapter and skip unsupported legacy handles.",
+    "evidence": [
+      "docs/superpowers/specs/2026-11-25-deferred-minors-followup-design.md",
+      "docs/superpowers/plans/2026-11-25-deferred-minors-followup.md"
+    ],
+    "task": "Task 9"
+  },
+  {
+    "id": "C3",
+    "source": "quality-refactor ledger lines 48, 73",
+    "summary": "BullMQ repeat-key missing-job errors appear during test shutdown",
+    "status": "deferred",
+    "rationale": "Scheduled for Task 8: remove schedulers before closing workers in the test cleanup path.",
+    "evidence": [
+      "docs/superpowers/specs/2026-11-25-deferred-minors-followup-design.md",
+      "docs/superpowers/plans/2026-11-25-deferred-minors-followup.md"
+    ],
+    "task": "Task 8"
+  },
+  {
+    "id": "C4",
+    "source": "quality-refactor ledger line 48",
+    "summary": "SelfDestructTimer is a static-only class reported by Biome",
+    "status": "deferred",
+    "rationale": "Scheduled for Task 7: convert it to an injectable instance service with identical behavior.",
+    "evidence": [
+      "docs/superpowers/specs/2026-11-25-deferred-minors-followup-design.md",
+      "docs/superpowers/plans/2026-11-25-deferred-minors-followup.md"
+    ],
+    "task": "Task 7"
+  },
+  {
+    "id": "C5",
+    "source": "quality-refactor ledger line 61 and PR #10 notes",
+    "summary": "Four utility Compose images float on latest",
+    "status": "deferred",
+    "rationale": "Scheduled for Task 4: pin manifest-verified tags and add a compose image check.",
+    "evidence": [
+      "docs/superpowers/specs/2026-11-25-deferred-minors-followup-design.md",
+      "docs/superpowers/plans/2026-11-25-deferred-minors-followup.md"
+    ],
+    "task": "Task 4"
+  },
+  {
+    "id": "C6",
+    "source": "fresh reviewer recommendation after PR #10",
+    "summary": "Final contract test proves finding IDs exist in a plan, not that artifacts exist",
+    "status": "deferred",
+    "rationale": "Scheduled for Task 6: assert the inventory has real artifacts and dispositions.",
+    "evidence": [
+      "docs/superpowers/specs/2026-11-25-deferred-minors-followup-design.md",
+      "docs/superpowers/plans/2026-11-25-deferred-minors-followup.md"
+    ],
+    "task": "Task 6"
+  },
+  {
+    "id": "T1",
+    "source": "PR #10 review context and ledger line 85",
+    "summary": "No GitHub checks were configured on the merged PR",
+    "status": "deferred",
+    "rationale": "Scheduled for Task 2: add a required GitHub Actions verify workflow.",
+    "evidence": [
+      "docs/superpowers/specs/2026-11-25-deferred-minors-followup-design.md",
+      "docs/superpowers/plans/2026-11-25-deferred-minors-followup.md"
+    ],
+    "task": "Task 2"
+  },
+  {
+    "id": "T2",
+    "source": "quality-refactor ledger line 8",
+    "summary": "No automated dependency-boundary lint and no src/packages scaffold",
+    "status": "deferred",
+    "rationale": "Scheduled for Task 3: add dependency-cruiser without scaffolding src/packages.",
+    "evidence": [
+      "docs/superpowers/specs/2026-11-25-deferred-minors-followup-design.md",
+      "docs/superpowers/plans/2026-11-25-deferred-minors-followup.md"
+    ],
+    "task": "Task 3"
+  },
+  {
+    "id": "T3",
+    "source": "quality-refactor ledger lines 9-10",
+    "summary": "grill-me could not be loaded and adversarial challenge was only conversational",
+    "status": "fixed",
+    "rationale": "The inventory schema, checker, and structured reviewer prompt are delivered with this task.",
+    "evidence": [
+      "scripts/check-deferred-items.mjs",
+      "tests/unit/tooling/deferred-items-check.test.ts"
+    ],
+    "task": "Task 1"
+  },
+  {
+    "id": "T4",
+    "source": "quality-refactor ledger lines 5, 22-79",
+    "summary": "Verification commands were manual per task",
+    "status": "deferred",
+    "rationale": "Scheduled for Task 5: finish integrating every new gate into npm run verify.",
+    "evidence": [
+      "docs/superpowers/specs/2026-11-25-deferred-minors-followup-design.md",
+      "docs/superpowers/plans/2026-11-25-deferred-minors-followup.md"
+    ],
+    "task": "Task 5"
+  },
+  {
+    "id": "R1",
+    "source": "setup ruling, quality-refactor ledger line 8",
+    "summary": "No dependency-cruiser and no src/packages scaffold in the original refactor",
+    "status": "deferred",
+    "rationale": "Scheduled for Task 10: re-evaluate with the no-new-dependencies constraint explicitly overridden.",
+    "evidence": [
+      "docs/superpowers/specs/2026-11-25-codebase-quality-refactor-design.md",
+      "docs/superpowers/plans/2026-11-25-codebase-quality-refactor.md"
+    ],
+    "task": "Task 10"
+  },
+  {
+    "id": "R2",
+    "source": "process ruling, quality-refactor ledger line 9",
+    "summary": "grill-me was unavailable and conversational rulings were used instead",
+    "status": "deferred",
+    "rationale": "Scheduled for Task 10: compare the original challenge gap with the new inventory harness.",
+    "evidence": [
+      "docs/superpowers/specs/2026-11-25-codebase-quality-refactor-design.md",
+      "docs/superpowers/plans/2026-11-25-codebase-quality-refactor.md"
+    ],
+    "task": "Task 10"
+  },
+  {
+    "id": "R3",
+    "source": "process ruling, quality-refactor ledger line 10",
+    "summary": "Literal skill-stacking ambiguity was resolved in favor of the approved plan",
+    "status": "deferred",
+    "rationale": "Scheduled for Task 10: verify no user-visible behavior depends on the interpretation.",
+    "evidence": [
+      "docs/superpowers/specs/2026-11-25-codebase-quality-refactor-design.md",
+      "docs/superpowers/plans/2026-11-25-codebase-quality-refactor.md"
+    ],
+    "task": "Task 10"
+  },
+  {
+    "id": "R4",
+    "source": "final-review declined item 1, ledger line 83",
+    "summary": "DB-clock reset expiry and rule shape were kept",
+    "status": "deferred",
+    "rationale": "Scheduled for Task 10: require evidence of clock disagreement before reversing.",
+    "evidence": [
+      "docs/superpowers/specs/2026-11-25-codebase-quality-refactor-design.md",
+      "docs/superpowers/plans/2026-11-25-codebase-quality-refactor.md"
+    ],
+    "task": "Task 10"
+  },
+  {
+    "id": "R5",
+    "source": "final-review declined item 2, ledger line 83",
+    "summary": "MFA persistence adapter accepts a precomputed valid flag",
+    "status": "deferred",
+    "rationale": "Scheduled for Task 10: require proof that moving TOTP verification into persistence is safer.",
+    "evidence": [
+      "docs/superpowers/specs/2026-11-25-codebase-quality-refactor-design.md",
+      "docs/superpowers/plans/2026-11-25-codebase-quality-refactor.md"
+    ],
+    "task": "Task 10"
+  },
+  {
+    "id": "R6",
+    "source": "final-review declined item 3, ledger line 83",
+    "summary": "Protected MFA routes keep limiter-before-auth order",
+    "status": "deferred",
+    "rationale": "Scheduled for Task 10: require proof that reversing order preserves error precedence and buckets.",
+    "evidence": [
+      "docs/superpowers/specs/2026-11-25-codebase-quality-refactor-design.md",
+      "docs/superpowers/plans/2026-11-25-codebase-quality-refactor.md"
+    ],
+    "task": "Task 10"
+  },
+  {
+    "id": "R7",
+    "source": "final-review declined item 4, ledger line 83",
+    "summary": "Notification worker starts before requeuePending",
+    "status": "deferred",
+    "rationale": "Scheduled for Task 10: require proof of a startup-drain failure before reversing.",
+    "evidence": [
+      "docs/superpowers/specs/2026-11-25-codebase-quality-refactor-design.md",
+      "docs/superpowers/plans/2026-11-25-codebase-quality-refactor.md"
+    ],
+    "task": "Task 10"
+  },
+  {
+    "id": "R8",
+    "source": "final-review declined item 5, ledger line 83",
+    "summary": "AppConfig constructs the module-owned MediaUploadPolicy",
+    "status": "deferred",
+    "rationale": "Scheduled for Task 10: require a proven boundary violation that a narrow seam cannot fix.",
+    "evidence": [
+      "docs/superpowers/specs/2026-11-25-codebase-quality-refactor-design.md",
+      "docs/superpowers/plans/2026-11-25-codebase-quality-refactor.md"
+    ],
+    "task": "Task 10"
+  },
+  {
+    "id": "R9",
+    "source": "final-review declined item 6, ledger line 83",
+    "summary": "Compose keeps the pinned edoburu/pgbouncer image repository",
+    "status": "deferred",
+    "rationale": "Scheduled for Task 10: require proof that an alternate image honors the Compose contract.",
+    "evidence": [
+      "docs/superpowers/specs/2026-11-25-codebase-quality-refactor-design.md",
+      "docs/superpowers/plans/2026-11-25-codebase-quality-refactor.md"
+    ],
+    "task": "Task 10"
+  },
+  {
+    "id": "R10",
+    "source": "final-review declined item 7, ledger line 83",
+    "summary": "Exception classes remain at existing core error import paths",
+    "status": "deferred",
+    "rationale": "Scheduled for Task 10: require a proven runtime or maintenance benefit before moving imports.",
+    "evidence": [
+      "docs/superpowers/specs/2026-11-25-codebase-quality-refactor-design.md",
+      "docs/superpowers/plans/2026-11-25-codebase-quality-refactor.md"
+    ],
+    "task": "Task 10"
+  },
+  {
+    "id": "R11",
+    "source": "Task-level shape ruling, ledger lines 19, 29-70",
+    "summary": "Real constructor signatures were kept instead of illustrative snippets",
+    "status": "deferred",
+    "rationale": "Scheduled for Task 10: require proof that a new signature improves behavior without breaking DI.",
+    "evidence": [
+      "docs/superpowers/specs/2026-11-25-codebase-quality-refactor-design.md",
+      "docs/superpowers/plans/2026-11-25-codebase-quality-refactor.md"
+    ],
+    "task": "Task 10"
+  },
+  {
+    "id": "R12",
+    "source": "Task-level shape ruling, ledger lines 29-70",
+    "summary": "Options objects were kept where plan snippets used illustrative positional arguments",
+    "status": "deferred",
+    "rationale": "Scheduled for Task 10: require a measured readability or correctness benefit before changing shapes.",
+    "evidence": [
+      "docs/superpowers/specs/2026-11-25-codebase-quality-refactor-design.md",
+      "docs/superpowers/plans/2026-11-25-codebase-quality-refactor.md"
+    ],
+    "task": "Task 10"
+  },
+  {
+    "id": "R13",
+    "source": "Task 7 pre-flight ruling, ledger line 16 and 50",
+    "summary": "No notification provider registry was introduced",
+    "status": "deferred",
+    "rationale": "Scheduled for Task 10: require proof that two configured providers need runtime selection.",
+    "evidence": [
+      "docs/superpowers/specs/2026-11-25-codebase-quality-refactor-design.md",
+      "docs/superpowers/plans/2026-11-25-codebase-quality-refactor.md"
+    ],
+    "task": "Task 10"
+  },
+  {
+    "id": "R14",
+    "source": "Task 7 ruling, ledger line 52",
+    "summary": "No claim state, lease, status field, or migration was added to the outbox",
+    "status": "deferred",
+    "rationale": "Scheduled for Task 10: require an independently proven migration necessity.",
+    "evidence": [
+      "docs/superpowers/specs/2026-11-25-codebase-quality-refactor-design.md",
+      "docs/superpowers/plans/2026-11-25-codebase-quality-refactor.md"
+    ],
+    "task": "Task 10"
+  },
+  {
+    "id": "R15",
+    "source": "Task 6 ruling, ledger lines 44-48",
+    "summary": "Direct-chat creation calls createWithMembers",
+    "status": "deferred",
+    "rationale": "Scheduled for Task 10: require proof that a different seam improves admission behavior.",
+    "evidence": [
+      "docs/superpowers/specs/2026-11-25-codebase-quality-refactor-design.md",
+      "docs/superpowers/plans/2026-11-25-codebase-quality-refactor.md"
+    ],
+    "task": "Task 10"
+  },
+  {
+    "id": "R16",
+    "source": "Task 8 ruling, ledger lines 56-60",
+    "summary": "Keyset pagination cursor is deviceId ordered ascending",
+    "status": "deferred",
+    "rationale": "Scheduled for Task 10: require proof of unstable ordering or index misuse.",
+    "evidence": [
+      "docs/superpowers/specs/2026-11-25-codebase-quality-refactor-design.md",
+      "docs/superpowers/plans/2026-11-25-codebase-quality-refactor.md"
+    ],
+    "task": "Task 10"
+  },
+  {
+    "id": "R17",
+    "source": "Task 9 ruling, ledger lines 61-65",
+    "summary": "Full existing media extension map was preserved",
+    "status": "deferred",
+    "rationale": "Scheduled for Task 10: require proof that removing extensions preserves API behavior.",
+    "evidence": [
+      "docs/superpowers/specs/2026-11-25-codebase-quality-refactor-design.md",
+      "docs/superpowers/plans/2026-11-25-codebase-quality-refactor.md"
+    ],
+    "task": "Task 10"
+  },
+  {
+    "id": "R18",
+    "source": "Task 9 ruling, ledger line 63",
+    "summary": "MediaScanCommitter.commit keeps an optional version argument",
+    "status": "deferred",
+    "rationale": "Scheduled for Task 10: require proof that the optional parameter causes a defect.",
+    "evidence": [
+      "docs/superpowers/specs/2026-11-25-codebase-quality-refactor-design.md",
+      "docs/superpowers/plans/2026-11-25-codebase-quality-refactor.md"
+    ],
+    "task": "Task 10"
+  },
+  {
+    "id": "R19",
+    "source": "Task 11 ruling, ledger lines 70-72",
+    "summary": "Final contract tests were treated as characterization tests after a RED environment fix",
+    "status": "deferred",
+    "rationale": "Scheduled for Task 10: require proof that a stricter RED phase adds coverage.",
+    "evidence": [
+      "docs/superpowers/specs/2026-11-25-codebase-quality-refactor-design.md",
+      "docs/superpowers/plans/2026-11-25-codebase-quality-refactor.md"
+    ],
+    "task": "Task 10"
+  }
+]

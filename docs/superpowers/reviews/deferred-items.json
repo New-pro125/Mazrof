@@ -28,11 +28,14 @@
     "id": "C3",
     "source": "quality-refactor ledger lines 48, 73",
     "summary": "BullMQ repeat-key missing-job errors appear during test shutdown",
-    "status": "deferred",
-    "rationale": "Scheduled for Task 8: remove schedulers before closing workers in the test cleanup path.",
+    "status": "fixed",
+    "rationale": "Test teardown removes repeatable schedulers and database cleanup preserves BullMQ keys, so repeat jobs finish without missing-key errors.",
     "evidence": [
-      "docs/superpowers/specs/2026-11-25-deferred-minors-followup-design.md",
-      "docs/superpowers/plans/2026-11-25-deferred-minors-followup.md"
+      "src/modules/messages/logic/repeatable-cleanup.worker.ts",
+      "src/modules/messages/messages.module.ts",
+      "tests/helpers/test-app.ts",
+      "tests/unit/messages/repeatable-cleanup-worker.test.ts",
+      "tests/integration/test-app-redis-cleanup.test.ts"
     ],
     "task": "Task 8"
   },

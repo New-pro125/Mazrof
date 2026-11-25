@@ -5,6 +5,7 @@ import { RepeatableCleanupWorker } from '@/modules/messages/logic/repeatable-cle
 interface FakeQueue {
   name: string;
   upsertJobScheduler: ReturnType<typeof vi.fn>;
+  removeJobScheduler: ReturnType<typeof vi.fn>;
   close: ReturnType<typeof vi.fn>;
 }
 
@@ -34,6 +35,7 @@ class TestWorker extends RepeatableCleanupWorker<{ processed: number }> {
     const queue: FakeQueue = {
       name: 'test-cleanup',
       upsertJobScheduler: vi.fn(async () => undefined),
+      removeJobScheduler: vi.fn(async () => true),
       close: vi.fn(async () => undefined),
     };
     state.queues.push(queue);
@@ -99,5 +101,23 @@ describe('RepeatableCleanupWorker (M6)', () => {
     expect(runner?.close).toHaveBeenCalledTimes(1);
     expect(queue?.close).toHaveBeenCalledTimes(1);
     expect(worker.isRunning()).toBe(false);
+  });
+
+  it('removes the job scheduler before closing worker and queue for tests', async () => {
+    const worker = new TestWorker({});
+    await worker.start();
+    const queue = state.queues[0];
+    const runner = state.workers[0];
+
+    await worker.closeForTests();
+
+    expect(queue?.removeJobScheduler).toHaveBeenCalledWith('test-cleanup-run');
+
+    const order = [
+      queue?.removeJobScheduler.mock.invocationCallOrder[0] ?? 0,
+      runner?.close.mock.invocationCallOrder[0] ?? 0,
+      queue?.close.mock.invocationCallOrder[0] ?? 0,
+    ];
+    expect(order).toEqual([...order].sort((a, b) => a - b));
   });
 });

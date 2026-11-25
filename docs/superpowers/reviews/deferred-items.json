@@ -40,11 +40,12 @@
     "id": "C4",
     "source": "quality-refactor ledger line 48",
     "summary": "SelfDestructTimer is a static-only class reported by Biome",
-    "status": "deferred",
-    "rationale": "Scheduled for Task 7: convert it to an injectable instance service with identical behavior.",
+    "status": "fixed",
+    "rationale": "SelfDestructTimer is injectable, bound in the messages container, and preserves all preset deadlines.",
     "evidence": [
-      "docs/superpowers/specs/2026-11-25-deferred-minors-followup-design.md",
-      "docs/superpowers/plans/2026-11-25-deferred-minors-followup.md"
+      "src/modules/messages/logic/entities/self-destruct-timer.ts",
+      "tests/unit/messages/self-destruct-timer.test.ts",
+      "tests/unit/messages/message-send-coordinator.test.ts"
     ],
     "task": "Task 7"
   },

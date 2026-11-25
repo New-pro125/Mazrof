@@ -43,4 +43,6 @@ export interface RefreshTokenRepository {
   revokeFamily(familyId: string, reason: string, revokedAt: Date): Promise<number>;
 
   listActiveForUser(userId: string): Promise<ActiveSessionRecord[]>;
+
+  findActiveByIdAndUser(userId: string, sessionId: string): Promise<ActiveSessionRecord | null>;
 }

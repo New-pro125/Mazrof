@@ -74,7 +74,7 @@ export const confirmEnrollmentSchema = z.object({
 });
 
 export const verifyMfaSchema = z.object({
-  challengeToken: z.string().min(20).max(512).optional(),
+  challengeToken: z.string().min(20).max(512),
   code: mfaCodeSchema,
   ...deviceContext,
 });

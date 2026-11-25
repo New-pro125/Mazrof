@@ -10,8 +10,10 @@ import {
 } from '@/core/errors/domain.error.js';
 import { ErrorCode } from '@/core/errors/error-code.js';
 import { ErrorMapper } from '@/core/errors/error-mapper.js';
+import { e2eeErrorCatalog } from '@/modules/e2ee/logic/e2ee.errors.js';
 
 const mapper = new ErrorMapper({ nodeEnv: 'test' } as AppConfig);
+e2eeErrorCatalog.register(mapper);
 
 describe('E2EE error mapping', () => {
   it.each([

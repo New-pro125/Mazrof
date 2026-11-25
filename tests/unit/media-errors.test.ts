@@ -11,8 +11,10 @@ import {
 import { ErrorCode } from '@/core/errors/error-code.js';
 import { ErrorMapper } from '@/core/errors/error-mapper.js';
 import { ObjectStoreException, VirusScannerException } from '@/core/errors/repository.error.js';
+import { mediaErrorCatalog } from '@/modules/media/logic/media.errors.js';
 
 const mapper = new ErrorMapper({ nodeEnv: 'test' } as AppConfig);
+mediaErrorCatalog.register(mapper);
 
 describe('Media error mapping', () => {
   it.each([

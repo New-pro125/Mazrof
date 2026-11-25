@@ -101,7 +101,7 @@ defect, which maps to **Required**; "Low" maps to **Consider**.
 | M6 | **Optional** | `pin-cleanup.worker.ts:10-14,18-92`, `self-destruct-cleanup.worker.ts:13-17,21-114` | Both cleanup modules duplicate BullMQ queue/worker construction, error handlers, repeat scheduling, `isRunning`, `close`, and bounded loops. | Extract an in-module `RepeatableCleanupWorker` base adapter; subclasses provide queue/job names, interval, logger label, and `process`. Keep differing termination rules. |
 | M7 | **Optional** | `message.openapi.ts:43-235,242-765`, `message.schemas.ts:12-39` | The 765-line OpenAPI contract is a large table. Request schemas are correctly shared, but response schemas and descriptions are inline and repetitive. | Add a response-schema factory keyed by presenter/resource contract. Keep request schemas shared and retain `satisfies Record<string, RouteContract>`. |
 | M8 | **Optional** | `mention.service.ts:46-80`, `message.controller.ts:152-181`, `mention.controller.ts:24-61` | `MentionService` has pure pass-through methods while inbox presentation and `limit + 1` slicing live in controllers. | Move presentation/pagination behind a `MentionInboxPresenter` seam or collapse pure delegations. Preserve envelope shape. |
-| M9 | **Consider** | `message.schemas.ts:53-60,77-80` | `chatParamsSchema` uses `canonicalUuidSchema`, but `messageParamsSchema` and `markReadSchema.messageId` use raw `z.uuid()`. | Use the canonical UUID schema for message IDs after verifying no caller depends on original casing. |
+| M9 | **Consider** | `message.schemas.ts:53-60,77-80` | `chatParamsSchema` uses `canonicalUuidSchema`, but `messageParamsSchema` and `markReadSchema.messageId` use raw `z.uuid()`. | Use the canonical UUID schema for message IDs after verifying no caller depends on original casing; delivered as lowercase normalization. |
 | M10 | **Consider** | `message.controller.ts:230-236` and parallel private `requireUser` helpers | Controllers re-assert `req.auth && req.isAuthenticated()` despite route middleware; the repeated defensive helper has low leverage. | Consolidate behind one typed web-layer `PrincipalReader` seam. Keep the guard semantics. |
 
 ### 4.3 Auth and shared core
@@ -166,8 +166,10 @@ changes simplified; **locality** is how few files a reader must open to understa
 | `ApplicationLifecycle` | Rollback and all-settled disposal | Sequential configure/dispose | Failure paths cannot leak resources |
 | `E2eeRegistryRepository` bulk methods | Per-device prekey counts | N+1 service loop | One query and stable listing response |
 | `MediaUploadPolicy` / `MediaScanCommitter` | Upload policy, HEAD verification, scan transitions | Two duplicated upload flows | Parity between presigned and direct upload |
-| `ObjectStore.dispose()` / ClamAV byte cap | Adapter resource bounds | Missing disposal and unbounded buffering | Shutdown safety and bounded memory |
+| `ObjectStore.dispose()` / ClamAV byte cap | Adapter resource bounds, including `MEDIA_CLAMAV_MAX_RESPONSE_BYTES` | Missing disposal and unbounded buffering | Shutdown safety and bounded memory |
 | `ModuleErrorCatalog` | Module-owned error definitions | Cross-module core catch-all | Errors live with their concepts; mapper remains central |
+| Canonical UUID inputs | Lowercase normalization of message ids | Raw `z.uuid()` for message and mark-read ids | Callers cannot create case-distinct references to the same row |
+| Notification startup drain | Worker-first `configure()` before backlog requeue and relay start | Untested startup ordering with a seeded outbox | Queued work can drain immediately without changing outbox statuses |
 
 The cross-module reader ports in `core/notifications/` and the one-line queue-name constant survive
 the deletion test: removing them would relocate complexity or violate an existing spec. They are
@@ -180,7 +182,9 @@ asked for all problems to be solved. Each must be pinned by a test in the linked
 
 | ID | Change | Why |
 |---|---|---|
-| N1 | Non-web handles under `webpush` are rejected at registration or skipped with a clear domain error instead of becoming `dead` rows. | Removes silent misrouting without adding a provider registry. |
+| N1 | Non-web handles under `webpush` are rejected at registration with `400 UNSUPPORTED_HANDLE` instead of becoming `dead` rows. | Removes silent misrouting without adding a provider registry. |
+| N10 | Notification `configure()` starts the delivery worker before draining pending outbox rows and starts the relay only after the drain. | Queued work can drain immediately without adding statuses or a migration. |
+| M9 | Message and mark-read ids are normalized to lowercase through the canonical UUID schema. | Stored UUIDs are lowercase; mixed-case input previously produced case-distinct references. |
 | A1/A2/A3 | Token and MFA single-use checks become atomic and validation schemas match runtime. | Security invariants; needs concurrency tests. |
 | A5/A6 | OpenAPI contracts are corrected to match runtime; `bodyRequired` affects docs only. | Correct public documentation without changing JSON responses. |
 | A8 | Protected MFA route middleware order is made explicit only after current error precedence is pinned by tests. | Avoid security-adjacent regressions. |
@@ -189,8 +193,9 @@ asked for all problems to be solved. Each must be pinned by a test in the linked
 | R2 | Metrics route labels are captured at match time. | Correct observability labels. |
 | R3 | Device listing gains pagination with a documented default cap and `meta.pagination`. | Removes unbounded response; additive query parameters. |
 | R6 | Unsupported allowed media types fail at boot rather than at first create. | Moves error to the correct boundary. |
-| R7 | Oversized ClamAV INSTREAM responses fail as `VirusScannerException`. | Bounds memory. |
+| R7 | Oversized ClamAV INSTREAM responses fail as `VirusScannerException` above `MEDIA_CLAMAV_MAX_RESPONSE_BYTES` (default `65536`). | Bounds memory with a documented, configurable limit. |
 | R9 | Docs enablement no longer disables CSP globally. | Correct security scope. |
+| R13 | Local Compose images for PgBouncer, MinIO, coturn, and ClamAV are pinned; default credentials are documented as development-only. | Reproducible local setup without changing environment contracts. |
 
 Everything else is a pure refactor: existing tests must pass unchanged.
 
@@ -205,6 +210,23 @@ Everything else is a pure refactor: existing tests must pass unchanged.
   defaults remain unchanged.
 - Foundation spec §6.4's cross-module notification reader ports and Web Push spec §9's shared queue
   name constant are preserved, not re-litigated.
+
+### Delivered implementation notes
+
+- `ErrorMapper` seeds only genuinely shared core/auth statuses. Message, E2EE, media, and
+  notification catalogs register their own statuses once when `Application` is constructed;
+  `UNSUPPORTED_HANDLE` is a public `400` code.
+- M9 normalizes message and mark-read UUIDs to lowercase with the same canonical schema used by
+  chat ids, without changing stored values or response shapes.
+- Notification `configure()` starts the delivery worker, drains pending outbox rows, then starts
+  the relay. Disposal stops the relay before closing the worker and queue.
+- Local Compose images are pinned to `edoburu/pgbouncer:v1.24.1-p1`,
+  `bitnamilegacy/minio:2025.7.23-debian-12-r5`, `coturn/coturn:4.6.2`, and
+  `clamav/clamav:1.4.7`; utility images remain floating and default credentials are explicitly
+  development-only. The PgBouncer image is retained because the replacement repository does not
+  honor this Compose file's `DB_HOST`/`POOL_MODE` contract.
+- ClamAV buffering is bounded by `MEDIA_CLAMAV_MAX_RESPONSE_BYTES`, documented in `README.md` and
+  `.env.example` with a default of `65536`.
 
 ## 8. Verification strategy
 

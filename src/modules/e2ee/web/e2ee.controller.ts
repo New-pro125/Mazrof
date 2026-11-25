@@ -7,6 +7,7 @@ import { E2EE_TYPES } from '@/modules/e2ee/e2ee.types.js';
 import type { E2eeDeviceService } from '@/modules/e2ee/logic/e2ee-device.service.js';
 import {
   bundleParamsSchema,
+  deviceListQuerySchema,
   deviceRegistrationSchema,
   prekeyReplenishmentSchema,
   userParamsSchema,
@@ -33,11 +34,15 @@ export class E2eeController {
 
   listMine: RequestHandler = async (req, res) => {
     const { userId } = this.requireAuth(req);
-    const devices = await this.devices.listForUser(userId);
+    const query = deviceListQuerySchema.parse(req.query);
+    const page = await this.devices.listForUser(userId, query);
 
-    this.response.list(
+    this.response.ok(
       res,
-      devices.map((listing) => this.presentDevice(listing)),
+      page.items.map((listing) => this.presentDevice(listing)),
+      {
+        pagination: { nextCursor: page.nextCursor, pageSize: page.limit },
+      },
     );
   };
 
@@ -45,11 +50,15 @@ export class E2eeController {
   listUserDevices: RequestHandler = async (req, res) => {
     this.requireAuth(req);
     const { userId } = userParamsSchema.parse(req.params);
-    const devices = await this.devices.listForUser(userId);
+    const query = deviceListQuerySchema.parse(req.query);
+    const page = await this.devices.listForUser(userId, query);
 
-    this.response.list(
+    this.response.ok(
       res,
-      devices.map((listing) => this.presentDevice(listing)),
+      page.items.map((listing) => this.presentDevice(listing)),
+      {
+        pagination: { nextCursor: page.nextCursor, pageSize: page.limit },
+      },
     );
   };
 

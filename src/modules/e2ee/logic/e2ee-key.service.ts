@@ -59,14 +59,15 @@ export class E2eeKeyService implements E2eeCiphertextValidator {
     if (input.oneTimePrekeys.length < 1 || input.oneTimePrekeys.length > 100) {
       throw new InvalidE2eeKeyException('Provide between 1 and 100 one-time prekeys');
     }
+  }
 
-    for (const item of input.oneTimePrekeys) {
-      if (!Number.isInteger(item.id) || item.id < 1) {
-        throw new InvalidE2eeKeyException('One-time prekey ids must be positive integers');
-      }
-
-      this.decode(item.publicKey, 32, 'oneTimePrekey.publicKey');
+  /** Validates one prekey without re-checking the device's signed material. */
+  assertOneTimePrekey(prekey: E2eeOneTimePrekeyInput): void {
+    if (!Number.isInteger(prekey.id) || prekey.id < 1) {
+      throw new InvalidE2eeKeyException('One-time prekey ids must be positive integers');
     }
+
+    this.decode(prekey.publicKey, 32, 'oneTimePrekey.publicKey');
   }
 
   assertCiphertextInput(input: E2eeCiphertextInput): void {

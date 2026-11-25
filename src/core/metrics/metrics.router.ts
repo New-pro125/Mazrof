@@ -3,14 +3,17 @@ import { type RequestHandler, Router } from 'express';
 import { inject, injectable } from 'inversify';
 import type { AppConfig } from '@/core/config/app.config.js';
 import { CORE_TYPES } from '@/core/container/core.types.js';
+import { ErrorCode } from '@/core/errors/error-code.js';
+import type { ApiResponse } from '@/core/http/response/api-response.js';
 import type { MetricsService } from '@/core/metrics/metrics.service.js';
 
 /**
  * Exposes the Prometheus scrape endpoint.
  *
  * Metrics are plain text, not the JSON envelope, so this router intentionally
- * bypasses `DocumentedRouter` and `ApiResponse`. When `METRICS_TOKEN` is set the
- * caller must send `Authorization: Bearer <token>`.
+ * bypasses `DocumentedRouter`. Its authorization failure still uses the shared
+ * `ApiResponse` so the error body matches every other endpoint. When
+ * `METRICS_TOKEN` is set the caller must send `Authorization: Bearer <token>`.
  */
 @injectable()
 export class MetricsRouter {
@@ -19,9 +22,10 @@ export class MetricsRouter {
   constructor(
     @inject(CORE_TYPES.Metrics) metrics: MetricsService,
     @inject(CORE_TYPES.Config) config: AppConfig,
+    @inject(CORE_TYPES.ApiResponse) private readonly apiResponse: ApiResponse,
   ) {
     if (config.http.metricsToken !== undefined) {
-      this.router.use(MetricsRouter.bearerAuth(config.http.metricsToken));
+      this.router.use(this.bearerAuth(config.http.metricsToken));
     }
 
     const handler: RequestHandler = async (_req, res) => {
@@ -35,7 +39,7 @@ export class MetricsRouter {
     this.router.get('/', handler);
   }
 
-  private static bearerAuth(expected: string): RequestHandler {
+  private bearerAuth(expected: string): RequestHandler {
     return (req, res, next) => {
       const header = req.header('authorization');
       const prefix = 'Bearer ';
@@ -47,10 +51,9 @@ export class MetricsRouter {
       }
 
       res.setHeader('WWW-Authenticate', 'Bearer');
-      res.status(401).json({
-        success: false,
-        error: { code: 'UNAUTHORIZED', message: 'Metrics access requires a bearer token' },
-        meta: { requestId: req.requestId },
+      this.apiResponse.fail(res, 401, {
+        code: ErrorCode.UNAUTHORIZED,
+        message: 'Metrics access requires a bearer token',
       });
     };
   }

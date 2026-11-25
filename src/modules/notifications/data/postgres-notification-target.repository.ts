@@ -11,34 +11,13 @@ import type {
   NotificationTargetRepository,
 } from '@/modules/notifications/logic/ports/notification-target.repository.js';
 
+type TargetTransaction = Parameters<Parameters<AppDatabase['transaction']>[0]>[0];
+
 @injectable()
 export class PostgresNotificationTargetRepository implements NotificationTargetRepository {
   private readonly inspector = new PostgresErrorInspector();
 
   constructor(@inject(CORE_TYPES.Db) private readonly db: AppDatabase) {}
-
-  async create(input: CreateNotificationTargetInput): Promise<NotificationTargetRecord> {
-    try {
-      const [row] = await this.db.insert(notificationTargets).values(input).returning();
-
-      if (!row) {
-        throw new PersistenceException('PostgreSQL did not return the created target');
-      }
-
-      return this.toRecord(row);
-    } catch (error) {
-      if (error instanceof PersistenceException) {
-        throw error;
-      }
-      if (this.inspector.isUniqueViolation(error)) {
-        throw new UniqueConstraintException(
-          this.inspector.constraintName(error) ?? 'notification_targets_user_hash_active_unique',
-          { cause: error },
-        );
-      }
-      throw new PersistenceException('Failed to create notification target', { cause: error });
-    }
-  }
 
   async createWithinLimit(
     userId: string,
@@ -54,35 +33,16 @@ export class PostgresNotificationTargetRepository implements NotificationTargetR
         const [countRow] = await tx
           .select({ count: sql<number>`count(*)::int` })
           .from(notificationTargets)
-          .where(
-            and(eq(notificationTargets.userId, userId), isNull(notificationTargets.revokedAt)),
-          );
+          .where(this.activeForUser(userId));
 
         if ((countRow?.count ?? 0) >= maxActive) {
           return null;
         }
 
-        const [row] = await tx.insert(notificationTargets).values(input).returning();
-
-        if (!row) {
-          throw new PersistenceException('PostgreSQL did not return the created target');
-        }
-
-        return this.toRecord(row);
+        return this.insertTarget(tx, input);
       });
     } catch (error) {
-      if (error instanceof PersistenceException) {
-        throw error;
-      }
-      if (this.inspector.isUniqueViolation(error)) {
-        throw new UniqueConstraintException(
-          this.inspector.constraintName(error) ?? 'notification_targets_user_hash_active_unique',
-          { cause: error },
-        );
-      }
-      throw new PersistenceException('Failed to create notification target within limit', {
-        cause: error,
-      });
+      this.throwCreateFailure(error, 'Failed to create notification target within limit');
     }
   }
 
@@ -91,7 +51,7 @@ export class PostgresNotificationTargetRepository implements NotificationTargetR
       const rows = await this.db
         .select()
         .from(notificationTargets)
-        .where(and(eq(notificationTargets.userId, userId), isNull(notificationTargets.revokedAt)))
+        .where(this.activeForUser(userId))
         .orderBy(desc(notificationTargets.createdAt));
 
       return rows.map((row) => this.toRecord(row));
@@ -128,13 +88,7 @@ export class PostgresNotificationTargetRepository implements NotificationTargetR
       const [row] = await this.db
         .select()
         .from(notificationTargets)
-        .where(
-          and(
-            eq(notificationTargets.id, id),
-            eq(notificationTargets.userId, userId),
-            isNull(notificationTargets.revokedAt),
-          ),
-        )
+        .where(and(eq(notificationTargets.id, id), this.activeForUser(userId)))
         .limit(1);
 
       return row ? this.toRecord(row) : null;
@@ -143,37 +97,48 @@ export class PostgresNotificationTargetRepository implements NotificationTargetR
     }
   }
 
-  async countActive(userId: string): Promise<number> {
-    try {
-      const [row] = await this.db
-        .select({ count: sql<number>`count(*)::int` })
-        .from(notificationTargets)
-        .where(and(eq(notificationTargets.userId, userId), isNull(notificationTargets.revokedAt)));
-
-      return row?.count ?? 0;
-    } catch (error) {
-      throw new PersistenceException('Failed to count notification targets', { cause: error });
-    }
-  }
-
   async revoke(userId: string, id: string, at: Date): Promise<boolean> {
     try {
       const rows = await this.db
         .update(notificationTargets)
         .set({ revokedAt: at, updatedAt: at })
-        .where(
-          and(
-            eq(notificationTargets.id, id),
-            eq(notificationTargets.userId, userId),
-            isNull(notificationTargets.revokedAt),
-          ),
-        )
+        .where(and(eq(notificationTargets.id, id), this.activeForUser(userId)))
         .returning({ id: notificationTargets.id });
 
       return rows.length > 0;
     } catch (error) {
       throw new PersistenceException('Failed to revoke notification target', { cause: error });
     }
+  }
+
+  private async insertTarget(
+    tx: TargetTransaction,
+    input: CreateNotificationTargetInput,
+  ): Promise<NotificationTargetRecord> {
+    const [row] = await tx.insert(notificationTargets).values(input).returning();
+
+    if (!row) {
+      throw new PersistenceException('PostgreSQL did not return the created target');
+    }
+
+    return this.toRecord(row);
+  }
+
+  private activeForUser(userId: string) {
+    return and(eq(notificationTargets.userId, userId), isNull(notificationTargets.revokedAt));
+  }
+
+  private throwCreateFailure(error: unknown, message: string): never {
+    if (error instanceof PersistenceException) {
+      throw error;
+    }
+    if (this.inspector.isUniqueViolation(error)) {
+      throw new UniqueConstraintException(
+        this.inspector.constraintName(error) ?? 'notification_targets_user_hash_active_unique',
+        { cause: error },
+      );
+    }
+    throw new PersistenceException(message, { cause: error });
   }
 
   private toRecord(row: typeof notificationTargets.$inferSelect): NotificationTargetRecord {

@@ -6,6 +6,8 @@ export interface OpenApiRequestContract {
   params?: ZodType;
   query?: ZodType;
   body?: ZodType;
+  /** Defaults to true; set false when the controller accepts an absent body. */
+  bodyRequired?: boolean;
   contentType?: 'application/json' | 'multipart/form-data';
 }
 

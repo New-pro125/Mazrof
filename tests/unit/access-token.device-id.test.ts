@@ -1,23 +1,27 @@
 import { generateKeyPairSync, type KeyObject } from 'node:crypto';
 import { decodeJwt, SignJWT } from 'jose';
+import pino from 'pino';
 import { describe, expect, it } from 'vitest';
 import { AccessTokenService } from '@/core/auth/access-token.service.js';
+import { AppConfig } from '@/core/config/app.config.js';
+import { EnvironmentReader } from '@/core/config/environment.reader.js';
 import { InvalidAccessTokenException } from '@/core/errors/domain.error.js';
+import { testEnvironmentSource } from '../helpers/config-source.js';
 
 function makeService(privateKey: KeyObject): AccessTokenService {
   const raw = privateKey.export({ format: 'der', type: 'pkcs8' }).subarray(-32);
-
-  return new AccessTokenService(
-    {
-      tokens: {
-        privateKeySeed: raw,
-        issuer: 'test-issuer',
-        audience: 'test-audience',
-        accessTokenTtlSeconds: 300,
-      },
-    } as never,
-    { warn: () => undefined } as never,
+  const config = AppConfig.from(
+    new EnvironmentReader(
+      testEnvironmentSource({
+        ACCESS_TOKEN_PRIVATE_KEY: raw.toString('base64url'),
+        ACCESS_TOKEN_ISSUER: 'test-issuer',
+        ACCESS_TOKEN_AUDIENCE: 'test-audience',
+        ACCESS_TOKEN_TTL_SECONDS: '300',
+      }),
+    ),
   );
+
+  return new AccessTokenService(config, pino({ level: 'silent' }));
 }
 
 describe('AccessTokenService device id', () => {

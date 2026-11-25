@@ -1,5 +1,4 @@
 import { inject, injectable } from 'inversify';
-import type { Logger } from 'pino';
 import { CORE_TYPES } from '@/core/container/core.types.js';
 import type { E2eeCiphertextValidator } from '@/core/e2ee/e2ee-ciphertext.validator.js';
 import type { E2eeDeviceReader } from '@/core/e2ee/e2ee-device.reader.js';
@@ -13,14 +12,13 @@ import {
   NotFoundException,
 } from '@/core/errors/http.error.js';
 import type { IncomingMediaUpload, MediaAccess } from '@/core/media/media-access.port.js';
-import type { NotificationEvent } from '@/core/notifications/notification-event.js';
-import type { NotificationPublisher } from '@/core/notifications/notification-publisher.js';
 import type { ChatPermissionService } from '@/modules/messages/logic/chat-permission.service.js';
-import type { DraftService } from '@/modules/messages/logic/draft.service.js';
 import type { MediaKind, MessageRecord } from '@/modules/messages/logic/entities/message-record.js';
-import { SelfDestructTimer } from '@/modules/messages/logic/entities/self-destruct-timer.js';
 import type { MediaKindPolicy } from '@/modules/messages/logic/media-kind.policy.js';
-import type { MentionService } from '@/modules/messages/logic/mention.service.js';
+import type {
+  MessageSendCoordinator,
+  PreparedMessageSend,
+} from '@/modules/messages/logic/message-send-coordinator.js';
 import type { MessagingPolicy } from '@/modules/messages/logic/messaging-policy.service.js';
 import type { ChatRepository } from '@/modules/messages/logic/ports/chat.repository.js';
 import type { ChatMemberRepository } from '@/modules/messages/logic/ports/chat-member.repository.js';
@@ -28,7 +26,6 @@ import type {
   ListMessagesQuery,
   MessageRepository,
 } from '@/modules/messages/logic/ports/message.repository.js';
-import type { MessagePinRepository } from '@/modules/messages/logic/ports/message-pin.repository.js';
 import { MESSAGES_TYPES } from '@/modules/messages/messages.types.js';
 
 /** Text payload accepted when sending a message. */
@@ -70,156 +67,85 @@ export interface SendMediaFromUploadInput {
   assertComplete: () => Promise<void>;
 }
 
-/** Owns message writes, history reads, and sender-only mutations. */
+/** Owns payload-specific message behavior; the coordinator owns the shared send pipeline. */
 @injectable()
 export class MessageService {
   constructor(
-    @inject(MESSAGES_TYPES.MessageRepository) private readonly messages: MessageRepository,
-    @inject(MESSAGES_TYPES.MessagingPolicy) private readonly policy: MessagingPolicy,
+    @inject(MESSAGES_TYPES.MessageSendCoordinator)
+    private readonly coordinator: MessageSendCoordinator,
     @inject(MESSAGES_TYPES.ChatRepository) private readonly chats: ChatRepository,
     @inject(MESSAGES_TYPES.ChatMemberRepository) private readonly members: ChatMemberRepository,
-    @inject(MESSAGES_TYPES.MessagePinRepository) private readonly pins: MessagePinRepository,
     @inject(CORE_TYPES.E2eeDeviceReader) private readonly e2eeDevices: E2eeDeviceReader,
     @inject(CORE_TYPES.E2eeCiphertextValidator)
     private readonly ciphertextValidator: E2eeCiphertextValidator,
     @inject(CORE_TYPES.MediaAccess) private readonly mediaAccess: MediaAccess,
     @inject(MESSAGES_TYPES.MediaKindPolicy) private readonly kinds: MediaKindPolicy,
-    @inject(MESSAGES_TYPES.DraftService) private readonly drafts: DraftService,
-    @inject(MESSAGES_TYPES.MentionService) private readonly mentions: MentionService,
-    @inject(CORE_TYPES.Logger) private readonly logger: Logger,
-    @inject(CORE_TYPES.NotificationPublisher)
-    private readonly notifications: NotificationPublisher,
     @inject(MESSAGES_TYPES.ChatPermissionService)
     private readonly permissions: ChatPermissionService,
+    @inject(MESSAGES_TYPES.MessageRepository) private readonly messages: MessageRepository,
+    @inject(MESSAGES_TYPES.MessagingPolicy) private readonly policy: MessagingPolicy,
   ) {}
 
-  async send(userId: string, chatId: string, input: SendMessageInput): Promise<MessageRecord> {
-    // Secret chats carry ciphertext only, so no ordinary text or reply is allowed.
-    await this.rejectSecretChat(chatId);
-    await this.policy.requireMember(chatId, userId);
-    await this.permissions.assertCanPost(chatId, userId, input.replyToMessageId ?? null);
-    await this.policy.assertChatUnblocked(chatId, userId);
-
-    if (input.replyToMessageId !== undefined) {
-      const target = await this.messages.findById(chatId, input.replyToMessageId);
-
-      if (!target) {
-        throw new BadRequestException('Reply target must belong to this chat');
-      }
-    }
-
-    const expiresAt = await this.expiryFor(chatId, userId);
-
-    const message = await this.messages.create({
-      chatId,
-      senderId: userId,
-      body: input.body,
-      type: 'text',
-      replyToMessageId: input.replyToMessageId ?? null,
-      expiresAt,
-    });
-    const mentionedUserIds = await this.syncMentions(chatId, message);
-    await this.publishMessageEvents(chatId, message, userId, mentionedUserIds);
-    await this.clearDraftAfterSend(chatId, userId);
-
-    return message;
+  send(userId: string, chatId: string, input: SendMessageInput): Promise<MessageRecord> {
+    return this.coordinator.sendText(userId, chatId, input);
   }
 
-  async sendMedia(
-    userId: string,
-    chatId: string,
-    input: SendMediaMessageInput,
-  ): Promise<MessageRecord> {
-    await this.rejectSecretChat(chatId);
-    await this.policy.requireMember(chatId, userId);
-    await this.permissions.assertCanPost(chatId, userId, input.replyToMessageId ?? null);
-    await this.policy.assertChatUnblocked(chatId, userId);
+  sendMedia(userId: string, chatId: string, input: SendMediaMessageInput): Promise<MessageRecord> {
+    return this.coordinator.sendMedia(userId, chatId, input.replyToMessageId, async (prepared) => {
+      const asset = await this.mediaAccess.requireReadyOwned(input.mediaId, userId);
+      this.kinds.assertMatches(input.kind, asset.contentType);
 
-    if (input.replyToMessageId !== undefined) {
-      const target = await this.messages.findById(chatId, input.replyToMessageId);
-
-      if (!target) {
-        throw new BadRequestException('Reply target must belong to this chat');
-      }
-    }
-
-    const asset = await this.mediaAccess.requireReadyOwned(input.mediaId, userId);
-    this.kinds.assertMatches(input.kind, asset.contentType);
-    const expiresAt = await this.expiryFor(chatId, userId);
-
-    const message = await this.messages.create({
-      chatId,
-      senderId: userId,
-      body: null,
-      type: 'media',
-      media: {
-        mediaId: input.mediaId,
-        kind: input.kind,
-        caption: input.caption ?? null,
-        durationMs: input.durationMs ?? null,
-        width: input.width ?? null,
-        height: input.height ?? null,
-      },
-      replyToMessageId: input.replyToMessageId ?? null,
-      expiresAt,
+      return {
+        chatId: prepared.chatId,
+        senderId: prepared.senderId,
+        body: null,
+        type: 'media',
+        media: {
+          mediaId: input.mediaId,
+          kind: input.kind,
+          caption: input.caption ?? null,
+          durationMs: input.durationMs ?? null,
+          width: input.width ?? null,
+          height: input.height ?? null,
+        },
+        replyToMessageId: prepared.replyToMessageId,
+        expiresAt: prepared.expiresAt,
+      };
     });
-    const mentionedUserIds = await this.syncMentions(chatId, message);
-    await this.publishMessageEvents(chatId, message, userId, mentionedUserIds);
-    await this.clearDraftAfterSend(chatId, userId);
-
-    return message;
   }
 
-  async sendMediaFromUpload(
+  sendMediaFromUpload(
     userId: string,
     chatId: string,
     input: SendMediaFromUploadInput,
   ): Promise<MessageRecord> {
-    await this.rejectSecretChat(chatId);
-    await this.policy.requireMember(chatId, userId);
-    await this.permissions.assertCanPost(chatId, userId, input.replyToMessageId ?? null);
-    await this.policy.assertChatUnblocked(chatId, userId);
+    return this.coordinator.sendMedia(userId, chatId, input.replyToMessageId, async (prepared) => {
+      // Validate before storing so a rejected kind cannot leave an unowned ready object.
+      this.kinds.assertMatches(input.kind, input.contentType);
+      const asset = await this.mediaAccess.storeAndScan(userId, {
+        contentType: input.contentType,
+        sizeBytes: input.sizeBytes,
+        body: input.body,
+        assertComplete: input.assertComplete,
+      });
 
-    if (input.replyToMessageId !== undefined) {
-      const target = await this.messages.findById(chatId, input.replyToMessageId);
-
-      if (!target) {
-        throw new BadRequestException('Reply target must belong to this chat');
-      }
-    }
-
-    // Validate before storing so a rejected kind cannot leave an unowned ready object.
-    this.kinds.assertMatches(input.kind, input.contentType);
-
-    const asset = await this.mediaAccess.storeAndScan(userId, {
-      contentType: input.contentType,
-      sizeBytes: input.sizeBytes,
-      body: input.body,
-      assertComplete: input.assertComplete,
+      return {
+        chatId: prepared.chatId,
+        senderId: prepared.senderId,
+        body: null,
+        type: 'media',
+        media: {
+          mediaId: asset.id,
+          kind: input.kind,
+          caption: input.caption ?? null,
+          durationMs: input.durationMs ?? null,
+          width: input.width ?? null,
+          height: input.height ?? null,
+        },
+        replyToMessageId: prepared.replyToMessageId,
+        expiresAt: prepared.expiresAt,
+      };
     });
-    const expiresAt = await this.expiryFor(chatId, userId);
-
-    const message = await this.messages.create({
-      chatId,
-      senderId: userId,
-      body: null,
-      type: 'media',
-      media: {
-        mediaId: asset.id,
-        kind: input.kind,
-        caption: input.caption ?? null,
-        durationMs: input.durationMs ?? null,
-        width: input.width ?? null,
-        height: input.height ?? null,
-      },
-      replyToMessageId: input.replyToMessageId ?? null,
-      expiresAt,
-    });
-    const mentionedUserIds = await this.syncMentions(chatId, message);
-    await this.publishMessageEvents(chatId, message, userId, mentionedUserIds);
-    await this.clearDraftAfterSend(chatId, userId);
-
-    return message;
   }
 
   /** Stores ciphertext for the caller's device and a device of the other member. */
@@ -229,7 +155,7 @@ export class MessageService {
     chatId: string,
     input: SendSecretMessageInput,
   ): Promise<MessageRecord> {
-    await this.requireSecretChat(chatId);
+    await this.coordinator.assertSecret(chatId);
     await this.policy.requireMember(chatId, userId);
     await this.policy.assertChatUnblocked(chatId, userId);
 
@@ -256,7 +182,7 @@ export class MessageService {
     }
 
     this.ciphertextValidator.assertCiphertextInput(input);
-    const expiresAt = await this.expiryFor(chatId, userId);
+    const expiresAt = await this.coordinator.expiryFor(chatId, userId);
 
     return this.messages.createSecret({
       chatId,
@@ -284,7 +210,7 @@ export class MessageService {
     messageId: string,
     body: string,
   ): Promise<MessageRecord> {
-    await this.rejectSecretChat(chatId);
+    await this.coordinator.assertNotSecret(chatId);
     await this.policy.requireMember(chatId, userId);
 
     const message = await this.requireMessage(chatId, messageId);
@@ -304,13 +230,13 @@ export class MessageService {
       throw new NotFoundException('Message not found');
     }
 
-    await this.syncMentions(chatId, edited);
+    await this.coordinator.syncMentions(edited);
 
     return edited;
   }
 
   async remove(userId: string, chatId: string, messageId: string): Promise<void> {
-    await this.rejectSecretChat(chatId);
+    await this.coordinator.assertNotSecret(chatId);
     await this.policy.requireMember(chatId, userId);
 
     const message = await this.requireMessage(chatId, messageId);
@@ -318,9 +244,7 @@ export class MessageService {
 
     const mediaId = message.media?.mediaId ?? null;
 
-    await this.messages.markDeleted(chatId, messageId, new Date());
-    await this.mentions.hideForMessage(chatId, messageId);
-    await this.pins.removeForMessage(chatId, messageId);
+    await this.messages.softDeleteWithCleanup(chatId, messageId, userId, new Date());
 
     if (mediaId !== null) {
       await this.mediaAccess.releaseIfUnreferenced(mediaId);
@@ -333,8 +257,8 @@ export class MessageService {
     messageId: string,
     targetChatId: string,
   ): Promise<MessageRecord> {
-    await this.rejectSecretChat(sourceChatId);
-    await this.rejectSecretChat(targetChatId);
+    await this.coordinator.assertNotSecret(sourceChatId);
+    await this.coordinator.assertNotSecret(targetChatId);
     await this.policy.requireMember(sourceChatId, userId);
     await this.policy.requireMember(targetChatId, userId);
     await this.permissions.assertCanPost(targetChatId, userId, null);
@@ -350,7 +274,12 @@ export class MessageService {
       throw new BadRequestException('Deleted messages cannot be forwarded');
     }
 
-    const expiresAt = await this.expiryFor(targetChatId, userId);
+    const prepared: PreparedMessageSend = {
+      chatId: targetChatId,
+      senderId: userId,
+      replyToMessageId: null,
+      expiresAt: await this.coordinator.expiryFor(targetChatId, userId),
+    };
     const sourceChat = await this.chats.findById(sourceChatId);
 
     const message = await this.messages.create({
@@ -362,111 +291,10 @@ export class MessageService {
       forwardedFromChatId: sourceChatId,
       forwardedFromMessageId: messageId,
       forwardedFromTitle: sourceChat?.type === 'channel' ? sourceChat.title : null,
-      expiresAt,
-    });
-    const mentionedUserIds = await this.syncMentions(targetChatId, message);
-    await this.publishMessageEvents(targetChatId, message, userId, mentionedUserIds);
-    await this.clearDraftAfterSend(targetChatId, userId);
-
-    return message;
-  }
-
-  /** Notification fan-out is best effort: never fail a message that was stored. */
-  private async publishMessageEvents(
-    chatId: string,
-    message: MessageRecord,
-    senderId: string,
-    mentionedUserIds: readonly string[],
-  ): Promise<void> {
-    const common = {
-      chatId,
-      messageId: message.id,
-      senderId,
-    };
-
-    await this.publish({
-      type: 'message_created',
-      ...common,
-      occurredAt: new Date().toISOString(),
+      expiresAt: prepared.expiresAt,
     });
 
-    if (message.replyToMessageId !== null) {
-      await this.publish({
-        type: 'message_reply',
-        ...common,
-        replyToMessageId: message.replyToMessageId,
-        occurredAt: new Date().toISOString(),
-      });
-    }
-
-    if (mentionedUserIds.length > 0) {
-      await this.publish({
-        type: 'mention_created',
-        ...common,
-        mentionedUserIds: [...mentionedUserIds],
-        occurredAt: new Date().toISOString(),
-      });
-    }
-  }
-
-  private async publish(event: NotificationEvent): Promise<void> {
-    try {
-      await this.notifications.publish(event);
-    } catch (error) {
-      this.logger.warn(
-        { err: error, chatId: event.chatId, messageId: event.messageId, type: event.type },
-        'Failed to publish notification event',
-      );
-    }
-  }
-
-  /** Mention indexing is best effort: never fail a message that was stored. */
-  private async syncMentions(chatId: string, message: MessageRecord): Promise<string[]> {
-    if (message.type !== 'text' || message.body === null) {
-      return [];
-    }
-
-    try {
-      return await this.mentions.sync(chatId, message.id, message.body);
-    } catch (error) {
-      this.logger.warn({ err: error, chatId, messageId: message.id }, 'Failed to sync mentions');
-
-      return [];
-    }
-  }
-
-  /** A stale draft is recoverable; a failed send is not. Never fail a send for this. */
-  private async clearDraftAfterSend(chatId: string, userId: string): Promise<void> {
-    try {
-      await this.drafts.clearOnSend(chatId, userId);
-    } catch (error) {
-      this.logger.warn({ err: error, chatId, userId }, 'Failed to clear message draft after send');
-    }
-  }
-
-  /** Resolves the sender's current preset in the target chat at send time. */
-  private async expiryFor(chatId: string, userId: string): Promise<Date | null> {
-    const membership = await this.members.find(chatId, userId);
-
-    return SelfDestructTimer.expiryFor(membership?.selfDestructPreset ?? null);
-  }
-
-  /** Rejects ciphertext chats from plaintext mutation and send paths. */
-  private async rejectSecretChat(chatId: string): Promise<void> {
-    const chat = await this.chats.findById(chatId);
-
-    if (chat?.type === 'secret') {
-      throw new E2eeNotAllowedException();
-    }
-  }
-
-  /** Ensures ciphertext sends only target a secret chat. */
-  private async requireSecretChat(chatId: string): Promise<void> {
-    const chat = await this.chats.findById(chatId);
-
-    if (chat?.type !== 'secret') {
-      throw new E2eeNotAllowedException('Ciphertext may only be sent to a secret chat');
-    }
+    return this.coordinator.finish(prepared, message);
   }
 
   private async requireMessage(chatId: string, messageId: string): Promise<MessageRecord> {

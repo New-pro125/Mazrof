@@ -22,7 +22,10 @@ export interface E2eeBundleRecord {
 export interface E2eeRegistryRepository {
   create(input: CreateE2eeDeviceInput): Promise<E2eeDeviceRecord>;
   findByUserAndDevice(userId: string, deviceId: string): Promise<E2eeDeviceRecord | null>;
-  listByUser(userId: string): Promise<E2eeDeviceRecord[]>;
+  listByUser(
+    userId: string,
+    options?: { cursor?: string | undefined; limit?: number | undefined },
+  ): Promise<E2eeDeviceRecord[]>;
   replace(input: CreateE2eeDeviceInput): Promise<E2eeDeviceRecord>;
   addOneTimePrekeys(
     deviceId: string,
@@ -37,4 +40,5 @@ export interface E2eeRegistryRepository {
    */
   consumeBundle(userId: string, deviceId: string): Promise<E2eeBundleRecord | null>;
   countOneTimePrekeys(deviceId: string): Promise<number>;
+  countOneTimePrekeysByDevices(userId: string): Promise<Map<string, number>>;
 }

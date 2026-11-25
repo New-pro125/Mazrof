@@ -1,4 +1,4 @@
-import { and, desc, eq, type InferSelectModel, sql } from 'drizzle-orm';
+import { and, desc, eq, type InferSelectModel, isNull, sql } from 'drizzle-orm';
 import { inject, injectable } from 'inversify';
 import { CORE_TYPES } from '@/core/container/core.types.js';
 import type { AppDatabase } from '@/core/database/database.provider.js';
@@ -6,6 +6,7 @@ import { passwordResetCodes } from '@/core/database/schema/index.js';
 import { PasswordResetCodeRecord } from '@/modules/auth/logic/entities/password-reset-code.js';
 import type {
   CreatePasswordResetCodeInput,
+  PasswordResetClaimResult,
   PasswordResetRepository,
 } from '@/modules/auth/logic/ports/password-reset.repository.js';
 
@@ -149,10 +150,23 @@ export class PostgresPasswordResetRepository implements PasswordResetRepository 
     return row ? this.mapper.toRecord(row) : null;
   }
 
-  async markTokenUsed(id: string): Promise<void> {
-    await this.db
+  async claimResetToken(
+    userId: string,
+    tokenHash: string,
+  ): Promise<PasswordResetClaimResult | null> {
+    const rows = await this.db
       .update(passwordResetCodes)
       .set({ tokenUsedAt: sql`now()` })
-      .where(eq(passwordResetCodes.id, id));
+      .where(
+        and(
+          eq(passwordResetCodes.userId, userId),
+          eq(passwordResetCodes.resetTokenHash, tokenHash),
+          isNull(passwordResetCodes.tokenUsedAt),
+          sql`${passwordResetCodes.tokenExpiresAt} > now()`,
+        ),
+      )
+      .returning({ userId: passwordResetCodes.userId });
+
+    return rows[0] ?? null;
   }
 }

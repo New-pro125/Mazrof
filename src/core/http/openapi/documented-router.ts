@@ -44,27 +44,33 @@ export class DocumentedRouter {
     contract: RouteContract,
     handlers: RequestHandler[],
   ): void {
+    const canonicalPath = this.fullPath(path);
     this.registry.register({
       method,
-      path: this.fullPath(path),
+      path: canonicalPath,
       contract,
     });
 
+    const capture: RequestHandler = (req, _res, next) => {
+      req.canonicalRoutePath = canonicalPath;
+      next();
+    };
+
     switch (method) {
       case 'get':
-        this.router.get(path, ...handlers);
+        this.router.get(path, capture, ...handlers);
         break;
       case 'post':
-        this.router.post(path, ...handlers);
+        this.router.post(path, capture, ...handlers);
         break;
       case 'put':
-        this.router.put(path, ...handlers);
+        this.router.put(path, capture, ...handlers);
         break;
       case 'patch':
-        this.router.patch(path, ...handlers);
+        this.router.patch(path, capture, ...handlers);
         break;
       case 'delete':
-        this.router.delete(path, ...handlers);
+        this.router.delete(path, capture, ...handlers);
         break;
     }
   }

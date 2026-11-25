@@ -3,6 +3,7 @@ import { inject, injectable } from 'inversify';
 import type { AppConfig } from '@/core/config/app.config.js';
 import { CORE_TYPES } from '@/core/container/core.types.js';
 import { NOTIFICATION_QUEUE_NAME } from '@/modules/notifications/data/notification-queue-name.js';
+import type { NotificationEnqueuer } from '@/modules/notifications/logic/ports/notification-enqueuer.js';
 import type { RedisClient } from '@/types/redis.js';
 
 export interface NotificationDeliveryJob {
@@ -11,7 +12,7 @@ export interface NotificationDeliveryJob {
 
 /** Owns the durable delivery queue; job IDs match outbox IDs so enqueues deduplicate. */
 @injectable()
-export class NotificationDeliveryQueue {
+export class NotificationDeliveryQueue implements NotificationEnqueuer {
   private queue: Queue<NotificationDeliveryJob> | null = null;
 
   constructor(

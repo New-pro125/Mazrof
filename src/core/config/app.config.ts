@@ -1,5 +1,17 @@
 import 'dotenv/config';
 import { EnvironmentReader } from '@/core/config/environment.reader.js';
+import {
+  NOTIFICATION_PROVIDERS,
+  NotificationConfig,
+  type NotificationConfigOptions,
+} from '@/core/config/notification.config.js';
+import { MediaUploadPolicy } from '@/modules/media/logic/media-upload-policy.js';
+
+export {
+  NotificationConfig,
+  type NotificationConfigOptions,
+  type NotificationProvider,
+} from '@/core/config/notification.config.js';
 
 export type NodeEnvironment = 'development' | 'test' | 'production';
 export type LogLevel = 'fatal' | 'error' | 'warn' | 'info' | 'debug' | 'trace' | 'silent';
@@ -169,12 +181,16 @@ export class ClamAvConfig {
     readonly host: string,
     readonly port: number,
     readonly timeoutMs: number,
+    readonly maxResponseBytes: number,
   ) {
     if (!Number.isInteger(port) || port <= 0 || port > 65_535) {
       throw new Error('CLAMAV_PORT must be a valid TCP port');
     }
     if (!Number.isInteger(timeoutMs) || timeoutMs <= 0) {
       throw new Error('CLAMAV_TIMEOUT_MS must be a positive integer');
+    }
+    if (!Number.isSafeInteger(maxResponseBytes) || maxResponseBytes <= 0) {
+      throw new Error('MEDIA_CLAMAV_MAX_RESPONSE_BYTES must be a positive integer');
     }
   }
 }
@@ -342,132 +358,6 @@ export class GroupConfig {
   }
 }
 
-export type NotificationProvider = 'webpush' | 'logging';
-
-const NOTIFICATION_PROVIDERS: readonly NotificationProvider[] = ['webpush', 'logging'];
-
-interface NotificationVapidConfig {
-  readonly subject: string | null;
-  readonly publicKey: string | null;
-  readonly privateKey: string | null;
-}
-
-export class NotificationConfig {
-  readonly enabled: boolean;
-  readonly encryptionKey: Buffer | null;
-  readonly provider: NotificationProvider;
-  readonly vapidSubject: string | null;
-  readonly vapidPublicKey: string | null;
-  readonly vapidPrivateKey: string | null;
-  readonly maxTargetsPerUser: number;
-  readonly queueConcurrency: number;
-  readonly maxAttempts: number;
-  readonly backoffMs: number;
-  readonly reconcileBatchSize: number;
-  readonly relayIntervalMs: number;
-
-  constructor(
-    enabled: boolean,
-    encryptionKeyBase64Url: string | undefined,
-    provider: NotificationProvider,
-    vapidSubject: string | undefined,
-    vapidPublicKey: string | undefined,
-    vapidPrivateKey: string | undefined,
-    maxTargetsPerUser: number,
-    queueConcurrency: number,
-    maxAttempts: number,
-    backoffMs: number,
-    reconcileBatchSize: number,
-    relayIntervalMs: number,
-  ) {
-    if (!NOTIFICATION_PROVIDERS.includes(provider)) {
-      throw new Error('NOTIFICATION_PROVIDER must be one of: webpush, logging');
-    }
-
-    this.enabled = enabled;
-    this.encryptionKey = enabled ? this.readEncryptionKey(encryptionKeyBase64Url) : null;
-
-    const vapid = this.resolveVapid(
-      enabled,
-      provider,
-      vapidSubject,
-      vapidPublicKey,
-      vapidPrivateKey,
-    );
-
-    this.provider = provider;
-    this.vapidSubject = vapid.subject;
-    this.vapidPublicKey = vapid.publicKey;
-    this.vapidPrivateKey = vapid.privateKey;
-
-    this.assertPositive('NOTIFICATION_MAX_TARGETS_PER_USER', maxTargetsPerUser);
-    this.assertPositive('NOTIFICATION_QUEUE_CONCURRENCY', queueConcurrency);
-    this.assertPositive('NOTIFICATION_MAX_ATTEMPTS', maxAttempts);
-    this.assertPositive('NOTIFICATION_BACKOFF_MS', backoffMs);
-    this.assertPositive('NOTIFICATION_RECONCILE_BATCH_SIZE', reconcileBatchSize);
-    this.assertPositive('NOTIFICATION_RELAY_INTERVAL_MS', relayIntervalMs);
-
-    this.maxTargetsPerUser = maxTargetsPerUser;
-    this.queueConcurrency = queueConcurrency;
-    this.maxAttempts = maxAttempts;
-    this.backoffMs = backoffMs;
-    this.reconcileBatchSize = reconcileBatchSize;
-    this.relayIntervalMs = relayIntervalMs;
-  }
-
-  private readEncryptionKey(encoded: string | undefined): Buffer {
-    this.assertRequired('NOTIFICATION_TARGET_ENCRYPTION_KEY', encoded);
-
-    const key = Buffer.from(encoded, 'base64url');
-
-    if (key.length !== 32) {
-      throw new Error('NOTIFICATION_TARGET_ENCRYPTION_KEY must be a base64url 32-byte value');
-    }
-
-    return key;
-  }
-
-  private resolveVapid(
-    enabled: boolean,
-    provider: NotificationProvider,
-    subject: string | undefined,
-    publicKey: string | undefined,
-    privateKey: string | undefined,
-  ): NotificationVapidConfig {
-    if (!enabled || provider === 'logging') {
-      return { subject: null, publicKey: null, privateKey: null };
-    }
-
-    this.assertRequired('NOTIFICATION_VAPID_SUBJECT', subject);
-    this.assertRequired('NOTIFICATION_VAPID_PUBLIC_KEY', publicKey);
-    this.assertRequired('NOTIFICATION_VAPID_PRIVATE_KEY', privateKey);
-
-    if (!/^(mailto:.+|https:\/\/.+)$/.test(subject)) {
-      throw new Error('NOTIFICATION_VAPID_SUBJECT must be a mailto: or https: URL');
-    }
-    if (!/^[A-Za-z0-9_-]+$/.test(publicKey)) {
-      throw new Error('NOTIFICATION_VAPID_PUBLIC_KEY must be a base64url value');
-    }
-    if (!/^[A-Za-z0-9_-]+$/.test(privateKey)) {
-      throw new Error('NOTIFICATION_VAPID_PRIVATE_KEY must be a base64url value');
-    }
-
-    return { subject, publicKey, privateKey };
-  }
-
-  private assertRequired(name: string, value: string | undefined): asserts value is string {
-    if (value === undefined) {
-      throw new Error(`Missing required environment variable: ${name}`);
-    }
-  }
-
-  private assertPositive(name: string, value: number): void {
-    if (!Number.isInteger(value) || value <= 0) {
-      throw new Error(`${name} must be a positive integer`);
-    }
-  }
-}
-
 export class AppConfig {
   readonly nodeEnv: NodeEnvironment;
   readonly port: number;
@@ -495,6 +385,7 @@ export class AppConfig {
   readonly pinCleanup: PinCleanupConfig;
   readonly selfDestructCleanup: SelfDestructCleanupConfig;
   readonly media: MediaConfig;
+  readonly mediaUploadPolicy: MediaUploadPolicy;
   readonly clamAv: ClamAvConfig;
   readonly captcha: CaptchaConfig;
   readonly mfa: MfaConfig;
@@ -509,36 +400,42 @@ export class AppConfig {
   readonly oauthFailureRedirect: string;
   readonly oauthMfaRedirect: string;
 
-  constructor() {
-    const env = new EnvironmentReader();
+  constructor(reader: EnvironmentReader = new EnvironmentReader()) {
+    const env = reader;
 
     this.nodeEnv = env.readEnum('NODE_ENV', NODE_ENVIRONMENTS, 'development');
-    this.port = env.readNumber('PORT', 4000);
+    this.port = env.readPositiveInteger('PORT', 4000);
     this.appOrigin = env.readString('APP_ORIGIN', 'http://localhost:5173');
     this.docsEnabled = env.readBoolean('DOCS_ENABLED', this.nodeEnv !== 'production');
 
+    const origins = env.readCsv('APP_ORIGINS');
+    const configuredContentTypes = env.readCsv('MEDIA_ALLOWED_CONTENT_TYPES');
+    const contentTypes =
+      configuredContentTypes.length > 0 ? configuredContentTypes : [...DEFAULT_MEDIA_CONTENT_TYPES];
+    this.mediaUploadPolicy = MediaUploadPolicy.from(contentTypes.join(','));
+
     this.http = new HttpConfig(
-      env.readNumber('HTTP_BODY_LIMIT_BYTES', 262_144),
-      env.readNumber('HTTP_REQUEST_TIMEOUT_MS', 300_000),
-      env.readNumber('HTTP_HEADERS_TIMEOUT_MS', 66_000),
-      env.readNumber('HTTP_KEEP_ALIVE_TIMEOUT_MS', 65_000),
-      env.readNumber('HTTP_CONNECTIONS_CHECK_INTERVAL_MS', 30_000),
-      env.readNumber('HTTP_MAX_REQUESTS_PER_SOCKET', 1_000),
-      env.readNumber('HTTP_MAX_HEADER_SIZE_BYTES', 16_384),
-      env.readNumber('HTTP_SHUTDOWN_TIMEOUT_MS', 15_000),
-      env.readNumber('HTTP_COMPRESSION_THRESHOLD_BYTES', 1_024),
+      env.readPositiveInteger('HTTP_BODY_LIMIT_BYTES', 262_144),
+      env.readPositiveInteger('HTTP_REQUEST_TIMEOUT_MS', 300_000),
+      env.readPositiveInteger('HTTP_HEADERS_TIMEOUT_MS', 66_000),
+      env.readPositiveInteger('HTTP_KEEP_ALIVE_TIMEOUT_MS', 65_000),
+      env.readPositiveInteger('HTTP_CONNECTIONS_CHECK_INTERVAL_MS', 30_000),
+      env.readPositiveInteger('HTTP_MAX_REQUESTS_PER_SOCKET', 1_000),
+      env.readPositiveInteger('HTTP_MAX_HEADER_SIZE_BYTES', 16_384),
+      env.readPositiveInteger('HTTP_SHUTDOWN_TIMEOUT_MS', 15_000),
+      env.readPositiveInteger('HTTP_COMPRESSION_THRESHOLD_BYTES', 1_024),
       env.readBoolean('METRICS_ENABLED', this.nodeEnv !== 'production'),
       env.readOptional('METRICS_TOKEN'),
-      env.readNumber('HEALTH_CACHE_TTL_MS', 5_000),
-      this.parseTrustProxy(env.readString('TRUST_PROXY', 'false')),
-      this.parseOrigins(env.readString('APP_ORIGINS', this.appOrigin)),
+      env.readPositiveInteger('HEALTH_CACHE_TTL_MS', 5_000),
+      AppConfig.parseTrustProxy(env.readString('TRUST_PROXY', 'false')),
+      origins.length > 0 ? origins : [this.appOrigin],
     );
 
     this.databaseUrl = env.readRequired('DATABASE_URL');
-    this.databasePoolMax = env.readNumber('DB_POOL_MAX', 10);
-    this.databaseStatementTimeoutMs = env.readNumber('DB_STATEMENT_TIMEOUT_MS', 5000);
-    this.databaseIdleTimeoutMs = env.readNumber('DB_IDLE_TIMEOUT_MS', 30000);
-    this.databaseConnectionTimeoutMs = env.readNumber('DB_CONNECTION_TIMEOUT_MS', 5000);
+    this.databasePoolMax = env.readPositiveInteger('DB_POOL_MAX', 10);
+    this.databaseStatementTimeoutMs = env.readPositiveInteger('DB_STATEMENT_TIMEOUT_MS', 5000);
+    this.databaseIdleTimeoutMs = env.readPositiveInteger('DB_IDLE_TIMEOUT_MS', 30000);
+    this.databaseConnectionTimeoutMs = env.readPositiveInteger('DB_CONNECTION_TIMEOUT_MS', 5000);
     this.redisUrl = env.readRequired('REDIS_URL');
 
     const accessTokenPrivateKey = env.readOptional('ACCESS_TOKEN_PRIVATE_KEY');
@@ -547,10 +444,10 @@ export class AppConfig {
       accessTokenPrivateKey === undefined ? null : Buffer.from(accessTokenPrivateKey, 'base64url'),
       env.readString('ACCESS_TOKEN_ISSUER', 'inversify-messenger'),
       env.readString('ACCESS_TOKEN_AUDIENCE', 'inversify-messenger'),
-      env.readNumber('ACCESS_TOKEN_TTL_SECONDS', 900),
-      env.readNumber('REFRESH_TOKEN_TTL_SECONDS', 2_592_000),
-      env.readNumber('OAUTH_GRANT_TTL_SECONDS', 60),
-      env.readNumber('OAUTH_STATE_TTL_SECONDS', 600),
+      env.readPositiveInteger('ACCESS_TOKEN_TTL_SECONDS', 900),
+      env.readPositiveInteger('REFRESH_TOKEN_TTL_SECONDS', 2_592_000),
+      env.readPositiveInteger('OAUTH_GRANT_TTL_SECONDS', 60),
+      env.readPositiveInteger('OAUTH_STATE_TTL_SECONDS', 600),
       env.readString('OAUTH_STATE_COOKIE_NAME', 'inversify.oauth'),
       this.nodeEnv === 'production',
     );
@@ -558,47 +455,49 @@ export class AppConfig {
     this.logLevel = env.readEnum('LOG_LEVEL', LOG_LEVELS, 'info');
 
     this.lockout = new LockoutConfig(
-      env.readNumber('AUTH_MAX_FAILED_ATTEMPTS', 5),
-      env.readNumber('AUTH_LOCKOUT_WINDOW_SECONDS', 900),
-      env.readNumber('AUTH_LOCKOUT_SECONDS', 900),
+      env.readPositiveInteger('AUTH_MAX_FAILED_ATTEMPTS', 5),
+      env.readPositiveInteger('AUTH_LOCKOUT_WINDOW_SECONDS', 900),
+      env.readPositiveInteger('AUTH_LOCKOUT_SECONDS', 900),
     );
 
     this.otp = new OtpConfig(
-      env.readNumber('OTP_TTL_SECONDS', 600),
-      env.readNumber('OTP_MAX_ATTEMPTS', 5),
-      env.readNumber('OTP_RESEND_COOLDOWN_SECONDS', 60),
-      env.readNumber('OTP_RESET_TOKEN_TTL_SECONDS', 600),
+      env.readPositiveInteger('OTP_TTL_SECONDS', 600),
+      env.readPositiveInteger('OTP_MAX_ATTEMPTS', 5),
+      env.readInteger('OTP_RESEND_COOLDOWN_SECONDS', 60),
+      env.readPositiveInteger('OTP_RESET_TOKEN_TTL_SECONDS', 600),
     );
 
     this.verification = new EmailVerificationConfig(
-      env.readNumber('EMAIL_VERIFICATION_TTL_SECONDS', 86_400),
-      env.readNumber('EMAIL_VERIFICATION_MAX_ATTEMPTS', 5),
-      env.readNumber('EMAIL_VERIFICATION_RESEND_COOLDOWN_SECONDS', 60),
+      env.readPositiveInteger('EMAIL_VERIFICATION_TTL_SECONDS', 86_400),
+      env.readPositiveInteger('EMAIL_VERIFICATION_MAX_ATTEMPTS', 5),
+      env.readInteger('EMAIL_VERIFICATION_RESEND_COOLDOWN_SECONDS', 60),
     );
 
-    this.stories = new StoryConfig(env.readNumber('STORY_TTL_SECONDS', 86_400));
+    this.stories = new StoryConfig(env.readPositiveInteger('STORY_TTL_SECONDS', 86_400));
 
-    this.groups = new GroupConfig(env.readNumber('GROUP_MAX_MEMBERS', 256));
+    this.groups = new GroupConfig(env.readPositiveInteger('GROUP_MAX_MEMBERS', 256));
 
-    this.notifications = new NotificationConfig(
-      env.readBoolean('NOTIFICATIONS_ENABLED', true),
-      env.readOptional('NOTIFICATION_TARGET_ENCRYPTION_KEY'),
-      env.readEnum('NOTIFICATION_PROVIDER', NOTIFICATION_PROVIDERS, 'webpush'),
-      env.readOptional('NOTIFICATION_VAPID_SUBJECT'),
-      env.readOptional('NOTIFICATION_VAPID_PUBLIC_KEY'),
-      env.readOptional('NOTIFICATION_VAPID_PRIVATE_KEY'),
-      env.readNumber('NOTIFICATION_MAX_TARGETS_PER_USER', 20),
-      env.readNumber('NOTIFICATION_QUEUE_CONCURRENCY', 5),
-      env.readNumber('NOTIFICATION_MAX_ATTEMPTS', 5),
-      env.readNumber('NOTIFICATION_BACKOFF_MS', 1000),
-      env.readNumber('NOTIFICATION_RECONCILE_BATCH_SIZE', 500),
-      env.readNumber('NOTIFICATION_RELAY_INTERVAL_MS', 60000),
+    this.notifications = NotificationConfig.from({
+      enabled: env.readBoolean('NOTIFICATIONS_ENABLED', true),
+      targetEncryptionKey: env.readOptional('NOTIFICATION_TARGET_ENCRYPTION_KEY'),
+      provider: env.readEnum('NOTIFICATION_PROVIDER', NOTIFICATION_PROVIDERS, 'webpush'),
+      vapidSubject: env.readOptional('NOTIFICATION_VAPID_SUBJECT'),
+      vapidPublicKey: env.readOptional('NOTIFICATION_VAPID_PUBLIC_KEY'),
+      vapidPrivateKey: env.readOptional('NOTIFICATION_VAPID_PRIVATE_KEY'),
+      maxTargetsPerUser: env.readPositiveInteger('NOTIFICATION_MAX_TARGETS_PER_USER', 20),
+      queueConcurrency: env.readPositiveInteger('NOTIFICATION_QUEUE_CONCURRENCY', 5),
+      maxAttempts: env.readPositiveInteger('NOTIFICATION_MAX_ATTEMPTS', 5),
+      backoffMs: env.readPositiveInteger('NOTIFICATION_BACKOFF_MS', 1000),
+      reconcileBatchSize: env.readPositiveInteger('NOTIFICATION_RECONCILE_BATCH_SIZE', 500),
+      relayIntervalMs: env.readPositiveInteger('NOTIFICATION_RELAY_INTERVAL_MS', 60000),
+    } satisfies NotificationConfigOptions);
+
+    this.pinCleanup = new PinCleanupConfig(
+      env.readPositiveInteger('PIN_CLEANUP_INTERVAL_MINUTES', 5),
     );
-
-    this.pinCleanup = new PinCleanupConfig(env.readNumber('PIN_CLEANUP_INTERVAL_MINUTES', 5));
 
     this.selfDestructCleanup = new SelfDestructCleanupConfig(
-      env.readNumber('SELF_DESTRUCT_CLEANUP_INTERVAL_MINUTES', 5),
+      env.readPositiveInteger('SELF_DESTRUCT_CLEANUP_INTERVAL_MINUTES', 5),
     );
 
     this.media = new MediaConfig(
@@ -608,18 +507,17 @@ export class AppConfig {
       env.readRequired('MEDIA_ACCESS_KEY_ID'),
       env.readRequired('MEDIA_SECRET_ACCESS_KEY'),
       env.readBoolean('MEDIA_FORCE_PATH_STYLE', true),
-      env.readNumber('MEDIA_MAX_BYTES', 52_428_800),
-      this.parseCsv(
-        env.readString('MEDIA_ALLOWED_CONTENT_TYPES', DEFAULT_MEDIA_CONTENT_TYPES.join(',')),
-      ),
-      env.readNumber('MEDIA_PRESIGN_TTL_SECONDS', 300),
+      env.readPositiveInteger('MEDIA_MAX_BYTES', 52_428_800),
+      [...this.mediaUploadPolicy.contentTypes],
+      env.readPositiveInteger('MEDIA_PRESIGN_TTL_SECONDS', 300),
       env.readBoolean('MEDIA_SCAN_REQUIRED', true),
     );
 
     this.clamAv = new ClamAvConfig(
       env.readString('CLAMAV_HOST', '127.0.0.1'),
-      env.readNumber('CLAMAV_PORT', 3310),
-      env.readNumber('CLAMAV_TIMEOUT_MS', 10_000),
+      env.readInteger('CLAMAV_PORT', 3310),
+      env.readPositiveInteger('CLAMAV_TIMEOUT_MS', 10_000),
+      env.readPositiveInteger('MEDIA_CLAMAV_MAX_RESPONSE_BYTES', 65_536),
     );
 
     this.captcha = new CaptchaConfig(
@@ -629,7 +527,7 @@ export class AppConfig {
         'CAPTCHA_VERIFY_URL',
         'https://challenges.cloudflare.com/turnstile/v0/siteverify',
       ),
-      env.readNumber('CAPTCHA_TIMEOUT_MS', 5_000),
+      env.readPositiveInteger('CAPTCHA_TIMEOUT_MS', 5_000),
       env.readOptional('CAPTCHA_EXPECTED_HOSTNAME') ?? null,
       env.readOptional('CAPTCHA_EXPECTED_ACTION') ?? null,
     );
@@ -640,21 +538,21 @@ export class AppConfig {
       env.readBoolean('MFA_ENABLED', true),
       env.readString('MFA_ISSUER', 'inversify-passport'),
       mfaEncryptionKey === undefined ? null : Buffer.from(mfaEncryptionKey, 'base64url'),
-      env.readNumber('MFA_TOTP_WINDOW', 1),
-      env.readNumber('MFA_CHALLENGE_TTL_SECONDS', 300),
-      env.readNumber('MFA_CHALLENGE_MAX_ATTEMPTS', 5),
-      env.readNumber('MFA_ENROLLMENT_TTL_SECONDS', 600),
-      env.readNumber('MFA_RECOVERY_CODE_COUNT', 10),
+      env.readPositiveInteger('MFA_TOTP_WINDOW', 1),
+      env.readPositiveInteger('MFA_CHALLENGE_TTL_SECONDS', 300),
+      env.readPositiveInteger('MFA_CHALLENGE_MAX_ATTEMPTS', 5),
+      env.readPositiveInteger('MFA_ENROLLMENT_TTL_SECONDS', 600),
+      env.readPositiveInteger('MFA_RECOVERY_CODE_COUNT', 10),
     );
 
     this.smtp = new SmtpConfig(
       env.readOptional('SMTP_HOST'),
-      env.readNumber('SMTP_PORT', 587),
+      env.readPositiveInteger('SMTP_PORT', 587),
       env.readBoolean('SMTP_SECURE', false),
       env.readOptional('SMTP_USER'),
       env.readOptional('SMTP_PASS'),
       env.readString('SMTP_FROM', 'no-reply@example.com'),
-      env.readNumber('SMTP_TIMEOUT_MS', 10_000),
+      env.readPositiveInteger('SMTP_TIMEOUT_MS', 10_000),
     );
 
     this.github = new OAuthProviderConfig(
@@ -698,7 +596,12 @@ export class AppConfig {
     this.oauthMfaRedirect = env.readString('OAUTH_MFA_REDIRECT', `${this.appOrigin}/auth/mfa`);
   }
 
-  private parseTrustProxy(raw: string): boolean | number | string {
+  /** Builds config from an explicit environment source without global mutation. */
+  static from(reader: EnvironmentReader): AppConfig {
+    return new AppConfig(reader);
+  }
+
+  private static parseTrustProxy(raw: string): boolean | number | string {
     if (raw === 'true') {
       return 1;
     }
@@ -710,37 +613,5 @@ export class AppConfig {
     const hops = Number(raw);
 
     return Number.isInteger(hops) && hops >= 0 ? hops : raw;
-  }
-
-  private parseCsv(raw: string): readonly string[] {
-    const seen = new Set<string>();
-    const values: string[] = [];
-
-    for (const part of raw.split(',')) {
-      const value = part.trim();
-
-      if (value.length > 0 && !seen.has(value)) {
-        seen.add(value);
-        values.push(value);
-      }
-    }
-
-    return values;
-  }
-
-  private parseOrigins(raw: string): readonly string[] {
-    const seen = new Set<string>();
-    const origins: string[] = [];
-
-    for (const part of raw.split(',')) {
-      const origin = part.trim();
-
-      if (origin.length > 0 && !seen.has(origin)) {
-        seen.add(origin);
-        origins.push(origin);
-      }
-    }
-
-    return origins;
   }
 }

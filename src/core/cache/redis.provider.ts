@@ -6,6 +6,8 @@ import type { RedisClient } from '@/types/redis.js';
 export class RedisProvider {
   readonly client: RedisClient;
 
+  private disposePromise: Promise<void> | undefined;
+
   constructor(config: AppConfig, logger: Logger) {
     this.client = createClient({ url: config.redisUrl });
 
@@ -18,7 +20,9 @@ export class RedisProvider {
     await this.client.connect();
   }
 
-  async dispose(): Promise<void> {
-    await this.client.quit();
+  dispose(): Promise<void> {
+    this.disposePromise ??= this.client.quit().then(() => undefined);
+
+    return this.disposePromise;
   }
 }

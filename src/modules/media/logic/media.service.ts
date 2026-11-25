@@ -19,8 +19,14 @@ import type {
 } from '@/core/media/media-access.port.js';
 import type { MediaReferenceReader } from '@/core/media/media-reference.port.js';
 import type { MediaObjectRecord } from '@/modules/media/logic/entities/media-object-record.js';
+import {
+  MediaScanCommitter,
+  type ScanOutcome,
+} from '@/modules/media/logic/media-scan-committer.js';
+import type { MediaUploadPolicy } from '@/modules/media/logic/media-upload-policy.js';
 import type { MediaObjectRepository } from '@/modules/media/logic/ports/media-object.repository.js';
 import type {
+  ObjectMetadata,
   ObjectStore,
   PresignedDownload,
   PresignedUpload,
@@ -43,13 +49,12 @@ export interface DownloadTicket extends PresignedDownload {
 
 export type FinalizeResult = DownloadTicket;
 
-type ScanOutcome =
-  | { verdict: 'infected'; signature: string }
-  | { verdict: 'clean'; sha256: string };
-
 /** Owns the complete upload lifecycle; adapters and persistence stay behind ports. */
 @injectable()
 export class MediaService {
+  private readonly policy: MediaUploadPolicy;
+  private readonly committer: MediaScanCommitter;
+
   constructor(
     @inject(MEDIA_TYPES.MediaObjectRepository)
     private readonly objects: MediaObjectRepository,
@@ -58,18 +63,13 @@ export class MediaService {
     @inject(CORE_TYPES.Config) private readonly config: AppConfig,
     @inject(CORE_TYPES.MediaReferenceReader)
     private readonly references: MediaReferenceReader,
-  ) {}
+  ) {
+    this.policy = config.mediaUploadPolicy;
+    this.committer = new MediaScanCommitter(objects);
+  }
 
   async initiate(userId: string, contentType: string, sizeBytes: number): Promise<UploadTicket> {
-    const media = this.config.media;
-
-    if (!media.allowedContentTypes.includes(contentType)) {
-      throw new InvalidMediaInputException(`Unsupported media content type: ${contentType}`);
-    }
-
-    if (!Number.isSafeInteger(sizeBytes) || sizeBytes < 1 || sizeBytes > media.maxBytes) {
-      throw new InvalidMediaInputException('Media size is outside the configured limit');
-    }
+    this.assertUploadPolicy(contentType, sizeBytes);
 
     const record = await this.objects.create({ ownerUserId: userId, contentType, sizeBytes });
     const upload = await this.store.presignPut(record.objectKey, contentType, sizeBytes);
@@ -96,51 +96,12 @@ export class MediaService {
       throw new MediaNotFoundException('Uploaded object was not found');
     }
 
-    const versionId = head.versionId;
+    await this.verifyStoredObject(record, head);
 
-    if (head.contentType !== record.contentType || head.sizeBytes !== record.sizeBytes) {
-      await this.objects.markFailed(
-        mediaId,
-        userId,
-        'Uploaded object metadata does not match ticket',
-        versionId,
-      );
-      throw new InvalidMediaInputException('Uploaded object metadata does not match the ticket');
-    }
-
-    let sha256: string | null = null;
-
-    if (this.config.media.scanRequired) {
-      let outcome: ScanOutcome;
-
-      try {
-        outcome = await this.scanWithHash(record.objectKey, versionId);
-      } catch (error) {
-        if (error instanceof ObjectStoreException) {
-          await this.failStorageScan(mediaId, userId, versionId);
-        }
-        throw error;
-      }
-
-      if (outcome.verdict === 'infected') {
-        await this.objects.transitionToQuarantined(
-          mediaId,
-          userId,
-          outcome.signature,
-          null,
-          versionId,
-        );
-        throw new MediaInfectedException();
-      }
-
-      sha256 = outcome.sha256;
-    }
-
-    const ready = await this.objects.transitionToReady(mediaId, userId, sha256, versionId);
-
-    if (ready === null) {
-      throw new MediaNotReadyException();
-    }
+    const outcome: ScanOutcome = this.config.media.scanRequired
+      ? await this.scanForRecord(record, head.versionId)
+      : { verdict: 'clean', sha256: null };
+    const ready = await this.commitScanOutcome(record, outcome, head.versionId);
 
     return this.toDownloadTicket(ready);
   }
@@ -175,19 +136,8 @@ export class MediaService {
     return this.toAsset(record);
   }
 
-  // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: mirrors finalize with extra storage, byte-count, and outage-detail guards
   async storeAndScan(userId: string, input: IncomingMediaUpload): Promise<MediaAsset> {
-    if (!this.config.media.allowedContentTypes.includes(input.contentType)) {
-      throw new InvalidMediaInputException(`Unsupported media content type: ${input.contentType}`);
-    }
-
-    if (
-      !Number.isSafeInteger(input.sizeBytes) ||
-      input.sizeBytes < 1 ||
-      input.sizeBytes > this.config.media.maxBytes
-    ) {
-      throw new InvalidMediaInputException('Media size is outside the configured limit');
-    }
+    this.assertUploadPolicy(input.contentType, input.sizeBytes);
 
     const record = await this.objects.create({
       ownerUserId: userId,
@@ -223,57 +173,26 @@ export class MediaService {
       throw new MediaNotFoundException('Uploaded object was not found');
     }
 
-    if (head.contentType !== record.contentType || head.sizeBytes !== record.sizeBytes) {
-      await this.objects.markFailed(
-        record.id,
-        userId,
-        'Uploaded object metadata does not match ticket',
-        head.versionId,
-      );
-      throw new InvalidMediaInputException('Uploaded object metadata does not match the ticket');
-    }
+    await this.verifyStoredObject(record, head);
 
-    let sha256: string | null = null;
-    if (this.config.media.scanRequired) {
-      let outcome: ScanOutcome;
-
-      try {
-        outcome = await this.scanWithHash(record.objectKey, head.versionId);
-      } catch (error) {
-        if (error instanceof ObjectStoreException) {
-          await this.failStorageScan(record.id, userId, head.versionId);
-          throw error;
-        }
-        if (
-          error instanceof VirusScannerException ||
-          error instanceof MediaScanUnavailableException
-        ) {
-          throw new MediaScanUnavailableException(undefined, {
-            details: { mediaId: record.id },
-            cause: error,
-          });
-        }
-        throw error;
+    let outcome: ScanOutcome;
+    try {
+      outcome = this.config.media.scanRequired
+        ? await this.scanForRecord(record, head.versionId)
+        : { verdict: 'clean', sha256: null };
+    } catch (error) {
+      // scanWithHash() converts raw scanner failures, so only the outage code
+      // needs the mediaId detail here; storage errors are already marked failed.
+      if (error instanceof MediaScanUnavailableException) {
+        throw new MediaScanUnavailableException(undefined, {
+          details: { mediaId: record.id },
+          cause: error,
+        });
       }
-
-      if (outcome.verdict === 'infected') {
-        await this.objects.transitionToQuarantined(
-          record.id,
-          userId,
-          outcome.signature,
-          null,
-          head.versionId,
-        );
-        throw new MediaInfectedException();
-      }
-      sha256 = outcome.sha256;
+      throw error;
     }
 
-    const ready = await this.objects.transitionToReady(record.id, userId, sha256, head.versionId);
-    if (ready === null) {
-      throw new MediaNotReadyException();
-    }
-    return this.toAsset(ready);
+    return this.toAsset(await this.commitScanOutcome(record, outcome, head.versionId));
   }
 
   async signForReader(mediaId: string): Promise<MediaDownload> {
@@ -306,6 +225,60 @@ export class MediaService {
     if (await this.references.hasLiveReferences(mediaId)) {
       throw new MediaInUseException();
     }
+  }
+
+  private assertUploadPolicy(contentType: string, bytes: number): void {
+    this.policy.assert(contentType, bytes);
+
+    if (bytes > this.config.media.maxBytes) {
+      throw new InvalidMediaInputException('Media size is outside the configured limit');
+    }
+  }
+
+  private async verifyStoredObject(record: MediaObjectRecord, head: ObjectMetadata): Promise<void> {
+    if (head.contentType === record.contentType && head.sizeBytes === record.sizeBytes) {
+      return;
+    }
+
+    await this.objects.markFailed(
+      record.id,
+      record.ownerUserId,
+      'Uploaded object metadata does not match ticket',
+      head.versionId,
+    );
+    throw new InvalidMediaInputException('Uploaded object metadata does not match the ticket');
+  }
+
+  private async scanForRecord(
+    record: MediaObjectRecord,
+    versionId: string | null,
+  ): Promise<ScanOutcome> {
+    try {
+      return await this.scanWithHash(record.objectKey, versionId);
+    } catch (error) {
+      if (error instanceof ObjectStoreException) {
+        await this.failStorageScan(record.id, record.ownerUserId, versionId);
+      }
+      throw error;
+    }
+  }
+
+  private async commitScanOutcome(
+    record: MediaObjectRecord,
+    outcome: ScanOutcome,
+    versionId: string | null,
+  ): Promise<MediaObjectRecord> {
+    const committed = await this.committer.commit(record, outcome, versionId);
+
+    if (committed === null) {
+      throw new MediaNotReadyException();
+    }
+
+    if (outcome.verdict === 'infected') {
+      throw new MediaInfectedException();
+    }
+
+    return committed;
   }
 
   private toAsset(record: MediaObjectRecord): MediaAsset {

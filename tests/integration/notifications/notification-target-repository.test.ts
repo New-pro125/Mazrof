@@ -7,6 +7,14 @@ import type { NotificationTargetRepository } from '@/modules/notifications/logic
 import { AuthFixture } from '../../fixtures/auth.fixture.js';
 import { TestApp } from '../../helpers/test-app.js';
 
+function required<T>(value: T | null): T {
+  if (value === null) {
+    throw new Error('Expected a notification target record');
+  }
+
+  return value;
+}
+
 describe('PostgresNotificationTargetRepository', () => {
   let app: TestApp;
   let auth: AuthFixture;
@@ -31,16 +39,18 @@ describe('PostgresNotificationTargetRepository', () => {
   it('creates a UUIDv7 target, lists it active, and never returns the raw handle', async () => {
     const user = await auth.createUser();
     const sealed = cipher.encrypt('opaque-handle-abcd');
-    const record = await repository.create({
-      userId: user.id,
-      platform: 'web',
-      handleCiphertext: sealed.ciphertext,
-      handleIv: sealed.iv,
-      handleAuthTag: sealed.authTag,
-      handleHash: sealed.hash,
-      handleHint: sealed.hint,
-      label: 'Browser',
-    });
+    const record = required(
+      await repository.createWithinLimit(user.id, 20, {
+        userId: user.id,
+        platform: 'web',
+        handleCiphertext: sealed.ciphertext,
+        handleIv: sealed.iv,
+        handleAuthTag: sealed.authTag,
+        handleHash: sealed.hash,
+        handleHint: sealed.hint,
+        label: 'Browser',
+      }),
+    );
 
     expect(() => z.uuid({ version: 'v7' }).parse(record.id)).not.toThrow();
     expect(record).toMatchObject({
@@ -58,26 +68,28 @@ describe('PostgresNotificationTargetRepository', () => {
     const owner = await auth.createUser();
     const other = await auth.createUser();
     const sealed = cipher.encrypt('scoped-handle-0001');
-    const record = await repository.create({
-      userId: owner.id,
-      platform: 'ios',
-      handleCiphertext: sealed.ciphertext,
-      handleIv: sealed.iv,
-      handleAuthTag: sealed.authTag,
-      handleHash: sealed.hash,
-      handleHint: sealed.hint,
-      label: null,
-    });
+    const record = required(
+      await repository.createWithinLimit(owner.id, 20, {
+        userId: owner.id,
+        platform: 'ios',
+        handleCiphertext: sealed.ciphertext,
+        handleIv: sealed.iv,
+        handleAuthTag: sealed.authTag,
+        handleHash: sealed.hash,
+        handleHint: sealed.hint,
+        label: null,
+      }),
+    );
 
     expect(await repository.findActiveById(owner.id, record.id)).toMatchObject({ id: record.id });
     expect(await repository.findActiveById(other.id, record.id)).toBeNull();
-    expect(await repository.countActive(owner.id)).toBe(1);
+    expect(await repository.listActive(owner.id)).toHaveLength(1);
 
     expect(await repository.revoke(owner.id, record.id, new Date())).toBe(true);
     expect(await repository.revoke(owner.id, record.id, new Date())).toBe(false);
     expect(await repository.findActiveById(owner.id, record.id)).toBeNull();
     expect(await repository.listActive(owner.id)).toEqual([]);
-    expect(await repository.countActive(owner.id)).toBe(0);
+    expect(await repository.listActive(owner.id)).toHaveLength(0);
   });
 
   it('wraps duplicate active handles as a unique constraint exception', async () => {
@@ -94,10 +106,12 @@ describe('PostgresNotificationTargetRepository', () => {
       label: null,
     };
 
-    await repository.create(input);
+    expect(await repository.createWithinLimit(user.id, 20, input)).not.toBeNull();
 
-    await expect(repository.create(input)).rejects.toBeInstanceOf(UniqueConstraintException);
-    expect(await repository.countActive(user.id)).toBe(1);
+    await expect(repository.createWithinLimit(user.id, 20, input)).rejects.toBeInstanceOf(
+      UniqueConstraintException,
+    );
+    expect(await repository.listActive(user.id)).toHaveLength(1);
   });
 
   it('allows only one concurrent target when the active limit is one', async () => {
@@ -120,6 +134,6 @@ describe('PostgresNotificationTargetRepository', () => {
 
     expect(created).toHaveLength(1);
     expect(results.filter((result) => result === null)).toHaveLength(4);
-    expect(await repository.countActive(user.id)).toBe(1);
+    expect(await repository.listActive(user.id)).toHaveLength(1);
   });
 });

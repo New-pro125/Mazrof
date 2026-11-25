@@ -24,5 +24,11 @@ export const prekeyReplenishmentSchema = z.object({
   oneTimePrekeys: z.array(oneTimePrekeySchema).min(1).max(100),
 });
 
+/** Keyset page of device registrations, ordered by device id. */
+export const deviceListQuerySchema = z.object({
+  limit: z.coerce.number().int().min(1).max(100).default(50),
+  cursor: z.uuid().optional(),
+});
+
 export const userParamsSchema = z.object({ userId: z.uuid() });
 export const bundleParamsSchema = z.object({ userId: z.uuid(), deviceId: z.uuid() });

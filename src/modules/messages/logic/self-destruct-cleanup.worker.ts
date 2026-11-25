@@ -1,4 +1,4 @@
-import { type Job, Queue, Worker } from 'bullmq';
+import type { Job } from 'bullmq';
 import { inject, injectable } from 'inversify';
 import type { Logger } from 'pino';
 import type { AppConfig } from '@/core/config/app.config.js';
@@ -7,6 +7,7 @@ import type { MediaAccess } from '@/core/media/media-access.port.js';
 import type { MentionService } from '@/modules/messages/logic/mention.service.js';
 import type { MessageRepository } from '@/modules/messages/logic/ports/message.repository.js';
 import type { MessagePinRepository } from '@/modules/messages/logic/ports/message-pin.repository.js';
+import { RepeatableCleanupWorker } from '@/modules/messages/logic/repeatable-cleanup.worker.js';
 import { MESSAGES_TYPES } from '@/modules/messages/messages.types.js';
 import type { RedisClient } from '@/types/redis.js';
 
@@ -18,54 +19,39 @@ const MAX_BATCHES = 100;
 
 /** Owns the repeatable job that scrubs elapsed self-destructing messages. */
 @injectable()
-export class SelfDestructCleanupWorker {
-  private queue: Queue | null = null;
-  private worker: Worker | null = null;
+export class SelfDestructCleanupWorker extends RepeatableCleanupWorker<{ scrubbed: number }> {
+  private readonly messages: MessageRepository;
+  private readonly pins: MessagePinRepository;
+  private readonly mentions: MentionService;
+  private readonly getMediaAccess: () => MediaAccess;
+  private readonly logger: Logger;
 
   constructor(
-    @inject(MESSAGES_TYPES.MessageRepository) private readonly messages: MessageRepository,
-    @inject(MESSAGES_TYPES.MessagePinRepository) private readonly pins: MessagePinRepository,
-    @inject(MESSAGES_TYPES.MentionService) private readonly mentions: MentionService,
-    @inject(CORE_TYPES.MediaAccessProvider) private readonly getMediaAccess: () => MediaAccess,
-    @inject(CORE_TYPES.RedisClient) private readonly redis: RedisClient,
-    @inject(CORE_TYPES.Config) private readonly config: AppConfig,
-    @inject(CORE_TYPES.Logger) private readonly logger: Logger,
-  ) {}
-
-  async start(): Promise<void> {
-    if (this.queue !== null) {
-      return;
-    }
-
-    const connection = this.redis;
-    this.queue = new Queue(QUEUE_NAME, { connection });
-    this.worker = new Worker(QUEUE_NAME, (job: Job) => this.process(job), {
-      connection,
-      concurrency: 1,
+    @inject(MESSAGES_TYPES.MessageRepository) messages: MessageRepository,
+    @inject(MESSAGES_TYPES.MessagePinRepository) pins: MessagePinRepository,
+    @inject(MESSAGES_TYPES.MentionService) mentions: MentionService,
+    @inject(CORE_TYPES.MediaAccessProvider) getMediaAccess: () => MediaAccess,
+    @inject(CORE_TYPES.RedisClient) redis: RedisClient,
+    @inject(CORE_TYPES.Config) config: AppConfig,
+    @inject(CORE_TYPES.Logger) logger: Logger,
+  ) {
+    super({
+      connection: redis,
+      queueName: QUEUE_NAME,
+      jobName: JOB_NAME,
+      repeatKey: REPEAT_KEY,
+      intervalMs: config.selfDestructCleanup.intervalMinutes * 60_000,
+      loggerLabel: 'Self-destruct cleanup',
+      logger,
     });
-    this.worker.on('error', (error: Error) => {
-      this.logger.error({ err: error }, 'Self-destruct cleanup worker error');
-    });
-    this.worker.on('failed', (job, error) => {
-      this.logger.error({ err: error, jobId: job?.id }, 'Self-destruct cleanup job failed');
-    });
-
-    await this.queue.upsertJobScheduler(
-      REPEAT_KEY,
-      { every: this.config.selfDestructCleanup.intervalMinutes * 60_000 },
-      {
-        name: JOB_NAME,
-        data: {},
-        opts: { removeOnComplete: true, removeOnFail: 100 },
-      },
-    );
+    this.messages = messages;
+    this.pins = pins;
+    this.mentions = mentions;
+    this.getMediaAccess = getMediaAccess;
+    this.logger = logger;
   }
 
-  isRunning(): boolean {
-    return this.worker?.isRunning() ?? false;
-  }
-
-  async process(_job?: Job): Promise<{ scrubbed: number }> {
+  override async process(_job?: Job): Promise<{ scrubbed: number }> {
     let scrubbed = 0;
 
     for (let batch = 0; batch < MAX_BATCHES; batch += 1) {
@@ -96,20 +82,5 @@ export class SelfDestructCleanupWorker {
     this.logger.info({ scrubbed }, 'Expired self-destructing message cleanup completed');
 
     return { scrubbed };
-  }
-
-  async close(): Promise<void> {
-    const worker = this.worker;
-    const queue = this.queue;
-    this.worker = null;
-    this.queue = null;
-
-    if (worker) {
-      await worker.close();
-    }
-
-    if (queue) {
-      await queue.close();
-    }
   }
 }

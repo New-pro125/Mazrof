@@ -1,7 +1,8 @@
 import type { Router } from 'express';
 import type { Container } from 'inversify';
-import type { MediaRateLimiter } from '@/core/http/middleware/rate-limit.js';
+import type { RedisRateLimiter } from '@/core/http/middleware/rate-limit.js';
 import type { AppModule } from '@/core/modules/app.module.js';
+import type { ObjectStore } from '@/modules/media/logic/ports/object-store.js';
 import { MediaContainer } from '@/modules/media/media.container.js';
 import { MEDIA_TYPES } from '@/modules/media/media.types.js';
 import type { MediaRouter } from '@/modules/media/web/routes/media.router.js';
@@ -19,12 +20,11 @@ export class MediaModule implements AppModule {
   }
 
   configure(): void {
-    this.mediaContainer.get<MediaRateLimiter>(MEDIA_TYPES.MediaRateLimiter).initialize();
+    this.mediaContainer.get<RedisRateLimiter>(MEDIA_TYPES.MediaRateLimiter).initialize();
   }
 
-  dispose(): Promise<void> {
+  async dispose(): Promise<void> {
+    await this.mediaContainer.get<ObjectStore>(MEDIA_TYPES.ObjectStore).dispose?.();
     this.mediaContainer.unbindAll();
-
-    return Promise.resolve();
   }
 }

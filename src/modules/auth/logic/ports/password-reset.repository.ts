@@ -7,6 +7,10 @@ export interface CreatePasswordResetCodeInput {
   requestedIp: string | null;
 }
 
+export interface PasswordResetClaimResult {
+  userId: string;
+}
+
 export interface PasswordResetRepository {
   lastCreatedAt(userId: string): Promise<Date | null>;
   invalidateActive(userId: string): Promise<void>;
@@ -15,5 +19,5 @@ export interface PasswordResetRepository {
   incrementAttempts(id: string): Promise<void>;
   markOtpVerified(id: string, tokenHash: string, tokenExpiresAt: Date): Promise<void>;
   findByTokenHash(tokenHash: string): Promise<PasswordResetCodeRecord | null>;
-  markTokenUsed(id: string): Promise<void>;
+  claimResetToken(userId: string, tokenHash: string): Promise<PasswordResetClaimResult | null>;
 }

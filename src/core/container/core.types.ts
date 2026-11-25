@@ -5,6 +5,7 @@ export const CORE_TYPES = {
   PgPool: Symbol.for('Core.PgPool'),
   Db: Symbol.for('Core.Db'),
   RedisClient: Symbol.for('Core.RedisClient'),
+  RateLimiterFactory: Symbol.for('Core.RateLimiterFactory'),
 
   Passport: Symbol.for('Core.Passport'),
 
@@ -28,6 +29,7 @@ export const CORE_TYPES = {
   NotificationMuteReader: Symbol.for('Core.NotificationMuteReader'),
   RequireAuth: Symbol.for('Core.RequireAuth'),
   RequireVerifiedEmail: Symbol.for('Core.RequireVerifiedEmail'),
+  PrincipalReader: Symbol.for('Core.PrincipalReader'),
 
   ApiResponse: Symbol.for('Core.ApiResponse'),
   ErrorMapper: Symbol.for('Core.ErrorMapper'),
@@ -35,6 +37,7 @@ export const CORE_TYPES = {
   OpenApiRegistry: Symbol.for('Core.OpenApiRegistry'),
   ApiDocumentBuilder: Symbol.for('Core.ApiDocumentBuilder'),
   Metrics: Symbol.for('Core.Metrics'),
+  MetricsRouter: Symbol.for('Core.MetricsRouter'),
 
   HttpRequest: Symbol.for('Core.HttpRequest'),
 } as const;

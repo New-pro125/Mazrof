@@ -20,12 +20,13 @@ export class ClamAvVirusScanner implements VirusScanner {
   ) {}
 
   scan(stream: Readable): Promise<ScanResult> {
-    const { host, port, timeoutMs } = this.config.clamAv;
+    const { host, port, timeoutMs, maxResponseBytes } = this.config.clamAv;
 
     return new Promise<ScanResult>((resolve, reject) => {
       const socket: Socket = connect({ host, port });
       const decoder = new StringDecoder('utf8');
       let response = '';
+      let responseSize = 0;
       let settled = false;
       let socketReady = false;
       let streamEnded = stream.readableEnded;
@@ -54,9 +55,9 @@ export class ClamAvVirusScanner implements VirusScanner {
       };
 
       // Fail closed with a sanitized error; never propagate raw socket or protocol text.
-      const fail = (): void => {
+      const fail = (message = 'Virus scan failed'): void => {
         if (cleanup()) {
-          reject(new VirusScannerException('Virus scan failed'));
+          reject(new VirusScannerException(message));
         }
       };
 
@@ -92,6 +93,11 @@ export class ClamAvVirusScanner implements VirusScanner {
       socket.on('drain', onDrain);
       socket.on('data', (chunk: Buffer) => {
         if (settled) {
+          return;
+        }
+        responseSize += Buffer.byteLength(chunk);
+        if (responseSize > maxResponseBytes) {
+          fail('ClamAV response too large');
           return;
         }
         response += decoder.write(chunk);

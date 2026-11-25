@@ -165,8 +165,7 @@ export class TokenService {
   }
 
   async revokeSession(userId: string, sessionId: string): Promise<ActiveSessionRecord | null> {
-    const sessions = await this.refreshTokens.listActiveForUser(userId);
-    const target = sessions.find((session) => session.id === sessionId);
+    const target = await this.refreshTokens.findActiveByIdAndUser(userId, sessionId);
 
     if (!target) {
       return null;

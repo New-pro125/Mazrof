@@ -1,6 +1,10 @@
 import { Container } from 'inversify';
 import { CORE_TYPES } from '@/core/container/core.types.js';
-import { MediaRateLimiter } from '@/core/http/middleware/rate-limit.js';
+import {
+  RATE_LIMITER_OPTIONS,
+  type RedisRateLimiter,
+  type RedisRateLimiterFactory,
+} from '@/core/http/middleware/rate-limit.js';
 import { RequestScopeMiddleware } from '@/core/http/middleware/request-scope.js';
 import type { MediaAccess } from '@/core/media/media-access.port.js';
 import { ClamAvVirusScanner } from '@/modules/media/data/clamav-virus.scanner.js';
@@ -25,8 +29,12 @@ export class MediaContainer extends Container {
     this.bind<RequestScopeMiddleware>(MEDIA_TYPES.RequestScope).toConstantValue(
       new RequestScopeMiddleware(this),
     );
-    this.bind<MediaRateLimiter>(MEDIA_TYPES.MediaRateLimiter)
-      .to(MediaRateLimiter)
+    this.bind<RedisRateLimiter>(MEDIA_TYPES.MediaRateLimiter)
+      .toDynamicValue(() =>
+        this.get<RedisRateLimiterFactory>(CORE_TYPES.RateLimiterFactory).create(
+          RATE_LIMITER_OPTIONS.media,
+        ),
+      )
       .inSingletonScope();
     this.bind(MediaObjectKeyFactory).toSelf().inSingletonScope();
     this.bind(MEDIA_TYPES.MediaObjectKeyFactory).toConstantValue(this.get(MediaObjectKeyFactory));

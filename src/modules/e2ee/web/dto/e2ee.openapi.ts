@@ -8,6 +8,7 @@ import {
 import type { RouteContract } from '@/core/http/openapi/openapi.types.js';
 import {
   bundleParamsSchema,
+  deviceListQuerySchema,
   deviceRegistrationSchema,
   prekeyReplenishmentSchema,
   userParamsSchema,
@@ -68,7 +69,10 @@ export const e2eeContracts = {
     operationId: 'e2ee.listDevices',
     tags: ['E2EE'],
     summary: 'List the caller registered devices',
+    description:
+      'Returns at most 50 devices by default, ordered by device id. Pass meta.pagination.nextCursor as cursor to continue; the page size is capped at 100.',
     security: bearerSecurity,
+    request: { query: deviceListQuerySchema },
     responses: {
       200: { description: 'Registered devices', schema: deviceListResponse },
       ...commonErrorResponses,
@@ -79,9 +83,9 @@ export const e2eeContracts = {
     tags: ['E2EE'],
     summary: 'List the public devices registered by another user',
     description:
-      'Lets an authenticated client discover a peer device before fetching its bundle. The peer does not need to authenticate. Only public key material and rotation metadata are returned; clients must verify that identitySignature is a valid Ed25519 signature by signingPublicKey over the UTF-8 bytes `e2ee-identity:` followed by the raw identityPublicKey bytes.',
+      'Lets an authenticated client discover a peer device before fetching its bundle. The peer does not need to authenticate. Only public key material and rotation metadata are returned; clients must verify that identitySignature is a valid Ed25519 signature by signingPublicKey over the UTF-8 bytes `e2ee-identity:` followed by the raw identityPublicKey bytes. Returns at most 50 devices by default; pass meta.pagination.nextCursor as cursor to continue.',
     security: bearerSecurity,
-    request: { params: userParamsSchema },
+    request: { params: userParamsSchema, query: deviceListQuerySchema },
     responses: {
       200: { description: 'The peer public devices', schema: deviceListResponse },
       ...commonErrorResponses,

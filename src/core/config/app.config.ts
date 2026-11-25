@@ -5,6 +5,7 @@ import {
   NotificationConfig,
   type NotificationConfigOptions,
 } from '@/core/config/notification.config.js';
+import { MediaUploadPolicy } from '@/modules/media/logic/media-upload-policy.js';
 
 export {
   NotificationConfig,
@@ -180,12 +181,16 @@ export class ClamAvConfig {
     readonly host: string,
     readonly port: number,
     readonly timeoutMs: number,
+    readonly maxResponseBytes: number,
   ) {
     if (!Number.isInteger(port) || port <= 0 || port > 65_535) {
       throw new Error('CLAMAV_PORT must be a valid TCP port');
     }
     if (!Number.isInteger(timeoutMs) || timeoutMs <= 0) {
       throw new Error('CLAMAV_TIMEOUT_MS must be a positive integer');
+    }
+    if (!Number.isSafeInteger(maxResponseBytes) || maxResponseBytes <= 0) {
+      throw new Error('MEDIA_CLAMAV_MAX_RESPONSE_BYTES must be a positive integer');
     }
   }
 }
@@ -380,6 +385,7 @@ export class AppConfig {
   readonly pinCleanup: PinCleanupConfig;
   readonly selfDestructCleanup: SelfDestructCleanupConfig;
   readonly media: MediaConfig;
+  readonly mediaUploadPolicy: MediaUploadPolicy;
   readonly clamAv: ClamAvConfig;
   readonly captcha: CaptchaConfig;
   readonly mfa: MfaConfig;
@@ -403,7 +409,10 @@ export class AppConfig {
     this.docsEnabled = env.readBoolean('DOCS_ENABLED', this.nodeEnv !== 'production');
 
     const origins = env.readCsv('APP_ORIGINS');
-    const allowedContentTypes = env.readCsv('MEDIA_ALLOWED_CONTENT_TYPES');
+    const configuredContentTypes = env.readCsv('MEDIA_ALLOWED_CONTENT_TYPES');
+    const contentTypes =
+      configuredContentTypes.length > 0 ? configuredContentTypes : [...DEFAULT_MEDIA_CONTENT_TYPES];
+    this.mediaUploadPolicy = MediaUploadPolicy.from(contentTypes.join(','));
 
     this.http = new HttpConfig(
       env.readPositiveInteger('HTTP_BODY_LIMIT_BYTES', 262_144),
@@ -499,7 +508,7 @@ export class AppConfig {
       env.readRequired('MEDIA_SECRET_ACCESS_KEY'),
       env.readBoolean('MEDIA_FORCE_PATH_STYLE', true),
       env.readPositiveInteger('MEDIA_MAX_BYTES', 52_428_800),
-      allowedContentTypes.length > 0 ? allowedContentTypes : [...DEFAULT_MEDIA_CONTENT_TYPES],
+      [...this.mediaUploadPolicy.contentTypes],
       env.readPositiveInteger('MEDIA_PRESIGN_TTL_SECONDS', 300),
       env.readBoolean('MEDIA_SCAN_REQUIRED', true),
     );
@@ -508,6 +517,7 @@ export class AppConfig {
       env.readString('CLAMAV_HOST', '127.0.0.1'),
       env.readInteger('CLAMAV_PORT', 3310),
       env.readPositiveInteger('CLAMAV_TIMEOUT_MS', 10_000),
+      env.readPositiveInteger('MEDIA_CLAMAV_MAX_RESPONSE_BYTES', 65_536),
     );
 
     this.captcha = new CaptchaConfig(

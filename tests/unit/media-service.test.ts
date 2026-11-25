@@ -15,6 +15,7 @@ import { ObjectStoreException, VirusScannerException } from '@/core/errors/repos
 import type { MediaReferenceReader } from '@/core/media/media-reference.port.js';
 import { MediaObjectRecord } from '@/modules/media/logic/entities/media-object-record.js';
 import { MediaService } from '@/modules/media/logic/media.service.js';
+import { MediaUploadPolicy } from '@/modules/media/logic/media-upload-policy.js';
 import type { MediaObjectRepository } from '@/modules/media/logic/ports/media-object.repository.js';
 import type { ObjectStore } from '@/modules/media/logic/ports/object-store.js';
 import type { ScanResult, VirusScanner } from '@/modules/media/logic/ports/virus-scanner.js';
@@ -226,6 +227,7 @@ class FakeScanner implements VirusScanner {
 
 const config = (scanRequired = true): AppConfig =>
   ({
+    mediaUploadPolicy: MediaUploadPolicy.from('image/png,application/pdf'),
     media: {
       bucket: 'bucket',
       region: 'us-east-1',

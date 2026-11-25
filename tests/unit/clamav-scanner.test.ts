@@ -87,7 +87,9 @@ const startServer = async (reply: string | null): Promise<number> => {
 
 const scannerFor = (port: number, timeoutMs = 1000): ClamAvVirusScanner =>
   new ClamAvVirusScanner(
-    { clamAv: { host: '127.0.0.1', port, timeoutMs } } as AppConfig,
+    {
+      clamAv: { host: '127.0.0.1', port, timeoutMs, maxResponseBytes: 65_536 },
+    } as AppConfig,
     new ClamAvProtocol(),
   );
 

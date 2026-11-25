@@ -166,6 +166,12 @@ export class S3ObjectStore implements ObjectStore {
     }
   }
 
+  dispose(): Promise<void> {
+    this.client.destroy();
+
+    return Promise.resolve();
+  }
+
   private isMissingObject(error: unknown): boolean {
     if (typeof error !== 'object' || error === null) {
       return false;

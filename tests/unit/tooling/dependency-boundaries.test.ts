@@ -7,7 +7,7 @@ describe('dependency boundaries', () => {
 
     for (const token of [
       "name: 'no-cross-feature-imports'",
-      "^dist/src/modules/([^/]+)/",
+      '^dist/src/modules/([^/]+)/',
       "'^dist/src/modules/$1/'",
       "name: 'no-core-to-modules'",
       '^dist/src/core/http/principal\\\\.reader\\\\.js$',
@@ -20,7 +20,7 @@ describe('dependency boundaries', () => {
 
   it('runs dependency-cruiser as a verify gate before build', () => {
     const pkg = JSON.parse(readFileSync('package.json', 'utf8')) as {
-      scripts: Record<string, string>;
+      scripts: { 'deps:check'?: string; verify?: string };
       devDependencies: Record<string, string>;
     };
 

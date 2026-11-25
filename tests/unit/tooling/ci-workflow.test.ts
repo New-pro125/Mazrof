@@ -8,7 +8,7 @@ describe('verify workflow', () => {
     const yaml = workflow();
     const required = [
       'pull_request:',
-      'branches: [main]',
+      'branches: [ main ]',
       'permissions:',
       'contents: read',
       'node-version: 24',

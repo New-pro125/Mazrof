@@ -87,11 +87,11 @@
     "id": "T2",
     "source": "quality-refactor ledger line 8",
     "summary": "No automated dependency-boundary lint and no src/packages scaffold",
-    "status": "deferred",
-    "rationale": "Scheduled for Task 3: add dependency-cruiser without scaffolding src/packages.",
+    "status": "fixed",
+    "rationale": "Dependency-cruiser now enforces runtime module boundaries with two recorded exceptions.",
     "evidence": [
-      "docs/superpowers/specs/2026-11-25-deferred-minors-followup-design.md",
-      "docs/superpowers/plans/2026-11-25-deferred-minors-followup.md"
+      ".dependency-cruiser.js",
+      "tests/unit/tooling/dependency-boundaries.test.ts"
     ],
     "task": "Task 3"
   },

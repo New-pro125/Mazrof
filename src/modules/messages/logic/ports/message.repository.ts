@@ -73,6 +73,17 @@ export interface MessageRepository {
   /** Soft-deletes a message once; false when it is missing or already deleted. */
   markDeleted(chatId: string, id: string, deletedAt: Date): Promise<boolean>;
 
+  /**
+   * Soft-deletes a message and removes its mention/pin metadata in one
+   * transaction. External media release stays outside the transaction.
+   */
+  softDeleteWithCleanup(
+    chatId: string,
+    id: string,
+    userId: string,
+    deletedAt: Date,
+  ): Promise<MessageRecord>;
+
   /** Whether any message still points at the media object and is not deleted. */
   hasLiveMediaReferences(mediaId: string): Promise<boolean>;
 

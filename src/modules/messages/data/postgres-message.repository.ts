@@ -2,7 +2,15 @@ import { and, asc, desc, eq, gt, inArray, isNull, lt, lte, ne, or, sql } from 'd
 import { inject, injectable } from 'inversify';
 import { CORE_TYPES } from '@/core/container/core.types.js';
 import type { AppDatabase } from '@/core/database/database.provider.js';
-import { chatMembers, chats, messageSearchVector, messages } from '@/core/database/schema/index.js';
+import {
+  chatMembers,
+  chats,
+  messageMentions,
+  messagePins,
+  messageSearchVector,
+  messages,
+} from '@/core/database/schema/index.js';
+import { NotFoundException } from '@/core/errors/http.error.js';
 import { PersistenceException } from '@/core/errors/repository.error.js';
 import { MessageMapper, messageSelection } from '@/modules/messages/data/message.mapper.js';
 import type { MessageRecord } from '@/modules/messages/logic/entities/message-record.js';
@@ -241,6 +249,52 @@ export class PostgresMessageRepository implements MessageRepository {
       return rows.length > 0;
     } catch (error) {
       throw new PersistenceException('Failed to delete message', { cause: error });
+    }
+  }
+
+  async softDeleteWithCleanup(
+    chatId: string,
+    id: string,
+    _userId: string,
+    deletedAt: Date,
+  ): Promise<MessageRecord> {
+    try {
+      return await this.db.transaction(async (tx) => {
+        const rows = await tx
+          .update(messages)
+          .set({
+            deletedAt,
+            mediaId: null,
+            mediaKind: null,
+            caption: null,
+            durationMs: null,
+            width: null,
+            height: null,
+          })
+          .where(and(eq(messages.chatId, chatId), eq(messages.id, id), isNull(messages.deletedAt)))
+          .returning(messageSelection);
+
+        const row = rows[0];
+
+        if (!row) {
+          throw new NotFoundException('Message not found');
+        }
+
+        await tx
+          .delete(messageMentions)
+          .where(and(eq(messageMentions.chatId, chatId), eq(messageMentions.messageId, id)));
+        await tx
+          .delete(messagePins)
+          .where(and(eq(messagePins.chatId, chatId), eq(messagePins.messageId, id)));
+
+        return this.mapper.toRecord(row);
+      });
+    } catch (error) {
+      if (error instanceof NotFoundException) {
+        throw error;
+      }
+
+      throw new PersistenceException('Failed to delete message with cleanup', { cause: error });
     }
   }
 

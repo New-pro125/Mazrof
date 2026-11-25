@@ -16,6 +16,7 @@ import type { ChatPermissionService } from '@/modules/messages/logic/chat-permis
 import { MessageRecord } from '@/modules/messages/logic/entities/message-record.js';
 import { MediaKindPolicy } from '@/modules/messages/logic/media-kind.policy.js';
 import { MessageService } from '@/modules/messages/logic/message.service.js';
+import { MessageSendCoordinator } from '@/modules/messages/logic/message-send-coordinator.js';
 import type { MessagingPolicy } from '@/modules/messages/logic/messaging-policy.service.js';
 import type { ChatRepository } from '@/modules/messages/logic/ports/chat.repository.js';
 import type { ChatMemberRepository } from '@/modules/messages/logic/ports/chat-member.repository.js';
@@ -75,6 +76,10 @@ function setup(chatType: 'direct' | 'secret' | 'group' | 'channel' = 'direct') {
       deleted.push('msg1');
       return Promise.resolve(true);
     },
+    softDeleteWithCleanup: () => {
+      deleted.push('msg1');
+      return Promise.resolve(record());
+    },
     editBody: () => Promise.resolve(record()),
     listByChat: () => Promise.resolve([]),
   };
@@ -114,24 +119,31 @@ function setup(chatType: 'direct' | 'secret' | 'group' | 'channel' = 'direct') {
     },
     assertDeletable: () => Promise.resolve(undefined),
   } as MediaAccess;
-  const service = new MessageService(
+  const coordinator = new MessageSendCoordinator(
     messages as never,
+    chats as never,
     policy as never,
+    permissions as unknown as ChatPermissionService,
+    members as never,
+    { clearOnSend: () => Promise.resolve() } as never,
+    {
+      sync: () => Promise.resolve([]),
+      hideForMessage: () => Promise.resolve(),
+    } as never,
+    { publish: () => Promise.resolve() } as never,
+    { warn: () => undefined } as never,
+  );
+  const service = new MessageService(
+    coordinator,
     chats as never,
     members as never,
-    { removeForMessage: () => Promise.resolve() } as never,
     {} as never,
     {} as never,
     mediaAccess,
     new MediaKindPolicy(),
-    { clearOnSend: () => Promise.resolve() } as never,
-    {
-      sync: () => Promise.resolve(),
-      hideForMessage: () => Promise.resolve(),
-    } as never,
-    { warn: () => undefined } as never,
-    { publish: () => Promise.resolve() } as never,
     permissions as unknown as ChatPermissionService,
+    messages as never,
+    policy as never,
   );
   return { service, created, deleted, released, lookups, stores, permissions };
 }

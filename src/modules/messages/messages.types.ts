@@ -21,6 +21,8 @@ export const MESSAGES_TYPES = {
   ChatInviteService: Symbol.for('Messages.GroupInviteService'),
   ChatInviteTokenFactory: Symbol.for('Messages.GroupInviteTokenFactory'),
   MessageService: Symbol.for('Messages.MessageService'),
+  MessageSendCoordinator: Symbol.for('Messages.MessageSendCoordinator'),
+  MentionInboxPresenter: Symbol.for('Messages.MentionInboxPresenter'),
   SearchService: Symbol.for('Messages.SearchService'),
   PinService: Symbol.for('Messages.PinService'),
   PinCleanupWorker: Symbol.for('Messages.PinCleanupWorker'),

@@ -269,80 +269,50 @@ export class PostgresChatMemberRepository implements ChatMemberRepository {
     }
   }
 
-  async addMany(
+  addMany(
     chatId: string,
     userIds: readonly string[],
     maxMembers: number,
   ): Promise<{ added: ChatMemberRecord[]; full: boolean }> {
-    const uniqueIds = [...new Set(userIds.map((id) => id.toLowerCase()))];
-
-    if (uniqueIds.length === 0) {
-      return { added: [], full: false };
-    }
-
-    try {
-      return await this.db.transaction(async (tx) => {
-        const locked = await tx
-          .select({ id: chats.id })
-          .from(chats)
-          .where(eq(chats.id, chatId))
-          .limit(1)
-          .for('update');
-
-        if (!locked[0]) {
-          throw new PersistenceException('Failed to add group members: chat not found');
-        }
-
-        const active = await tx
-          .select({ userId: chatMembers.userId })
-          .from(chatMembers)
-          .where(and(eq(chatMembers.chatId, chatId), isNull(chatMembers.leftAt)));
-        const activeIds = new Set(active.map((row) => row.userId));
-        const newcomers = uniqueIds.filter((id) => !activeIds.has(id));
-
-        if (activeIds.size + newcomers.length > maxMembers) {
-          return { added: [], full: true };
-        }
-
-        const added: ChatMemberRecord[] = [];
-
-        for (const userId of newcomers) {
-          const rows = await tx
-            .insert(chatMembers)
-            .values({ chatId, userId, role: 'member' })
-            .onConflictDoUpdate({
-              target: [chatMembers.chatId, chatMembers.userId],
-              set: { leftAt: null, joinedAt: sql`now()` },
-            })
-            .returning(chatMemberSelection);
-
-          const row = rows[0];
-
-          if (!row) {
-            throw new PersistenceException('PostgreSQL did not return the added membership');
-          }
-
-          added.push(this.mapper.toRecord(row));
-        }
-
-        return { added, full: false };
-      });
-    } catch (error) {
-      if (error instanceof PersistenceException) {
-        throw error;
-      }
-
-      throw new PersistenceException('Failed to add group members', { cause: error });
-    }
+    return this.addMembersWithCap({
+      chatId,
+      userIds,
+      role: 'member',
+      maxMembers,
+      forceRole: false,
+      errorContext: 'group members',
+    });
   }
 
-  async addInvitee(
+  addInvitee(
     chatId: string,
     userIds: readonly string[],
     role: 'member' | 'subscriber',
     maxMembers: number | null,
   ): Promise<{ added: ChatMemberRecord[]; full: boolean }> {
-    const uniqueIds = [...new Set(userIds.map((id) => id.toLowerCase()))];
+    return this.addMembersWithCap({
+      chatId,
+      userIds,
+      role,
+      maxMembers,
+      forceRole: true,
+      errorContext: 'invitee',
+    });
+  }
+
+  /**
+   * One locked admission transaction for both member additions and invite
+   * redemption. Only invitees force an existing membership's role.
+   */
+  private async addMembersWithCap(input: {
+    chatId: string;
+    userIds: readonly string[];
+    role: ChatMemberRole;
+    maxMembers: number | null;
+    forceRole: boolean;
+    errorContext: string;
+  }): Promise<{ added: ChatMemberRecord[]; full: boolean }> {
+    const uniqueIds = [...new Set(input.userIds.map((id) => id.toLowerCase()))];
 
     if (uniqueIds.length === 0) {
       return { added: [], full: false };
@@ -353,41 +323,46 @@ export class PostgresChatMemberRepository implements ChatMemberRepository {
         const locked = await tx
           .select({ id: chats.id })
           .from(chats)
-          .where(eq(chats.id, chatId))
+          .where(eq(chats.id, input.chatId))
           .limit(1)
           .for('update');
 
         if (!locked[0]) {
-          throw new PersistenceException('Failed to add invitee: chat not found');
+          throw new PersistenceException(`Failed to add ${input.errorContext}: chat not found`);
         }
 
         const active = await tx
           .select({ userId: chatMembers.userId })
           .from(chatMembers)
-          .where(and(eq(chatMembers.chatId, chatId), isNull(chatMembers.leftAt)));
+          .where(and(eq(chatMembers.chatId, input.chatId), isNull(chatMembers.leftAt)));
         const activeIds = new Set(active.map((row) => row.userId));
         const newcomers = uniqueIds.filter((id) => !activeIds.has(id));
 
-        if (maxMembers !== null && activeIds.size + newcomers.length > maxMembers) {
+        if (input.maxMembers !== null && activeIds.size + newcomers.length > input.maxMembers) {
           return { added: [], full: true };
         }
 
+        const set = input.forceRole
+          ? { role: input.role, leftAt: null, joinedAt: sql`now()` }
+          : { leftAt: null, joinedAt: sql`now()` };
         const added: ChatMemberRecord[] = [];
 
         for (const userId of newcomers) {
           const rows = await tx
             .insert(chatMembers)
-            .values({ chatId, userId, role })
+            .values({ chatId: input.chatId, userId, role: input.role })
             .onConflictDoUpdate({
               target: [chatMembers.chatId, chatMembers.userId],
-              set: { role, leftAt: null, joinedAt: sql`now()` },
+              set,
             })
             .returning(chatMemberSelection);
 
           const row = rows[0];
 
           if (!row) {
-            throw new PersistenceException('PostgreSQL did not return the invited membership');
+            throw new PersistenceException(
+              `PostgreSQL did not return the added ${input.errorContext} membership`,
+            );
           }
 
           added.push(this.mapper.toRecord(row));
@@ -400,7 +375,7 @@ export class PostgresChatMemberRepository implements ChatMemberRepository {
         throw error;
       }
 
-      throw new PersistenceException('Failed to add invitee', { cause: error });
+      throw new PersistenceException(`Failed to add ${input.errorContext}`, { cause: error });
     }
   }
 

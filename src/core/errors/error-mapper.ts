@@ -17,52 +17,34 @@ export interface ErrorMapping {
   shouldLog: boolean;
 }
 
-const STATUS_BY_DOMAIN_CODE: Partial<Record<ErrorCode, number>> = {
-  [ErrorCode.VALIDATION_ERROR]: 400,
-  [ErrorCode.UNAUTHORIZED]: 401,
-  [ErrorCode.FORBIDDEN]: 403,
-  [ErrorCode.NOT_FOUND]: 404,
-  [ErrorCode.CONFLICT]: 409,
-  [ErrorCode.ACCOUNT_LOCKED]: 423,
-  [ErrorCode.EMAIL_NOT_VERIFIED]: 403,
-  [ErrorCode.USER_BLOCKED]: 403,
-  [ErrorCode.NOT_CHAT_MEMBER]: 403,
-  [ErrorCode.GROUP_FULL]: 409,
-  [ErrorCode.OWNER_CANNOT_LEAVE]: 409,
-  [ErrorCode.OWNER_ROLE_IMMUTABLE]: 409,
-  [ErrorCode.GROUP_INVITE_NOT_FOUND]: 404,
-  [ErrorCode.GROUP_INVITE_INVALID]: 404,
-  [ErrorCode.CHANNEL_ADMIN_REQUIRED]: 403,
-  [ErrorCode.CAPTCHA_REQUIRED]: 400,
-  [ErrorCode.CAPTCHA_INVALID]: 400,
-  [ErrorCode.CAPTCHA_UNAVAILABLE]: 503,
-  [ErrorCode.RATE_LIMITED]: 429,
-  [ErrorCode.OTP_EXPIRED]: 400,
-  [ErrorCode.OTP_INVALID]: 400,
-  [ErrorCode.MFA_REQUIRED]: 401,
-  [ErrorCode.MFA_INVALID_CODE]: 401,
-  [ErrorCode.MFA_CHALLENGE_EXPIRED]: 401,
-  [ErrorCode.MFA_ALREADY_ENABLED]: 409,
-  [ErrorCode.MFA_NOT_ENABLED]: 409,
-  [ErrorCode.MFA_NOT_ENROLLED]: 400,
-  [ErrorCode.MFA_ENROLLMENT_EXPIRED]: 400,
-  [ErrorCode.MFA_DISABLED]: 400,
-  [ErrorCode.OAUTH_FAILED]: 401,
-  [ErrorCode.PROVIDER_DISABLED]: 404,
-  [ErrorCode.REFRESH_TOKEN_INVALID]: 401,
-  [ErrorCode.OAUTH_GRANT_INVALID]: 401,
-  [ErrorCode.E2EE_DEVICE_CONFLICT]: 409,
-  [ErrorCode.E2EE_DEVICE_NOT_FOUND]: 404,
-  [ErrorCode.E2EE_PREKEY_EXHAUSTED]: 409,
-  [ErrorCode.E2EE_NOT_ALLOWED]: 403,
-  [ErrorCode.MEDIA_SCAN_UNAVAILABLE]: 503,
-  [ErrorCode.MEDIA_INFECTED]: 422,
-  [ErrorCode.MEDIA_NOT_READY]: 409,
-  [ErrorCode.MEDIA_IN_USE]: 409,
-  [ErrorCode.NOTIFICATION_TARGET_NOT_FOUND]: 404,
-  [ErrorCode.NOTIFICATION_TARGET_LIMIT_EXCEEDED]: 409,
-  [ErrorCode.UNSUPPORTED_HANDLE]: 400,
-};
+/** Codes shared by the core and auth flows; modules register their own codes. */
+const CORE_DOMAIN_STATUSES: ReadonlyArray<readonly [ErrorCode, number]> = [
+  [ErrorCode.VALIDATION_ERROR, 400],
+  [ErrorCode.UNAUTHORIZED, 401],
+  [ErrorCode.FORBIDDEN, 403],
+  [ErrorCode.NOT_FOUND, 404],
+  [ErrorCode.CONFLICT, 409],
+  [ErrorCode.ACCOUNT_LOCKED, 423],
+  [ErrorCode.EMAIL_NOT_VERIFIED, 403],
+  [ErrorCode.CAPTCHA_REQUIRED, 400],
+  [ErrorCode.CAPTCHA_INVALID, 400],
+  [ErrorCode.CAPTCHA_UNAVAILABLE, 503],
+  [ErrorCode.RATE_LIMITED, 429],
+  [ErrorCode.OTP_EXPIRED, 400],
+  [ErrorCode.OTP_INVALID, 400],
+  [ErrorCode.MFA_REQUIRED, 401],
+  [ErrorCode.MFA_INVALID_CODE, 401],
+  [ErrorCode.MFA_CHALLENGE_EXPIRED, 401],
+  [ErrorCode.MFA_ALREADY_ENABLED, 409],
+  [ErrorCode.MFA_NOT_ENABLED, 409],
+  [ErrorCode.MFA_NOT_ENROLLED, 400],
+  [ErrorCode.MFA_ENROLLMENT_EXPIRED, 400],
+  [ErrorCode.MFA_DISABLED, 400],
+  [ErrorCode.OAUTH_FAILED, 401],
+  [ErrorCode.PROVIDER_DISABLED, 404],
+  [ErrorCode.REFRESH_TOKEN_INVALID, 401],
+  [ErrorCode.OAUTH_GRANT_INVALID, 401],
+];
 
 /**
  * Converts any thrown value into the public HTTP error contract.
@@ -72,7 +54,22 @@ const STATUS_BY_DOMAIN_CODE: Partial<Record<ErrorCode, number>> = {
  */
 @injectable()
 export class ErrorMapper {
+  private readonly statusByDomainCode = new Map<ErrorCode, number>(CORE_DOMAIN_STATUSES);
+
   constructor(@inject(CORE_TYPES.Config) private readonly config: AppConfig) {}
+
+  /** Registers one module-owned status. Repeated registration must be harmless. */
+  registerDomainStatus(code: ErrorCode, status: number): void {
+    const existing = this.statusByDomainCode.get(code);
+
+    if (existing !== undefined && existing !== status) {
+      throw new Error(
+        `Conflicting HTTP status ${status} for ${code}; already registered as ${existing}`,
+      );
+    }
+
+    this.statusByDomainCode.set(code, status);
+  }
 
   map(error: unknown): ErrorMapping {
     if (error instanceof ZodError) {
@@ -135,7 +132,7 @@ export class ErrorMapper {
   }
 
   private mapDomainException(error: DomainException): ErrorMapping {
-    const status = STATUS_BY_DOMAIN_CODE[error.code] ?? 500;
+    const status = this.statusByDomainCode.get(error.code) ?? 500;
     const retryAfterSeconds = this.retryAfterSeconds(error);
 
     return {

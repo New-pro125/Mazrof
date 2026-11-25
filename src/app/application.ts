@@ -6,6 +6,7 @@ import helmet from 'helmet';
 import type { AppContainer, PassportStatic } from '@/core/container/app.container.js';
 import { CORE_TYPES } from '@/core/container/core.types.js';
 import type { ErrorMapper } from '@/core/errors/error-mapper.js';
+import { combineErrorCatalogs } from '@/core/errors/module-error-catalog.js';
 import { RequestLoggerMiddleware } from '@/core/http/logging/request-logger.js';
 import { ErrorHandlerMiddleware } from '@/core/http/middleware/error-handler.js';
 import { NotFoundMiddleware } from '@/core/http/middleware/not-found.js';
@@ -19,9 +20,13 @@ import type { MetricsService } from '@/core/metrics/metrics.service.js';
 import type { AppModule } from '@/core/modules/app.module.js';
 import { AuthModule } from '@/modules/auth/auth.module.js';
 import { E2eeModule } from '@/modules/e2ee/e2ee.module.js';
+import { e2eeErrorCatalog } from '@/modules/e2ee/logic/e2ee.errors.js';
 import { HealthModule } from '@/modules/health/health.module.js';
+import { mediaErrorCatalog } from '@/modules/media/logic/media.errors.js';
 import { MediaModule } from '@/modules/media/media.module.js';
+import { messageErrorCatalog } from '@/modules/messages/logic/message.errors.js';
 import { MessagesModule } from '@/modules/messages/messages.module.js';
+import { notificationErrorCatalog } from '@/modules/notifications/logic/notification.errors.js';
 import { NotificationsModule } from '@/modules/notifications/notifications.module.js';
 import { StoriesModule } from '@/modules/stories/stories.module.js';
 
@@ -41,6 +46,13 @@ export class Application {
     const errorMapper = container.get<ErrorMapper>(CORE_TYPES.ErrorMapper);
     const apiResponse = container.get<ApiResponse>(CORE_TYPES.ApiResponse);
     const metrics = container.get<MetricsService>(CORE_TYPES.Metrics);
+
+    combineErrorCatalogs(
+      messageErrorCatalog,
+      e2eeErrorCatalog,
+      mediaErrorCatalog,
+      notificationErrorCatalog,
+    ).register(errorMapper);
 
     this.app = express();
     this.app.disable('x-powered-by');

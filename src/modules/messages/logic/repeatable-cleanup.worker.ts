@@ -13,6 +13,10 @@ export interface RepeatableCleanupWorkerOptions {
   readonly logger: Logger;
 }
 
+export interface RepeatableCleanupCloseOptions {
+  readonly removeScheduler?: boolean | undefined;
+}
+
 /**
  * Owns queue/worker lifecycle and repeat scheduling. Subclasses keep only
  * their batch process rules, which may differ between cleanup jobs.
@@ -69,11 +73,15 @@ export abstract class RepeatableCleanupWorker<TResult = void> {
 
   abstract process(job?: Job): Promise<TResult>;
 
-  async close(): Promise<void> {
+  async close(options: RepeatableCleanupCloseOptions = {}): Promise<void> {
     const worker = this.worker;
     const queue = this.queue;
     this.worker = null;
     this.queue = null;
+
+    if (options.removeScheduler === true && queue) {
+      await queue.removeJobScheduler(this.options.repeatKey);
+    }
 
     if (worker) {
       await worker.close();
@@ -82,5 +90,10 @@ export abstract class RepeatableCleanupWorker<TResult = void> {
     if (queue) {
       await queue.close();
     }
+  }
+
+  /** Test-only: remove the repeat scheduler before closing the worker to avoid stale repeat jobs. */
+  async closeForTests(): Promise<void> {
+    await this.close({ removeScheduler: true });
   }
 }

@@ -1,27 +1,27 @@
-import type { Logger } from 'pino';
+import pino from 'pino';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { AppConfig } from '@/core/config/app.config.js';
+import { AppConfig } from '@/core/config/app.config.js';
+import { EnvironmentReader } from '@/core/config/environment.reader.js';
 import { CaptchaUnavailableException } from '@/core/errors/domain.error.js';
 import { TurnstileCaptchaVerifier } from '@/modules/auth/data/turnstile-captcha.verifier.js';
+import { testEnvironmentSource } from '../helpers/config-source.js';
 
-const config = (overrides: Partial<AppConfig['captcha']> = {}) =>
-  ({
-    captcha: {
-      enabled: true,
-      secret: 'turnstile-secret',
-      verifyUrl: 'https://challenges.cloudflare.com/turnstile/v0/siteverify',
-      timeoutMs: 5000,
-      expectedHostname: null,
-      expectedAction: null,
-      ...overrides,
-    },
-  }) as AppConfig;
+const config = (overrides: Partial<AppConfig['captcha']> = {}): AppConfig =>
+  AppConfig.from(
+    new EnvironmentReader(
+      testEnvironmentSource({
+        CAPTCHA_ENABLED: 'true',
+        CAPTCHA_SECRET: overrides.secret ?? 'turnstile-secret',
+        CAPTCHA_VERIFY_URL:
+          overrides.verifyUrl ?? 'https://challenges.cloudflare.com/turnstile/v0/siteverify',
+        CAPTCHA_TIMEOUT_MS: String(overrides.timeoutMs ?? 5000),
+        CAPTCHA_EXPECTED_HOSTNAME: overrides.expectedHostname ?? '',
+        CAPTCHA_EXPECTED_ACTION: overrides.expectedAction ?? '',
+      }),
+    ),
+  );
 
-const logger = (): Logger =>
-  ({
-    error: vi.fn(),
-    warn: vi.fn(),
-  }) as unknown as Logger;
+const logger = () => pino({ level: 'silent' });
 
 const jsonResponse = (payload: unknown, status = 200): Response =>
   new Response(JSON.stringify(payload), {

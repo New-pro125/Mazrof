@@ -16,11 +16,14 @@
     "id": "C2",
     "source": "quality-refactor final review, ledger line 82",
     "summary": "Web Push sender decodes legacy non-web handles directly",
-    "status": "deferred",
-    "rationale": "Scheduled for Task 9: route delivery through TargetHandleAdapter and skip unsupported legacy handles.",
+    "status": "fixed",
+    "rationale": "Delivery now reads handles through TargetHandleAdapter and terminal-skips unsupported legacy rows.",
     "evidence": [
-      "docs/superpowers/specs/2026-11-25-deferred-minors-followup-design.md",
-      "docs/superpowers/plans/2026-11-25-deferred-minors-followup.md"
+      "src/modules/notifications/data/web-push-notification-sender.ts",
+      "src/modules/notifications/logic/notification-delivery.worker.ts",
+      "tests/unit/notifications/web-push-notification-sender.test.ts",
+      "tests/unit/notifications/notification-delivery.worker.test.ts",
+      "tests/integration/notifications/web-push-legacy-handle.test.ts"
     ],
     "task": "Task 9"
   },

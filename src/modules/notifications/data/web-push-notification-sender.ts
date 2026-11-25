@@ -7,7 +7,7 @@ import type {
 } from '@/core/notifications/notification-sender.js';
 import { ProviderDeliveryFailedException } from '@/modules/notifications/data/notification-errors.js';
 import type { WebPushClient } from '@/modules/notifications/data/web-push.client.js';
-import type { WebPushSubscriptionCodec } from '@/modules/notifications/data/web-push-subscription.codec.js';
+import type { TargetHandleAdapter } from '@/modules/notifications/logic/target-handle.adapter.js';
 import { NOTIFICATION_TYPES } from '@/modules/notifications/notifications.types.js';
 
 const PUSH_TTL_SECONDS = 86_400;
@@ -17,13 +17,17 @@ const PUSH_TTL_SECONDS = 86_400;
 export class WebPushNotificationSender implements NotificationSender {
   constructor(
     @inject(NOTIFICATION_TYPES.WebPushClient) private readonly client: WebPushClient,
-    @inject(NOTIFICATION_TYPES.WebPushSubscriptionCodec)
-    private readonly codec: WebPushSubscriptionCodec,
+    @inject(NOTIFICATION_TYPES.TargetHandleAdapter) private readonly adapter: TargetHandleAdapter,
     @inject(CORE_TYPES.Logger) private readonly logger: Logger,
   ) {}
 
   async send(input: NotificationDelivery): Promise<void> {
-    const subscription = this.codec.decode(input.handle);
+    const handle = this.adapter.read(input.platform, input.handle);
+
+    if (handle.kind !== 'web') {
+      throw new Error('Web Push sender requires a web subscription handle');
+    }
+
     const payload = JSON.stringify({
       type: input.type,
       chatId: input.chatId,
@@ -34,7 +38,7 @@ export class WebPushNotificationSender implements NotificationSender {
     });
 
     try {
-      await this.client.sendNotification(subscription, payload, {
+      await this.client.sendNotification(handle.subscription, payload, {
         TTL: PUSH_TTL_SECONDS,
         topic: input.deliveryId.replaceAll('-', ''),
       });

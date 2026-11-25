@@ -29,6 +29,7 @@ export const CORE_TYPES = {
   NotificationMuteReader: Symbol.for('Core.NotificationMuteReader'),
   RequireAuth: Symbol.for('Core.RequireAuth'),
   RequireVerifiedEmail: Symbol.for('Core.RequireVerifiedEmail'),
+  PrincipalReader: Symbol.for('Core.PrincipalReader'),
 
   ApiResponse: Symbol.for('Core.ApiResponse'),
   ErrorMapper: Symbol.for('Core.ErrorMapper'),

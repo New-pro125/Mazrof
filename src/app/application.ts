@@ -14,7 +14,7 @@ import type { ApiDocumentBuilder } from '@/core/http/openapi/api-document.builde
 import { DocsRouter } from '@/core/http/openapi/docs.router.js';
 import type { ApiResponse } from '@/core/http/response/api-response.js';
 import { HttpServer } from '@/core/http/server/http-server.js';
-import { MetricsRouter } from '@/core/metrics/metrics.router.js';
+import type { MetricsRouter } from '@/core/metrics/metrics.router.js';
 import type { MetricsService } from '@/core/metrics/metrics.service.js';
 import type { AppModule } from '@/core/modules/app.module.js';
 import { AuthModule } from '@/modules/auth/auth.module.js';
@@ -84,7 +84,7 @@ export class Application {
     this.app.use(express.json({ limit: config.http.bodyLimitBytes }));
 
     if (config.http.metricsEnabled) {
-      this.app.use('/metrics', new MetricsRouter(metrics, config).router);
+      this.app.use('/metrics', container.get<MetricsRouter>(CORE_TYPES.MetricsRouter).router);
     }
 
     this.app.use(passport.initialize());

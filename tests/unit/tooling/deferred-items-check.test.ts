@@ -7,7 +7,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 const INVENTORY = 'docs/superpowers/reviews/deferred-items.json';
 const roots: string[] = [];
 
-type InventoryItem = Record<string, unknown>;
+type InventoryItem = { id: string };
 
 function rootWithInventory(records: unknown): string {
   const root = mkdtempSync(join(tmpdir(), 'deferred-items-'));
@@ -35,7 +35,7 @@ describe('deferred items checker', () => {
     const result = runCheck(process.cwd());
 
     expect(result.status, result.stderr).toBe(0);
-    const prompt = JSON.parse(result.stdout) as Record<string, unknown>;
+    const prompt = JSON.parse(result.stdout) as { role: string; objective: string };
     expect(prompt.role).toBe('fresh-reviewer');
     expect(prompt.objective).toBeTypeOf('string');
   });

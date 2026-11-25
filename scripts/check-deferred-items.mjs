@@ -40,6 +40,42 @@ function argument(name) {
   return index === -1 ? undefined : process.argv[index + 1];
 }
 
+function validateMetadata(item, id, problems) {
+  if (!STATUSES.has(item.status)) {
+    problems.push(`${id} has unsupported status ${String(item.status)}`);
+  }
+
+  if (typeof item.rationale !== 'string' || item.rationale.trim().length === 0) {
+    problems.push(`${id} has no rationale`);
+  } else if (PLACEHOLDER.test(item.rationale)) {
+    problems.push(`placeholder rationale for ${id}`);
+  }
+
+  if (typeof item.task !== 'string' || !/^Task \d+$/.test(item.task)) {
+    problems.push(`${id} has no valid task owner`);
+  }
+}
+
+function validateEvidence(item, id, root, problems) {
+  if (!Array.isArray(item.evidence) || item.evidence.length === 0) {
+    problems.push(`${id} has no evidence`);
+    return;
+  }
+
+  for (const evidence of item.evidence) {
+    if (typeof evidence !== 'string' || !existsSync(join(root, evidence))) {
+      problems.push(`${id} references missing evidence ${String(evidence)}`);
+    }
+  }
+
+  if (
+    item.status === 'fixed' &&
+    !item.evidence.some((evidence) => typeof evidence === 'string' && evidence.startsWith('tests/'))
+  ) {
+    problems.push(`${id} is fixed without a test artifact`);
+  }
+}
+
 const root = resolve(argument('--root') ?? process.cwd());
 const inventoryPath = join(root, 'docs/superpowers/reviews/deferred-items.json');
 const problems = [];
@@ -52,7 +88,9 @@ try {
     items = [];
   }
 } catch (error) {
-  problems.push(`cannot read ${inventoryPath}: ${error instanceof Error ? error.message : String(error)}`);
+  problems.push(
+    `cannot read ${inventoryPath}: ${error instanceof Error ? error.message : String(error)}`,
+  );
 }
 
 if (items.length > 0) {
@@ -67,37 +105,8 @@ if (items.length > 0) {
       return;
     }
 
-    if (!STATUSES.has(item.status)) {
-      problems.push(`${id} has unsupported status ${String(item.status)}`);
-    }
-
-    if (typeof item.rationale !== 'string' || item.rationale.trim().length === 0) {
-      problems.push(`${id} has no rationale`);
-    } else if (PLACEHOLDER.test(item.rationale)) {
-      problems.push(`placeholder rationale for ${id}`);
-    }
-
-    if (typeof item.task !== 'string' || !/^Task \d+$/.test(item.task)) {
-      problems.push(`${id} has no valid task owner`);
-    }
-
-    if (!Array.isArray(item.evidence) || item.evidence.length === 0) {
-      problems.push(`${id} has no evidence`);
-      return;
-    }
-
-    for (const evidence of item.evidence) {
-      if (typeof evidence !== 'string' || !existsSync(join(root, evidence))) {
-        problems.push(`${id} references missing evidence ${String(evidence)}`);
-      }
-    }
-
-    if (
-      item.status === 'fixed' &&
-      !item.evidence.some((evidence) => typeof evidence === 'string' && evidence.startsWith('tests/'))
-    ) {
-      problems.push(`${id} is fixed without a test artifact`);
-    }
+    validateMetadata(item, id, problems);
+    validateEvidence(item, id, root, problems);
   });
 
   for (const id of EXPECTED_IDS) {

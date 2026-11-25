@@ -24,6 +24,7 @@ import { ChatInviteService } from '@/modules/messages/logic/chat-invite.service.
 import { ChatInviteTokenFactory } from '@/modules/messages/logic/chat-invite-token.factory.js';
 import { ChatPermissionService } from '@/modules/messages/logic/chat-permission.service.js';
 import { DraftService } from '@/modules/messages/logic/draft.service.js';
+import { SelfDestructTimer } from '@/modules/messages/logic/entities/self-destruct-timer.js';
 import { GroupService } from '@/modules/messages/logic/group.service.js';
 import { MediaKindPolicy } from '@/modules/messages/logic/media-kind.policy.js';
 import { MediaReferenceReaderService } from '@/modules/messages/logic/media-reference-reader.service.js';
@@ -120,6 +121,9 @@ export class MessagesContainer extends Container {
       .inSingletonScope();
     this.bind<ChatPermissionService>(MESSAGES_TYPES.ChatPermissionService)
       .to(ChatPermissionService)
+      .inSingletonScope();
+    this.bind<SelfDestructTimer>(MESSAGES_TYPES.SelfDestructTimer)
+      .to(SelfDestructTimer)
       .inSingletonScope();
     this.bind<MessageSendCoordinator>(MESSAGES_TYPES.MessageSendCoordinator)
       .to(MessageSendCoordinator)

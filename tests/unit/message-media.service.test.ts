@@ -15,6 +15,7 @@ import { MediaContainer } from '@/modules/media/media.container.js';
 import { MEDIA_TYPES } from '@/modules/media/media.types.js';
 import type { ChatPermissionService } from '@/modules/messages/logic/chat-permission.service.js';
 import { MessageRecord } from '@/modules/messages/logic/entities/message-record.js';
+import { SelfDestructTimer } from '@/modules/messages/logic/entities/self-destruct-timer.js';
 import { MediaKindPolicy } from '@/modules/messages/logic/media-kind.policy.js';
 import { MessageService } from '@/modules/messages/logic/message.service.js';
 import { MessageSendCoordinator } from '@/modules/messages/logic/message-send-coordinator.js';
@@ -133,6 +134,7 @@ function setup(chatType: 'direct' | 'secret' | 'group' | 'channel' = 'direct') {
     } as never,
     { publish: () => Promise.resolve() } as never,
     { warn: () => undefined } as never,
+    new SelfDestructTimer() as never,
   );
   const service = new MessageService(
     coordinator,

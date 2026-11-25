@@ -14,7 +14,9 @@ let lines = [];
 try {
   lines = readFileSync(composePath, 'utf8').split(/\r?\n/);
 } catch (error) {
-  problems.push(`cannot read ${composePath}: ${error instanceof Error ? error.message : String(error)}`);
+  problems.push(
+    `cannot read ${composePath}: ${error instanceof Error ? error.message : String(error)}`,
+  );
 }
 
 for (const [index, line] of lines.entries()) {

@@ -1,12 +1,11 @@
-import type { Request, RequestHandler } from 'express';
+import type { RequestHandler } from 'express';
 import { inject, injectable } from 'inversify';
 import type passport from 'passport';
 import { CORE_TYPES } from '@/core/container/core.types.js';
 import { MfaInvalidCodeException } from '@/core/errors/domain.error.js';
-import { UnauthorizedException } from '@/core/errors/http.error.js';
+import type { PrincipalReader } from '@/core/http/principal.reader.js';
 import type { ApiResponse } from '@/core/http/response/api-response.js';
 import { AUTH_TYPES } from '@/modules/auth/auth.types.js';
-import type { AuthenticatedUser } from '@/modules/auth/logic/entities/authenticated-user.js';
 import type { MfaService } from '@/modules/auth/logic/mfa.service.js';
 import type { TokenService } from '@/modules/auth/logic/token.service.js';
 import {
@@ -24,10 +23,11 @@ export class MfaController {
     @inject(AUTH_TYPES.TokenService) private readonly tokens: TokenService,
     @inject(CORE_TYPES.Passport) private readonly passport: PassportStatic,
     @inject(CORE_TYPES.ApiResponse) private readonly response: ApiResponse,
+    @inject(CORE_TYPES.PrincipalReader) private readonly principals: PrincipalReader,
   ) {}
 
   enroll: RequestHandler = async (req, res) => {
-    const result = await this.mfa.startEnrollment(this.requireUser(req).id);
+    const result = await this.mfa.startEnrollment(this.principals.require(req).id);
 
     this.response.ok(res, result, {
       message: 'Scan the authenticator URI and confirm with a generated code',
@@ -36,7 +36,7 @@ export class MfaController {
 
   confirmEnrollment: RequestHandler = async (req, res) => {
     const input = confirmEnrollmentSchema.parse(req.body);
-    const result = await this.mfa.confirmEnrollment(this.requireUser(req).id, input.code);
+    const result = await this.mfa.confirmEnrollment(this.principals.require(req).id, input.code);
 
     this.response.ok(res, result, {
       message: 'Two-factor authentication is enabled. Store the recovery codes securely.',
@@ -44,7 +44,7 @@ export class MfaController {
   };
 
   status: RequestHandler = async (req, res) => {
-    const status = await this.mfa.status(this.requireUser(req).id);
+    const status = await this.mfa.status(this.principals.require(req).id);
 
     this.response.ok(res, status);
   };
@@ -52,7 +52,7 @@ export class MfaController {
   disable: RequestHandler = async (req, res) => {
     const input = mfaCodeRequestSchema.parse(req.body);
 
-    await this.mfa.disable(this.requireUser(req).id, input.code);
+    await this.mfa.disable(this.principals.require(req).id, input.code);
 
     this.response.noContent(res);
   };
@@ -60,7 +60,7 @@ export class MfaController {
   regenerateRecoveryCodes: RequestHandler = async (req, res) => {
     const input = mfaCodeRequestSchema.parse(req.body);
     const recoveryCodes = await this.mfa.regenerateRecoveryCodes(
-      this.requireUser(req).id,
+      this.principals.require(req).id,
       input.code,
     );
 
@@ -111,12 +111,4 @@ export class MfaController {
       },
     )(req, res, next);
   };
-
-  private requireUser(req: Request): AuthenticatedUser {
-    if (!req.isAuthenticated()) {
-      throw new UnauthorizedException();
-    }
-
-    return req.user;
-  }
 }

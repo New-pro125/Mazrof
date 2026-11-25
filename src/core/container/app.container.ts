@@ -12,6 +12,7 @@ import { ErrorMapper } from '@/core/errors/error-mapper.js';
 import { RedisRateLimiterFactory } from '@/core/http/middleware/rate-limit.js';
 import { ApiDocumentBuilder } from '@/core/http/openapi/api-document.builder.js';
 import { OpenApiRegistry } from '@/core/http/openapi/openapi.registry.js';
+import { PrincipalReader } from '@/core/http/principal.reader.js';
 import { ApiResponse } from '@/core/http/response/api-response.js';
 import { LoggerProvider } from '@/core/logging/logger.provider.js';
 import { MetricsRouter } from '@/core/metrics/metrics.router.js';
@@ -53,6 +54,7 @@ export class AppContainer extends Container {
     );
     this.bind<AuthDenylist>(CORE_TYPES.AuthDenylist).toConstantValue(authDenylist);
 
+    this.bind<PrincipalReader>(CORE_TYPES.PrincipalReader).to(PrincipalReader).inSingletonScope();
     this.bind<ApiResponse>(CORE_TYPES.ApiResponse).to(ApiResponse).inSingletonScope();
     this.bind<ErrorMapper>(CORE_TYPES.ErrorMapper).to(ErrorMapper).inSingletonScope();
     this.bind<OpenApiRegistry>(CORE_TYPES.OpenApiRegistry).to(OpenApiRegistry).inSingletonScope();

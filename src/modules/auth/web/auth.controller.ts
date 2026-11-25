@@ -4,7 +4,7 @@ import type passport from 'passport';
 import type { Logger } from 'pino';
 import { CORE_TYPES } from '@/core/container/core.types.js';
 import { InvalidCredentialsException } from '@/core/errors/domain.error.js';
-import { UnauthorizedException } from '@/core/errors/http.error.js';
+import type { PrincipalReader } from '@/core/http/principal.reader.js';
 import type { ApiResponse } from '@/core/http/response/api-response.js';
 import { AUTH_TYPES } from '@/modules/auth/auth.types.js';
 import type { AuthService } from '@/modules/auth/logic/auth.service.js';
@@ -34,6 +34,7 @@ export class AuthController {
     @inject(CORE_TYPES.Passport) private readonly passport: PassportStatic,
     @inject(CORE_TYPES.ApiResponse) private readonly response: ApiResponse,
     @inject(CORE_TYPES.Logger) private readonly logger: Logger,
+    @inject(CORE_TYPES.PrincipalReader) private readonly principals: PrincipalReader,
   ) {}
 
   register: RequestHandler = async (req, res) => {
@@ -95,7 +96,7 @@ export class AuthController {
   };
 
   me: RequestHandler = (req, res) => {
-    this.response.ok(res, this.requireUser(req));
+    this.response.ok(res, this.principals.require(req));
   };
 
   /**
@@ -148,13 +149,5 @@ export class AuthController {
       clientIp: req.ip ?? null,
       userAgent: typeof req.headers['user-agent'] === 'string' ? req.headers['user-agent'] : null,
     };
-  }
-
-  private requireUser(req: Request): AuthenticatedUser {
-    if (!req.isAuthenticated()) {
-      throw new UnauthorizedException();
-    }
-
-    return req.user;
   }
 }

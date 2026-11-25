@@ -10,7 +10,10 @@ import { ChatView } from '@/modules/messages/logic/entities/chat-view.js';
 import { MuteState } from '@/modules/messages/logic/entities/mute-state.js';
 import type { SelfDestructPreset } from '@/modules/messages/logic/entities/self-destruct-preset.js';
 import type { MessagingPolicy } from '@/modules/messages/logic/messaging-policy.service.js';
-import type { ChatRepository } from '@/modules/messages/logic/ports/chat.repository.js';
+import type {
+  ChatRepository,
+  CreateChatInput,
+} from '@/modules/messages/logic/ports/chat.repository.js';
 import type { ChatMemberRepository } from '@/modules/messages/logic/ports/chat-member.repository.js';
 import type { MessageRepository } from '@/modules/messages/logic/ports/message.repository.js';
 import { MESSAGES_TYPES } from '@/modules/messages/messages.types.js';
@@ -153,63 +156,44 @@ export class ChatService {
     );
   }
 
-  /**
-   * Creates the chat and both memberships. A concurrent request for the same
-   * pair can lose the unique-key race; in that case the winning row is returned
-   * as an existing chat rather than surfacing a 500 to the caller.
-   */
-  private async createDirect(
+  /** Direct chats get their two memberships in the same transaction as the row. */
+  private createDirect(
     creatorId: string,
     participantId: string,
     directKey: string,
   ): Promise<{ chat: ChatRecord; created: boolean }> {
-    try {
-      const chat = await this.chats.create({
-        type: 'direct',
-        title: null,
-        directKey,
-        createdBy: creatorId,
-      });
+    return this.createChatWithMembers(
+      { type: 'direct', title: null, directKey, createdBy: creatorId },
+      [creatorId, participantId],
+      directKey,
+    );
+  }
 
-      await this.members.add(chat.id, creatorId);
-      await this.members.add(chat.id, participantId);
-
-      return { chat, created: true };
-    } catch (error) {
-      if (!(error instanceof UniqueConstraintException)) {
-        throw error;
-      }
-
-      const winner = await this.chats.findDirectByKey(directKey);
-
-      if (!winner) {
-        throw error;
-      }
-
-      return { chat: winner, created: false };
-    }
+  /** Secret chats use the same atomic admission with a distinct direct key. */
+  private createSecretChat(
+    creatorId: string,
+    participantId: string,
+    directKey: string,
+  ): Promise<{ chat: ChatRecord; created: boolean }> {
+    return this.createChatWithMembers(
+      { type: 'secret', title: null, directKey, createdBy: creatorId },
+      [creatorId, participantId],
+      directKey,
+    );
   }
 
   /**
-   * Creates the secret chat and both memberships in one transaction. If a
-   * concurrent open wins the unique direct-key race, the winning chat is
-   * refetched so both callers receive the same usable two-member chat.
+   * Creates the chat and both memberships in one transaction. If a concurrent
+   * open wins the unique-key race, the winning chat is refetched so both
+   * callers receive the same usable two-member chat.
    */
-  private async createSecretChat(
-    creatorId: string,
-    participantId: string,
+  private async createChatWithMembers(
+    input: CreateChatInput,
+    memberIds: readonly string[],
     directKey: string,
   ): Promise<{ chat: ChatRecord; created: boolean }> {
     try {
-      const chat = await this.chats.createWithMembers(
-        {
-          type: 'secret',
-          title: null,
-          directKey,
-          createdBy: creatorId,
-        },
-        [creatorId, participantId],
-      );
+      const chat = await this.chats.createWithMembers(input, memberIds);
 
       return { chat, created: true };
     } catch (error) {

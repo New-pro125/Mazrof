@@ -28,7 +28,9 @@ import { GroupService } from '@/modules/messages/logic/group.service.js';
 import { MediaKindPolicy } from '@/modules/messages/logic/media-kind.policy.js';
 import { MediaReferenceReaderService } from '@/modules/messages/logic/media-reference-reader.service.js';
 import { MentionService } from '@/modules/messages/logic/mention.service.js';
+import { MentionInboxPresenter } from '@/modules/messages/logic/mention-inbox.presenter.js';
 import { MessageService } from '@/modules/messages/logic/message.service.js';
+import { MessageSendCoordinator } from '@/modules/messages/logic/message-send-coordinator.js';
 import { MessagingPolicy } from '@/modules/messages/logic/messaging-policy.service.js';
 import { MuteService } from '@/modules/messages/logic/mute.service.js';
 import { NotificationMuteService } from '@/modules/messages/logic/notification-mute.service.js';
@@ -118,6 +120,12 @@ export class MessagesContainer extends Container {
       .inSingletonScope();
     this.bind<ChatPermissionService>(MESSAGES_TYPES.ChatPermissionService)
       .to(ChatPermissionService)
+      .inSingletonScope();
+    this.bind<MessageSendCoordinator>(MESSAGES_TYPES.MessageSendCoordinator)
+      .to(MessageSendCoordinator)
+      .inSingletonScope();
+    this.bind<MentionInboxPresenter>(MESSAGES_TYPES.MentionInboxPresenter)
+      .to(MentionInboxPresenter)
       .inSingletonScope();
     this.bind<MessageService>(MESSAGES_TYPES.MessageService).to(MessageService).inSingletonScope();
     this.bind<SearchService>(MESSAGES_TYPES.SearchService).to(SearchService).inSingletonScope();

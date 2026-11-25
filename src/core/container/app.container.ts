@@ -9,6 +9,7 @@ import { AppConfig } from '@/core/config/app.config.js';
 import { CORE_TYPES } from '@/core/container/core.types.js';
 import { type AppDatabase, DatabaseProvider } from '@/core/database/database.provider.js';
 import { ErrorMapper } from '@/core/errors/error-mapper.js';
+import { RedisRateLimiterFactory } from '@/core/http/middleware/rate-limit.js';
 import { ApiDocumentBuilder } from '@/core/http/openapi/api-document.builder.js';
 import { OpenApiRegistry } from '@/core/http/openapi/openapi.registry.js';
 import { ApiResponse } from '@/core/http/response/api-response.js';
@@ -42,6 +43,9 @@ export class AppContainer extends Container {
     this.bind<Pool>(CORE_TYPES.PgPool).toConstantValue(this.database.pool);
     this.bind<AppDatabase>(CORE_TYPES.Db).toConstantValue(this.database.db);
     this.bind<RedisClient>(CORE_TYPES.RedisClient).toConstantValue(this.redis.client);
+    this.bind<RedisRateLimiterFactory>(CORE_TYPES.RateLimiterFactory)
+      .to(RedisRateLimiterFactory)
+      .inSingletonScope();
     this.bind<PassportStatic>(CORE_TYPES.Passport).toConstantValue(passport);
 
     this.bind<AccessTokenService>(CORE_TYPES.AccessTokenService).toConstantValue(
@@ -65,8 +69,15 @@ export class AppContainer extends Container {
   }
 
   async dispose(): Promise<void> {
-    await this.redis.dispose();
-    await this.database.dispose();
+    const results = await Promise.allSettled([this.redis.dispose(), this.database.dispose()]);
     this.unbindAll();
+
+    const failed = results.find(
+      (result): result is PromiseRejectedResult => result.status === 'rejected',
+    );
+
+    if (failed) {
+      throw failed.reason;
+    }
   }
 }

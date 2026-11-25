@@ -1,6 +1,10 @@
 import { Container } from 'inversify';
 import { CORE_TYPES } from '@/core/container/core.types.js';
-import { MessagesRateLimiter } from '@/core/http/middleware/rate-limit.js';
+import {
+  RATE_LIMITER_OPTIONS,
+  type RedisRateLimiter,
+  type RedisRateLimiterFactory,
+} from '@/core/http/middleware/rate-limit.js';
 import { RequestScopeMiddleware } from '@/core/http/middleware/request-scope.js';
 import type { MediaReferenceReader } from '@/core/media/media-reference.port.js';
 import { NoopNotificationPublisher } from '@/core/notifications/noop-notification-publisher.js';
@@ -64,8 +68,12 @@ export class MessagesContainer extends Container {
     this.bind<RequestScopeMiddleware>(MESSAGES_TYPES.RequestScope).toConstantValue(
       new RequestScopeMiddleware(this),
     );
-    this.bind<MessagesRateLimiter>(MESSAGES_TYPES.MessagesRateLimiter)
-      .to(MessagesRateLimiter)
+    this.bind<RedisRateLimiter>(MESSAGES_TYPES.MessagesRateLimiter)
+      .toDynamicValue(() =>
+        this.get<RedisRateLimiterFactory>(CORE_TYPES.RateLimiterFactory).create(
+          RATE_LIMITER_OPTIONS.messages,
+        ),
+      )
       .inSingletonScope();
 
     this.bind<ChatRepository>(MESSAGES_TYPES.ChatRepository)

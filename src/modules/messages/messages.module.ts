@@ -1,6 +1,6 @@
 import type { Router } from 'express';
 import type { Container } from 'inversify';
-import type { MessagesRateLimiter } from '@/core/http/middleware/rate-limit.js';
+import type { RedisRateLimiter } from '@/core/http/middleware/rate-limit.js';
 import type { AppModule } from '@/core/modules/app.module.js';
 import type { PinCleanupWorker } from '@/modules/messages/logic/pin-cleanup.worker.js';
 import type { SelfDestructCleanupWorker } from '@/modules/messages/logic/self-destruct-cleanup.worker.js';
@@ -22,7 +22,7 @@ export class MessagesModule implements AppModule {
   }
 
   async configure(): Promise<void> {
-    this.container.get<MessagesRateLimiter>(MESSAGES_TYPES.MessagesRateLimiter).initialize();
+    this.container.get<RedisRateLimiter>(MESSAGES_TYPES.MessagesRateLimiter).initialize();
     await this.container.get<PinCleanupWorker>(MESSAGES_TYPES.PinCleanupWorker).start();
     await this.container
       .get<SelfDestructCleanupWorker>(MESSAGES_TYPES.SelfDestructCleanupWorker)

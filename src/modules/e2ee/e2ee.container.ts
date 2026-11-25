@@ -2,7 +2,11 @@ import { Container } from 'inversify';
 import { CORE_TYPES } from '@/core/container/core.types.js';
 import type { E2eeCiphertextValidator } from '@/core/e2ee/e2ee-ciphertext.validator.js';
 import type { E2eeDeviceReader } from '@/core/e2ee/e2ee-device.reader.js';
-import { E2eeRateLimiter } from '@/core/http/middleware/rate-limit.js';
+import {
+  RATE_LIMITER_OPTIONS,
+  type RedisRateLimiter,
+  type RedisRateLimiterFactory,
+} from '@/core/http/middleware/rate-limit.js';
 import { RequestScopeMiddleware } from '@/core/http/middleware/request-scope.js';
 import { PostgresE2eeRegistryRepository } from '@/modules/e2ee/data/postgres-e2ee-registry.repository.js';
 import { E2EE_TYPES } from '@/modules/e2ee/e2ee.types.js';
@@ -21,7 +25,13 @@ export class E2eeContainer extends Container {
     this.bind<RequestScopeMiddleware>(E2EE_TYPES.RequestScope).toConstantValue(
       new RequestScopeMiddleware(this),
     );
-    this.bind<E2eeRateLimiter>(E2EE_TYPES.E2eeRateLimiter).to(E2eeRateLimiter).inSingletonScope();
+    this.bind<RedisRateLimiter>(E2EE_TYPES.E2eeRateLimiter)
+      .toDynamicValue(() =>
+        this.get<RedisRateLimiterFactory>(CORE_TYPES.RateLimiterFactory).create(
+          RATE_LIMITER_OPTIONS.e2ee,
+        ),
+      )
+      .inSingletonScope();
     this.bind<E2eeRegistryRepository>(E2EE_TYPES.E2eeRegistryRepository)
       .to(PostgresE2eeRegistryRepository)
       .inSingletonScope();

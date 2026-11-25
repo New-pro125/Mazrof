@@ -1,5 +1,10 @@
 import { Container } from 'inversify';
-import { StoryRateLimiter } from '@/core/http/middleware/rate-limit.js';
+import { CORE_TYPES } from '@/core/container/core.types.js';
+import {
+  RATE_LIMITER_OPTIONS,
+  type RedisRateLimiter,
+  type RedisRateLimiterFactory,
+} from '@/core/http/middleware/rate-limit.js';
 import { RequestScopeMiddleware } from '@/core/http/middleware/request-scope.js';
 import { PostgresStoryRepository } from '@/modules/stories/data/postgres-story.repository.js';
 import type { StoryRepository } from '@/modules/stories/logic/ports/story.repository.js';
@@ -15,8 +20,12 @@ export class StoriesContainer extends Container {
     this.bind<RequestScopeMiddleware>(STORIES_TYPES.RequestScope).toConstantValue(
       new RequestScopeMiddleware(this),
     );
-    this.bind<StoryRateLimiter>(STORIES_TYPES.StoryRateLimiter)
-      .to(StoryRateLimiter)
+    this.bind<RedisRateLimiter>(STORIES_TYPES.StoryRateLimiter)
+      .toDynamicValue(() =>
+        this.get<RedisRateLimiterFactory>(CORE_TYPES.RateLimiterFactory).create(
+          RATE_LIMITER_OPTIONS.stories,
+        ),
+      )
       .inSingletonScope();
 
     this.bind<StoryRepository>(STORIES_TYPES.StoryRepository)

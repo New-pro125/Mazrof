@@ -5,6 +5,7 @@ export const CORE_TYPES = {
   PgPool: Symbol.for('Core.PgPool'),
   Db: Symbol.for('Core.Db'),
   RedisClient: Symbol.for('Core.RedisClient'),
+  RateLimiterFactory: Symbol.for('Core.RateLimiterFactory'),
 
   Passport: Symbol.for('Core.Passport'),
 

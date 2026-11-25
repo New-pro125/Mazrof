@@ -15,7 +15,9 @@ try {
   const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'));
   start = manifest.scripts?.start;
 } catch (error) {
-  problems.push(`cannot read ${manifestPath}: ${error instanceof Error ? error.message : String(error)}`);
+  problems.push(
+    `cannot read ${manifestPath}: ${error instanceof Error ? error.message : String(error)}`,
+  );
 }
 
 if (typeof start !== 'string') {

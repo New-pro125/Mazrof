@@ -9,6 +9,7 @@ import { UniqueConstraintException } from '@/core/errors/repository.error.js';
 import { E2EE_TYPES } from '@/modules/e2ee/e2ee.types.js';
 import type {
   E2eeKeyService,
+  E2eeOneTimePrekeyInput,
   E2eeRegistrationInput,
 } from '@/modules/e2ee/logic/e2ee-key.service.js';
 import type { E2eeDeviceRecord } from '@/modules/e2ee/logic/entities/e2ee-device-record.js';
@@ -22,6 +23,12 @@ export interface E2eeDeviceListing {
   readonly hasOneTimePreKeys: boolean;
 }
 
+export interface E2eeDevicePage {
+  readonly items: E2eeDeviceListing[];
+  readonly nextCursor: string | null;
+  readonly limit: number;
+}
+
 /** Coordinates public device-key registration with the E2EE registry. */
 @injectable()
 export class E2eeDeviceService {
@@ -32,26 +39,38 @@ export class E2eeDeviceService {
   ) {}
 
   register(userId: string, deviceId: string, input: E2eeRegistrationInput) {
-    this.keys.assertRegistrationInput(input);
+    this.assertKeys(input);
 
     return this.translateConflicts(() =>
       this.registry.create(this.toRegistryInput(userId, deviceId, input)),
     );
   }
 
-  async listForUser(userId: string): Promise<E2eeDeviceListing[]> {
-    const devices = await this.registry.listByUser(userId);
+  async listForUser(
+    userId: string,
+    options: { cursor?: string | undefined; limit?: number | undefined } = {},
+  ): Promise<E2eeDevicePage> {
+    const limit = Math.min(options.limit ?? 50, 100);
+    const devices = await this.registry.listByUser(userId, {
+      cursor: options.cursor,
+      limit: limit + 1,
+    });
+    const counts = await this.registry.countOneTimePrekeysByDevices(userId);
+    const hasMore = devices.length > limit;
+    const items = devices.slice(0, limit).map((device) => ({
+      device,
+      hasOneTimePreKeys: (counts.get(device.deviceId) ?? 0) > 0,
+    }));
 
-    return Promise.all(
-      devices.map(async (device) => ({
-        device,
-        hasOneTimePreKeys: (await this.registry.countOneTimePrekeys(device.deviceId)) > 0,
-      })),
-    );
+    return {
+      items,
+      nextCursor: hasMore ? (items.at(-1)?.device.deviceId ?? null) : null,
+      limit,
+    };
   }
 
   async rotate(userId: string, deviceId: string, input: E2eeRegistrationInput) {
-    this.keys.assertRegistrationInput(input);
+    this.assertKeys(input);
     const existing = await this.registry.findByUserAndDevice(userId, deviceId);
 
     if (!existing) {
@@ -66,7 +85,7 @@ export class E2eeDeviceService {
   async addOneTimePrekeys(
     userId: string,
     deviceId: string,
-    keys: ReadonlyArray<{ readonly id: number; readonly publicKey: string }>,
+    keys: ReadonlyArray<E2eeOneTimePrekeyInput>,
   ): Promise<void> {
     const existing = await this.registry.findByUserAndDevice(userId, deviceId);
 
@@ -78,18 +97,20 @@ export class E2eeDeviceService {
       throw new E2eeDeviceConflictException('Provide between 1 and 100 one-time prekeys');
     }
 
+    this.keys.assertRegistrationInput({
+      signingPublicKey: existing.signingPublicKey,
+      identityPublicKey: existing.identityPublicKey,
+      identitySignature: existing.identitySignature,
+      signedPrekey: {
+        id: existing.signedPrekeyId,
+        publicKey: existing.signedPrekeyPublicKey,
+        signature: existing.signedPrekeySignature,
+      },
+      oneTimePrekeys: [...keys],
+    });
+
     for (const key of keys) {
-      this.keys.assertRegistrationInput({
-        signingPublicKey: existing.signingPublicKey,
-        identityPublicKey: existing.identityPublicKey,
-        identitySignature: existing.identitySignature,
-        signedPrekey: {
-          id: existing.signedPrekeyId,
-          publicKey: existing.signedPrekeyPublicKey,
-          signature: existing.signedPrekeySignature,
-        },
-        oneTimePrekeys: [key],
-      });
+      this.keys.assertOneTimePrekey(key);
     }
 
     const added = await this.translateConflicts(() =>
@@ -113,6 +134,15 @@ export class E2eeDeviceService {
     }
 
     return { device: result.device, oneTimePrekey: result.oneTimePrekey };
+  }
+
+  /** Validates stable material once, then each prekey exactly once. */
+  private assertKeys(input: E2eeRegistrationInput): void {
+    this.keys.assertRegistrationInput(input);
+
+    for (const key of input.oneTimePrekeys) {
+      this.keys.assertOneTimePrekey(key);
+    }
   }
 
   private toRegistryInput(

@@ -3,7 +3,7 @@ import { inject, injectable } from 'inversify';
 import type { RequireBearerAuthMiddleware } from '@/core/auth/require-bearer-auth.middleware.js';
 import type { RequireVerifiedEmailMiddleware } from '@/core/auth/require-verified-email.middleware.js';
 import { CORE_TYPES } from '@/core/container/core.types.js';
-import type { MessagesRateLimiter } from '@/core/http/middleware/rate-limit.js';
+import type { RedisRateLimiter } from '@/core/http/middleware/rate-limit.js';
 import type { RequestScopeMiddleware } from '@/core/http/middleware/request-scope.js';
 import { DocumentedRouter } from '@/core/http/openapi/documented-router.js';
 import type { OpenApiRegistry } from '@/core/http/openapi/openapi.registry.js';
@@ -26,7 +26,7 @@ export class MessagesRouter {
 
   constructor(
     @inject(MESSAGES_TYPES.RequestScope) scope: RequestScopeMiddleware,
-    @inject(MESSAGES_TYPES.MessagesRateLimiter) private readonly limiter: MessagesRateLimiter,
+    @inject(MESSAGES_TYPES.MessagesRateLimiter) private readonly limiter: RedisRateLimiter,
     @inject(CORE_TYPES.OpenApiRegistry) registry: OpenApiRegistry,
     @inject(CORE_TYPES.RequireAuth) private readonly requireAuth: RequireBearerAuthMiddleware,
     @inject(CORE_TYPES.RequireVerifiedEmail)

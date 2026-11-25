@@ -11,6 +11,8 @@ declare global {
       container: Container;
       /** Claims from the verified bearer access token, set by `RequireBearerAuthMiddleware`. */
       auth?: AccessTokenClaims;
+      /** Full documented route template captured when the route matched. */
+      canonicalRoutePath?: string;
     }
   }
 }

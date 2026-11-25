@@ -5,7 +5,11 @@ import { RequireBearerAuthMiddleware } from '@/core/auth/require-bearer-auth.mid
 import { RequireVerifiedEmailMiddleware } from '@/core/auth/require-verified-email.middleware.js';
 import type { AppConfig } from '@/core/config/app.config.js';
 import { CORE_TYPES } from '@/core/container/core.types.js';
-import { AuthRateLimiter, ProfileRateLimiter } from '@/core/http/middleware/rate-limit.js';
+import {
+  RATE_LIMITER_OPTIONS,
+  type RedisRateLimiter,
+  type RedisRateLimiterFactory,
+} from '@/core/http/middleware/rate-limit.js';
 import { RequestScopeMiddleware } from '@/core/http/middleware/request-scope.js';
 import type { ReadReceiptPreferenceReader } from '@/core/privacy/read-receipt-preference.reader.js';
 import type { UserBlockReader } from '@/core/privacy/user-block.reader.js';
@@ -90,9 +94,19 @@ export class AuthContainer extends Container {
     this.bind<RequestScopeMiddleware>(AUTH_TYPES.RequestScope).toConstantValue(
       new RequestScopeMiddleware(this),
     );
-    this.bind<AuthRateLimiter>(AUTH_TYPES.AuthRateLimiter).to(AuthRateLimiter).inSingletonScope();
-    this.bind<ProfileRateLimiter>(AUTH_TYPES.ProfileRateLimiter)
-      .to(ProfileRateLimiter)
+    this.bind<RedisRateLimiter>(AUTH_TYPES.AuthRateLimiter)
+      .toDynamicValue(() =>
+        this.get<RedisRateLimiterFactory>(CORE_TYPES.RateLimiterFactory).create(
+          RATE_LIMITER_OPTIONS.auth,
+        ),
+      )
+      .inSingletonScope();
+    this.bind<RedisRateLimiter>(AUTH_TYPES.ProfileRateLimiter)
+      .toDynamicValue(() =>
+        this.get<RedisRateLimiterFactory>(CORE_TYPES.RateLimiterFactory).create(
+          RATE_LIMITER_OPTIONS.profile,
+        ),
+      )
       .inSingletonScope();
 
     this.bind<UserRepository>(AUTH_TYPES.UserRepository)

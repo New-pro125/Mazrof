@@ -17,8 +17,7 @@ export class RequestLoggerMiddleware {
       logger,
       genReqId: (req) => (req as Request).requestId,
       autoLogging: {
-        ignore: (req) =>
-          req.url === '/health/live' || req.url === '/health' || req.url === '/metrics',
+        ignore: (req) => RequestLoggerMiddleware.isProbe(req.url),
       },
       quietReqLogger: true,
       redact: {
@@ -43,5 +42,11 @@ export class RequestLoggerMiddleware {
         `${(req as Request).method} ${(req as Request).originalUrl} ${res.statusCode}`,
       customProps: (req) => ({ requestId: (req as Request).requestId }),
     }) as RequestHandler;
+  }
+
+  private static isProbe(url: string): boolean {
+    const pathname = new URL(url, 'http://localhost').pathname;
+
+    return pathname === '/metrics' || pathname === '/health/live' || pathname === '/health';
   }
 }

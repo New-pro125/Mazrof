@@ -16,6 +16,8 @@ export class DatabaseProvider {
   readonly pool: Pool;
   readonly db: AppDatabase;
 
+  private disposePromise: Promise<void> | undefined;
+
   constructor(config: AppConfig, logger: Logger) {
     this.pool = new Pool({
       connectionString: config.databaseUrl,
@@ -38,7 +40,9 @@ export class DatabaseProvider {
     await this.pool.query('SELECT 1');
   }
 
-  async dispose(): Promise<void> {
-    await this.pool.end();
+  dispose(): Promise<void> {
+    this.disposePromise ??= this.pool.end();
+
+    return this.disposePromise;
   }
 }

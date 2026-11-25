@@ -32,7 +32,10 @@ export class Application {
   private initialized: boolean = false;
   private started: boolean = false;
 
-  constructor(private readonly container: AppContainer) {
+  constructor(
+    private readonly container: AppContainer,
+    modules?: readonly AppModule[],
+  ) {
     const { config, logger } = container;
     const passport = container.get<PassportStatic>(CORE_TYPES.Passport);
     const errorMapper = container.get<ErrorMapper>(CORE_TYPES.ErrorMapper);
@@ -50,9 +53,9 @@ export class Application {
 
     this.app.use(
       helmet({
-        contentSecurityPolicy: config.docsEnabled
-          ? false
-          : { directives: { defaultSrc: ["'none'"], frameAncestors: ["'none'"] } },
+        contentSecurityPolicy: {
+          directives: { defaultSrc: ["'none'"], frameAncestors: ["'none'"] },
+        },
         crossOriginResourcePolicy: { policy: 'cross-origin' },
         hsts:
           config.nodeEnv === 'production'
@@ -89,16 +92,18 @@ export class Application {
 
     this.app.use(passport.initialize());
 
-    this.modules = [
-      new HealthModule(container),
-      new AuthModule(container, config),
-      new StoriesModule(container),
-      new E2eeModule(container),
-      new MessagesModule(container),
-      new MediaModule(container),
-    ];
+    this.modules = modules
+      ? [...modules]
+      : [
+          new HealthModule(container),
+          new AuthModule(container, config),
+          new StoriesModule(container),
+          new E2eeModule(container),
+          new MessagesModule(container),
+          new MediaModule(container),
+        ];
 
-    if (config.notifications.enabled) {
+    if (!modules && config.notifications.enabled) {
       this.modules.push(new NotificationsModule(container));
     }
 
@@ -134,13 +139,22 @@ export class Application {
       return;
     }
 
-    await this.container.connect();
+    const configured: AppModule[] = [];
 
-    for (const module of this.modules) {
-      await module.configure();
+    try {
+      await this.container.connect();
+
+      for (const module of this.modules) {
+        await module.configure();
+        configured.push(module);
+      }
+
+      this.initialized = true;
+    } catch (error) {
+      await Promise.allSettled(configured.reverse().map((module) => module.dispose()));
+      await this.container.dispose().catch(() => undefined);
+      throw error;
     }
-
-    this.initialized = true;
   }
 
   async start(): Promise<void> {
@@ -158,19 +172,32 @@ export class Application {
   }
 
   async stop(): Promise<void> {
-    if (this.started) {
-      this.started = false;
-      await this.server.close();
-    }
-
-    if (this.initialized) {
-      this.initialized = false;
-
-      for (const module of this.modules) {
-        await module.dispose();
+    try {
+      if (this.started) {
+        this.started = false;
+        await this.server.close();
       }
+    } finally {
+      if (this.initialized) {
+        this.initialized = false;
 
-      await this.container.dispose();
+        const results = await Promise.allSettled(this.modules.map((module) => module.dispose()));
+        const containerError = await this.container.dispose().then(
+          () => null,
+          (error: unknown) => error,
+        );
+        const errors = results
+          .filter((result): result is PromiseRejectedResult => result.status === 'rejected')
+          .map((result) => result.reason);
+
+        if (containerError !== null) {
+          errors.push(containerError);
+        }
+
+        if (errors.length > 0) {
+          this.container.logger.error({ errors }, 'disposal errors');
+        }
+      }
     }
   }
 }

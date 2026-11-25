@@ -2,7 +2,7 @@ import type { RequestHandler, Router } from 'express';
 import { inject, injectable } from 'inversify';
 import type { RequireBearerAuthMiddleware } from '@/core/auth/require-bearer-auth.middleware.js';
 import { CORE_TYPES } from '@/core/container/core.types.js';
-import type { AuthRateLimiter, ProfileRateLimiter } from '@/core/http/middleware/rate-limit.js';
+import type { RedisRateLimiter } from '@/core/http/middleware/rate-limit.js';
 import type { RequestScopeMiddleware } from '@/core/http/middleware/request-scope.js';
 import { DocumentedRouter } from '@/core/http/openapi/documented-router.js';
 import type { OpenApiRegistry } from '@/core/http/openapi/openapi.registry.js';
@@ -28,8 +28,8 @@ export class AuthRouter {
   constructor(
     @inject(AUTH_TYPES.RequestScope) scope: RequestScopeMiddleware,
     @inject(AUTH_TYPES.OAuthRouter) oauthRouter: OAuthRouter,
-    @inject(AUTH_TYPES.AuthRateLimiter) private readonly limiter: AuthRateLimiter,
-    @inject(AUTH_TYPES.ProfileRateLimiter) private readonly profileLimiter: ProfileRateLimiter,
+    @inject(AUTH_TYPES.AuthRateLimiter) private readonly limiter: RedisRateLimiter,
+    @inject(AUTH_TYPES.ProfileRateLimiter) private readonly profileLimiter: RedisRateLimiter,
     @inject(CORE_TYPES.OpenApiRegistry) registry: OpenApiRegistry,
     @inject(CORE_TYPES.RequireAuth) private readonly requireAuth: RequireBearerAuthMiddleware,
   ) {

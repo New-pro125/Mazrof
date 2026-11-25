@@ -6,22 +6,65 @@ import { CORE_TYPES } from '@/core/container/core.types.js';
 import { RateLimitedException } from '@/core/errors/http.error.js';
 import type { RedisClient } from '@/types/redis.js';
 
-interface RedisRateLimiterOptions {
+export interface RateLimiterOptions {
   windowMs: number;
   limit: number;
   prefix: string;
   message: string;
 }
 
+const FIFTEEN_MINUTES_MS = 15 * 60 * 1000;
+
 /**
- * Redis-backed fixed-window limiter shared by the auth buckets.
- *
- * Each subclass owns its own prefix so unrelated flows (login/register vs.
- * profile edits) do not consume one another's quota. The middleware is built
- * lazily in `initialize()` because the Redis store uploads its Lua scripts at
- * construction time, which requires an established connection.
+ * Named Redis rate-limiter buckets. Prefixes and limits are intentionally
+ * unchanged so upgrading does not reset existing client quotas.
  */
-abstract class RedisRateLimiter {
+export const RATE_LIMITER_OPTIONS = {
+  auth: {
+    windowMs: FIFTEEN_MINUTES_MS,
+    limit: 20,
+    prefix: 'rl:auth:',
+    message: 'Too many authentication attempts. Try again later.',
+  },
+  profile: {
+    windowMs: FIFTEEN_MINUTES_MS,
+    limit: 30,
+    prefix: 'rl:profile:',
+    message: 'Too many profile updates. Try again later.',
+  },
+  stories: {
+    windowMs: FIFTEEN_MINUTES_MS,
+    limit: 30,
+    prefix: 'rl:stories:',
+    message: 'Too many story updates. Try again later.',
+  },
+  messages: {
+    windowMs: FIFTEEN_MINUTES_MS,
+    limit: 120,
+    prefix: 'rl:messages:',
+    message: 'Too many messaging actions. Try again later.',
+  },
+  e2ee: {
+    windowMs: FIFTEEN_MINUTES_MS,
+    limit: 30,
+    prefix: 'rl:e2ee:',
+    message: 'Too many E2EE key operations. Try again later.',
+  },
+  media: {
+    windowMs: FIFTEEN_MINUTES_MS,
+    limit: 30,
+    prefix: 'rl:media:',
+    message: 'Too many media operations. Try again later.',
+  },
+} as const satisfies Record<string, RateLimiterOptions>;
+
+/**
+ * Redis-backed fixed-window limiter.
+ *
+ * The middleware is built lazily in `initialize()` because the Redis store
+ * uploads its Lua scripts at construction time, which requires a connection.
+ */
+export class RedisRateLimiter {
   private middleware: RequestHandler | undefined;
 
   readonly handle: RequestHandler = (req, res, next) => {
@@ -35,7 +78,7 @@ abstract class RedisRateLimiter {
 
   constructor(
     private readonly client: RedisClient,
-    private readonly options: RedisRateLimiterOptions,
+    private readonly options: RateLimiterOptions,
   ) {}
 
   initialize(): void {
@@ -55,79 +98,12 @@ abstract class RedisRateLimiter {
   }
 }
 
-const FIFTEEN_MINUTES_MS = 15 * 60 * 1000;
-
+/** Creates independently configured limiters from one implementation. */
 @injectable()
-export class AuthRateLimiter extends RedisRateLimiter {
-  constructor(@inject(CORE_TYPES.RedisClient) client: RedisClient) {
-    super(client, {
-      windowMs: FIFTEEN_MINUTES_MS,
-      limit: 20,
-      prefix: 'rl:auth:',
-      message: 'Too many authentication attempts. Try again later.',
-    });
-  }
-}
+export class RedisRateLimiterFactory {
+  constructor(@inject(CORE_TYPES.RedisClient) private readonly client: RedisClient) {}
 
-@injectable()
-export class ProfileRateLimiter extends RedisRateLimiter {
-  constructor(@inject(CORE_TYPES.RedisClient) client: RedisClient) {
-    super(client, {
-      windowMs: FIFTEEN_MINUTES_MS,
-      limit: 30,
-      prefix: 'rl:profile:',
-      message: 'Too many profile updates. Try again later.',
-    });
-  }
-}
-
-@injectable()
-export class StoryRateLimiter extends RedisRateLimiter {
-  constructor(@inject(CORE_TYPES.RedisClient) client: RedisClient) {
-    super(client, {
-      windowMs: FIFTEEN_MINUTES_MS,
-      limit: 30,
-      prefix: 'rl:stories:',
-      message: 'Too many story updates. Try again later.',
-    });
-  }
-}
-
-/** Limits chat and message writes across all messaging endpoints. */
-@injectable()
-export class MessagesRateLimiter extends RedisRateLimiter {
-  constructor(@inject(CORE_TYPES.RedisClient) client: RedisClient) {
-    super(client, {
-      windowMs: FIFTEEN_MINUTES_MS,
-      limit: 120,
-      prefix: 'rl:messages:',
-      message: 'Too many messaging actions. Try again later.',
-    });
-  }
-}
-
-/** Limits device registration, rotation, and bundle fetches. */
-@injectable()
-export class E2eeRateLimiter extends RedisRateLimiter {
-  constructor(@inject(CORE_TYPES.RedisClient) client: RedisClient) {
-    super(client, {
-      windowMs: FIFTEEN_MINUTES_MS,
-      limit: 30,
-      prefix: 'rl:e2ee:',
-      message: 'Too many E2EE key operations. Try again later.',
-    });
-  }
-}
-
-/** Limits upload tickets, finalize attempts, and signed URL issuance. */
-@injectable()
-export class MediaRateLimiter extends RedisRateLimiter {
-  constructor(@inject(CORE_TYPES.RedisClient) client: RedisClient) {
-    super(client, {
-      windowMs: FIFTEEN_MINUTES_MS,
-      limit: 30,
-      prefix: 'rl:media:',
-      message: 'Too many media operations. Try again later.',
-    });
+  create(options: RateLimiterOptions): RedisRateLimiter {
+    return new RedisRateLimiter(this.client, options);
   }
 }

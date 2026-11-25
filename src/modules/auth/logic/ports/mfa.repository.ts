@@ -10,12 +10,24 @@ export interface CreateMfaChallengeInput {
   requestedIp: string | null;
 }
 
+export type MfaAttemptResult =
+  | { outcome: 'consumed' }
+  | { outcome: 'invalid' }
+  | { outcome: 'locked' }
+  | { outcome: 'already-consumed' }
+  | { outcome: 'expired' };
+
+export interface MfaAttemptInput {
+  challengeId: string;
+  valid: boolean;
+  maxAttempts: number;
+}
+
 export interface MfaRepository {
   invalidateChallenges(userId: string): Promise<void>;
   createChallenge(input: CreateMfaChallengeInput): Promise<void>;
   findChallengeByTokenHash(tokenHash: string): Promise<MfaChallengeRecord | null>;
-  incrementChallengeAttempts(id: string): Promise<void>;
-  consumeChallenge(id: string): Promise<boolean>;
+  recordFailureOrConsumeChallenge(input: MfaAttemptInput): Promise<MfaAttemptResult>;
   startEnrollment(userId: string, secretCiphertext: string, startedAt: Date): Promise<void>;
   activate(userId: string, enrolledAt: Date, recoveryCodeHashes: string[]): Promise<void>;
   disable(userId: string): Promise<void>;

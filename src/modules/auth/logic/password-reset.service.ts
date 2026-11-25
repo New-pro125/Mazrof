@@ -104,10 +104,14 @@ export class PasswordResetService {
     this.assertResetTokenValid(code);
 
     const passwordHash = await this.hasher.hash(newPassword);
+    const claim = await this.codes.claimResetToken(code.userId, this.tokens.hashResetToken(token));
 
-    await this.users.updatePassword(code.userId, passwordHash);
-    await this.refreshTokens.revokeAllForUser(code.userId, 'password_reset', new Date());
-    await this.codes.markTokenUsed(code.id);
+    if (!claim) {
+      throw new OtpExpiredException('Reset token is invalid or expired');
+    }
+
+    await this.users.updatePassword(claim.userId, passwordHash);
+    await this.refreshTokens.revokeAllForUser(claim.userId, 'password_reset', new Date());
   }
 
   private assertResetTokenValid(

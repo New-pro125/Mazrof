@@ -1,4 +1,4 @@
-import type { Router } from 'express';
+import type { RequestHandler, Router } from 'express';
 import { inject, injectable } from 'inversify';
 import type { RequireBearerAuthMiddleware } from '@/core/auth/require-bearer-auth.middleware.js';
 import { CORE_TYPES } from '@/core/container/core.types.js';
@@ -6,6 +6,7 @@ import type { AuthRateLimiter, ProfileRateLimiter } from '@/core/http/middleware
 import type { RequestScopeMiddleware } from '@/core/http/middleware/request-scope.js';
 import { DocumentedRouter } from '@/core/http/openapi/documented-router.js';
 import type { OpenApiRegistry } from '@/core/http/openapi/openapi.registry.js';
+import type { RouteContract } from '@/core/http/openapi/openapi.types.js';
 import { AUTH_TYPES } from '@/modules/auth/auth.types.js';
 import type { AuthController } from '@/modules/auth/web/auth.controller.js';
 import type { BlockController } from '@/modules/auth/web/block.controller.js';
@@ -209,30 +210,17 @@ export class AuthRouter {
       },
     );
 
-    this.routes.post(
-      '/mfa/verify',
-      authContracts.verifyMfa,
-      this.limiter.handle,
-      (req, res, next) => {
-        return req.container.get<MfaController>(AUTH_TYPES.MfaController).verify(req, res, next);
-      },
-    );
+    this.publicChallenge('/mfa/verify', authContracts.verifyMfa, (req, res, next) => {
+      return req.container.get<MfaController>(AUTH_TYPES.MfaController).verify(req, res, next);
+    });
 
-    this.routes.post(
-      '/mfa/enroll',
-      authContracts.enrollMfa,
-      this.limiter.handle,
-      this.requireAuth.handle,
-      (req, res, next) => {
-        return req.container.get<MfaController>(AUTH_TYPES.MfaController).enroll(req, res, next);
-      },
-    );
+    this.mfaAuthenticated('/mfa/enroll', authContracts.enrollMfa, (req, res, next) => {
+      return req.container.get<MfaController>(AUTH_TYPES.MfaController).enroll(req, res, next);
+    });
 
-    this.routes.post(
+    this.mfaAuthenticated(
       '/mfa/enroll/confirm',
       authContracts.confirmMfaEnrollment,
-      this.limiter.handle,
-      this.requireAuth.handle,
       (req, res, next) => {
         return req.container
           .get<MfaController>(AUTH_TYPES.MfaController)
@@ -249,21 +237,13 @@ export class AuthRouter {
       },
     );
 
-    this.routes.post(
-      '/mfa/disable',
-      authContracts.disableMfa,
-      this.limiter.handle,
-      this.requireAuth.handle,
-      (req, res, next) => {
-        return req.container.get<MfaController>(AUTH_TYPES.MfaController).disable(req, res, next);
-      },
-    );
+    this.mfaAuthenticated('/mfa/disable', authContracts.disableMfa, (req, res, next) => {
+      return req.container.get<MfaController>(AUTH_TYPES.MfaController).disable(req, res, next);
+    });
 
-    this.routes.post(
+    this.mfaAuthenticated(
       '/mfa/recovery-codes/regenerate',
       authContracts.regenerateRecoveryCodes,
-      this.limiter.handle,
-      this.requireAuth.handle,
       (req, res, next) => {
         return req.container
           .get<MfaController>(AUTH_TYPES.MfaController)
@@ -305,5 +285,25 @@ export class AuthRouter {
     );
 
     this.router.use(oauthRouter.router);
+  }
+
+  private publicChallenge(
+    path: string,
+    contract: RouteContract,
+    ...handlers: RequestHandler[]
+  ): void {
+    this.routes.post(path, contract, this.limiter.handle, ...handlers);
+  }
+
+  /**
+   * Protected MFA routes intentionally keep the existing limiter-before-auth
+   * order; A8 pins that precedence before any future change.
+   */
+  private mfaAuthenticated(
+    path: string,
+    contract: RouteContract,
+    ...handlers: RequestHandler[]
+  ): void {
+    this.routes.post(path, contract, this.limiter.handle, this.requireAuth.handle, ...handlers);
   }
 }

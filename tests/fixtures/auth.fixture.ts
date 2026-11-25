@@ -1,10 +1,12 @@
 import type { Container } from 'inversify';
+import { TOTP } from 'otpauth';
 import type { AuthModule } from '@/modules/auth/auth.module.js';
 import { AUTH_TYPES } from '@/modules/auth/auth.types.js';
 import { AuthenticatedUser } from '@/modules/auth/logic/entities/authenticated-user.js';
 import type { OAuthProfile } from '@/modules/auth/logic/entities/oauth-profile.js';
 import type { DeviceContext } from '@/modules/auth/logic/entities/refresh-token-record.js';
 import type { UserRecord } from '@/modules/auth/logic/entities/user-record.js';
+import type { MfaService } from '@/modules/auth/logic/mfa.service.js';
 import type { CaptchaVerifier } from '@/modules/auth/logic/ports/captcha.verifier.js';
 import type { EmailSender } from '@/modules/auth/logic/ports/email.sender.js';
 import type { OAuthAccountRepository } from '@/modules/auth/logic/ports/oauth-account.repository.js';
@@ -123,6 +125,31 @@ export class AuthFixture {
       passwordHash,
       emailVerifiedAt: params.emailVerifiedAt ?? null,
     });
+  }
+
+  async enableMfa(user: UserRecord): Promise<string> {
+    const mfa = this.container.get<MfaService>(AUTH_TYPES.MfaService);
+    const enrollment = await mfa.startEnrollment(user.id);
+    const code = new TOTP({
+      secret: enrollment.secret,
+      algorithm: 'SHA1',
+      digits: 6,
+      period: 30,
+    }).generate();
+
+    await mfa.confirmEnrollment(user.id, code);
+
+    // Enrollment consumes the current TOTP step to prevent replay; clear that
+    // marker so the fixture can immediately verify a challenge in the same step.
+    await this.app.pool.query('UPDATE users SET mfa_last_totp_step = NULL WHERE id = $1', [
+      user.id,
+    ]);
+
+    return enrollment.secret;
+  }
+
+  issueChallenge(userId: string): Promise<{ challengeToken: string; expiresAt: Date }> {
+    return this.container.get<MfaService>(AUTH_TYPES.MfaService).startChallenge(userId);
   }
 
   mintTokens(

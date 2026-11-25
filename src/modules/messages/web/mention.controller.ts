@@ -1,10 +1,11 @@
 import type { Request, RequestHandler } from 'express';
 import { inject, injectable } from 'inversify';
 import { CORE_TYPES } from '@/core/container/core.types.js';
-import { NotFoundException, UnauthorizedException } from '@/core/errors/http.error.js';
+import { UnauthorizedException } from '@/core/errors/http.error.js';
 import type { ApiResponse } from '@/core/http/response/api-response.js';
 import type { UserSummaryReader } from '@/core/users/user-summary.reader.js';
 import type { MentionService } from '@/modules/messages/logic/mention.service.js';
+import type { MentionInboxPresenter } from '@/modules/messages/logic/mention-inbox.presenter.js';
 import { MESSAGES_TYPES } from '@/modules/messages/messages.types.js';
 import {
   listMentionsQuerySchema,
@@ -17,6 +18,8 @@ import {
 export class MentionController {
   constructor(
     @inject(MESSAGES_TYPES.MentionService) private readonly mentions: MentionService,
+    @inject(MESSAGES_TYPES.MentionInboxPresenter)
+    private readonly presenter: MentionInboxPresenter,
     @inject(CORE_TYPES.UserSummaryReader) private readonly users: UserSummaryReader,
     @inject(CORE_TYPES.ApiResponse) private readonly response: ApiResponse,
   ) {}
@@ -29,35 +32,16 @@ export class MentionController {
       this.mentions.countUnread(userId),
     ]);
     const page = records.slice(0, query.limit);
-    const nextCursor = records.length > query.limit ? (page.at(-1)?.id ?? null) : null;
     const summaries = await this.users.findSummaries([
       ...new Set(page.map((record) => record.mentionedByUserId)),
     ]);
-    const byId = new Map(summaries.map((summary) => [summary.id, summary]));
+    const presented = this.presenter.present(records, query.limit, summaries);
 
-    const items = page.map((record) => {
-      const summary = byId.get(record.mentionedByUserId);
-
-      if (!summary) {
-        throw new NotFoundException('Mention sender not found');
-      }
-
-      return {
-        id: record.id,
-        chatId: record.chatId,
-        messageId: record.messageId,
-        createdAt: record.createdAt.toISOString(),
-        readAt: record.readAt?.toISOString() ?? null,
-        mentionedBy: {
-          userId: summary.id,
-          username: summary.username,
-          displayName: summary.displayName,
-          avatarKey: summary.avatarKey,
-        },
-      };
-    });
-
-    this.response.ok(res, { unreadCount, mentions: items }, { pagination: { nextCursor } });
+    this.response.ok(
+      res,
+      { unreadCount, mentions: presented.items },
+      { pagination: { nextCursor: presented.nextCursor } },
+    );
   };
 
   readOne: RequestHandler = async (req, res) => {

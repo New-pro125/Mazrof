@@ -3,6 +3,7 @@ import type { AppConfig } from '@/core/config/app.config.js';
 
 const ENV_KEYS = [
   'MEDIA_BUCKET',
+  'MEDIA_CLAMAV_MAX_RESPONSE_BYTES',
   'MEDIA_ACCESS_KEY_ID',
   'MEDIA_SECRET_ACCESS_KEY',
   'MEDIA_ENDPOINT',
@@ -57,6 +58,26 @@ describe('MediaConfig', () => {
     expect(config.clamAv.host).toBe('127.0.0.1');
     expect(config.clamAv.port).toBe(3310);
     expect(config.clamAv.timeoutMs).toBe(10_000);
+    expect(config.clamAv.maxResponseBytes).toBe(65_536);
+  });
+
+  it('reads the ClamAV response cap from configuration', async () => {
+    process.env.MEDIA_BUCKET = 'messenger-media';
+    process.env.MEDIA_ACCESS_KEY_ID = 'minioadmin';
+    process.env.MEDIA_SECRET_ACCESS_KEY = 'minioadmin';
+    process.env.MEDIA_CLAMAV_MAX_RESPONSE_BYTES = '128';
+    const { AppConfig: Cfg } = await import('@/core/config/app.config.js');
+    const config = new Cfg() as AppConfig;
+    expect(config.clamAv.maxResponseBytes).toBe(128);
+  });
+
+  it('fails at boot when an allowed type has no extension mapping', async () => {
+    process.env.MEDIA_BUCKET = 'messenger-media';
+    process.env.MEDIA_ACCESS_KEY_ID = 'minioadmin';
+    process.env.MEDIA_SECRET_ACCESS_KEY = 'minioadmin';
+    process.env.MEDIA_ALLOWED_CONTENT_TYPES = 'image/custom';
+    const { AppConfig: Cfg } = await import('@/core/config/app.config.js');
+    expect(() => new Cfg()).toThrow(/extension/);
   });
 
   it('parses an explicit bypass and CSV allowlist', async () => {

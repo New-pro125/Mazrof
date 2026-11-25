@@ -56,7 +56,7 @@ export const chatParamsSchema = z.object({
 
 /** Body for advancing a chat's read watermark. An absent id means "up to now". */
 export const markReadSchema = z.object({
-  messageId: z.uuid().optional(),
+  messageId: canonicalUuidSchema.optional(),
 });
 
 /** Caller-scoped self-destruct preset; null clears the caller's timer. */
@@ -75,8 +75,8 @@ export const setMuteSchema = z.object({
 
 /** Route parameters for operations on a single message. */
 export const messageParamsSchema = z.object({
-  chatId: z.uuid(),
-  messageId: z.uuid(),
+  chatId: canonicalUuidSchema,
+  messageId: canonicalUuidSchema,
 });
 
 /** Body for creating a time-bounded pin: 60 seconds to 7 days. */

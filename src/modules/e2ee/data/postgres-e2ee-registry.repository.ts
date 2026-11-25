@@ -1,4 +1,4 @@
-import { asc, eq, sql } from 'drizzle-orm';
+import { and, asc, eq, gt, sql } from 'drizzle-orm';
 import { inject, injectable } from 'inversify';
 import { CORE_TYPES } from '@/core/container/core.types.js';
 import { PostgresErrorInspector } from '@/core/database/database.error-inspector.js';
@@ -86,12 +86,22 @@ export class PostgresE2eeRegistryRepository implements E2eeRegistryRepository {
     return row ? this.mapper.device(row) : null;
   }
 
-  async listByUser(userId: string): Promise<E2eeDeviceRecord[]> {
-    const rows = await this.db
+  async listByUser(
+    userId: string,
+    options: { cursor?: string | undefined; limit?: number | undefined } = {},
+  ): Promise<E2eeDeviceRecord[]> {
+    const query = this.db
       .select()
       .from(e2eeDevices)
-      .where(eq(e2eeDevices.userId, userId))
-      .orderBy(asc(e2eeDevices.createdAt));
+      .where(
+        and(
+          eq(e2eeDevices.userId, userId),
+          options.cursor === undefined ? undefined : gt(e2eeDevices.deviceId, options.cursor),
+        ),
+      )
+      .orderBy(asc(e2eeDevices.deviceId));
+
+    const rows = options.limit === undefined ? await query : await query.limit(options.limit);
 
     return rows.map((row) => this.mapper.device(row));
   }
@@ -240,6 +250,20 @@ export class PostgresE2eeRegistryRepository implements E2eeRegistryRepository {
       .where(eq(e2eePrekeys.deviceId, deviceId));
 
     return row?.count ?? 0;
+  }
+
+  async countOneTimePrekeysByDevices(userId: string): Promise<Map<string, number>> {
+    const rows = await this.db
+      .select({
+        deviceId: e2eePrekeys.deviceId,
+        count: sql<number>`count(*)::int`,
+      })
+      .from(e2eePrekeys)
+      .innerJoin(e2eeDevices, eq(e2eePrekeys.deviceId, e2eeDevices.deviceId))
+      .where(eq(e2eeDevices.userId, userId))
+      .groupBy(e2eePrekeys.deviceId);
+
+    return new Map(rows.map((row) => [row.deviceId, row.count]));
   }
 
   /** Prekey ids collide on the composite primary key; devices on unique rows. */

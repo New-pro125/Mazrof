@@ -132,7 +132,7 @@ export const blockedUserSchema = z
   .meta({ id: 'BlockedUser' });
 
 const userResponse = successEnvelope(authenticatedUserSchema, 'AuthenticatedUserResponse');
-const authenticationResponse = successEnvelope(
+export const authenticationResponse = successEnvelope(
   authenticationResultSchema,
   'AuthenticationResultResponse',
 );
@@ -202,7 +202,7 @@ export const authContracts = {
     description:
       'Revokes the presented access token immediately and, when the refresh token is supplied, stops its lineage from refreshing.',
     security: bearerSecurity,
-    request: { body: logoutSchema },
+    request: { body: logoutSchema, bodyRequired: false },
     responses: {
       204: noContentResponse,
       ...commonErrorResponses,
@@ -501,7 +501,7 @@ export const oauthCallbackContract = (provider: string): RouteContract => ({
   description:
     'Creates a session for verified provider emails, or returns an MFA challenge when MFA is enabled.',
   responses: {
-    200: { description: 'Authenticated', schema: userResponse },
+    200: { description: 'Authenticated', schema: authenticationResponse },
     202: { description: 'MFA challenge required', schema: mfaChallengeResponse },
     302: { description: 'Redirect to the web application' },
     ...commonErrorResponses,

@@ -74,19 +74,9 @@ export class MetricsService {
     return this.registry.metrics();
   }
 
-  private static routeLabel(req: Request): string {
-    const route = req.route as { path?: unknown } | undefined;
+  static routeLabel(req: Request): string {
+    const canonical = req.canonicalRoutePath;
 
-    if (typeof route?.path !== 'string') {
-      return req.baseUrl.length > 0 ? `${req.baseUrl}/unmatched` : 'unmatched';
-    }
-
-    const fullPath = `${req.baseUrl}${route.path}`;
-
-    if (fullPath.length <= 1) {
-      return '/';
-    }
-
-    return fullPath.endsWith('/') ? fullPath.slice(0, -1) : fullPath;
+    return typeof canonical === 'string' && canonical.length > 0 ? canonical : 'unmatched';
   }
 }

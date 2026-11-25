@@ -1,6 +1,6 @@
 import type { Router } from 'express';
 import type { Container } from 'inversify';
-import type { StoryRateLimiter } from '@/core/http/middleware/rate-limit.js';
+import type { RedisRateLimiter } from '@/core/http/middleware/rate-limit.js';
 import type { AppModule } from '@/core/modules/app.module.js';
 import { StoriesContainer } from '@/modules/stories/stories.container.js';
 import { STORIES_TYPES } from '@/modules/stories/stories.types.js';
@@ -19,7 +19,7 @@ export class StoriesModule implements AppModule {
   }
 
   configure(): void {
-    this.container.get<StoryRateLimiter>(STORIES_TYPES.StoryRateLimiter).initialize();
+    this.container.get<RedisRateLimiter>(STORIES_TYPES.StoryRateLimiter).initialize();
   }
 
   dispose(): Promise<void> {

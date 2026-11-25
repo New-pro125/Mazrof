@@ -1,8 +1,14 @@
 import { describe, expect, it } from 'vitest';
+import type { AppConfig } from '@/core/config/app.config.js';
 import { InvalidMediaInputException } from '@/core/errors/domain.error.js';
 import { MediaObjectKeyFactory } from '@/modules/media/logic/media-object-key.factory.js';
+import { MediaUploadPolicy } from '@/modules/media/logic/media-upload-policy.js';
 
-const factory = new MediaObjectKeyFactory();
+const factory = new MediaObjectKeyFactory({
+  mediaUploadPolicy: MediaUploadPolicy.from(
+    'image/jpeg,image/png,application/pdf,application/octet-stream',
+  ),
+} as AppConfig);
 
 describe('MediaObjectKeyFactory', () => {
   it('builds an owner-scoped key from the generated id and allowed type', () => {

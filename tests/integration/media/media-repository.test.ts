@@ -12,7 +12,10 @@ describe('PostgresMediaObjectRepository', () => {
   beforeAll(async () => {
     app = await TestApp.create();
     auth = new AuthFixture(app);
-    repository = new PostgresMediaObjectRepository(app.db, new MediaObjectKeyFactory());
+    repository = new PostgresMediaObjectRepository(
+      app.db,
+      new MediaObjectKeyFactory(app.container.config),
+    );
   });
 
   afterAll(async () => {

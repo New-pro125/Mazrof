@@ -1,7 +1,9 @@
 import { randomUUID } from 'node:crypto';
 import { Readable } from 'node:stream';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import type { MediaObjectKeyFactory } from '@/modules/media/logic/media-object-key.factory.js';
+import type { AppConfig } from '@/core/config/app.config.js';
+import { MediaObjectKeyFactory } from '@/modules/media/logic/media-object-key.factory.js';
+import { MediaUploadPolicy } from '@/modules/media/logic/media-upload-policy.js';
 import type { ObjectStore } from '@/modules/media/logic/ports/object-store.js';
 import type { MediaModule } from '@/modules/media/media.module.js';
 import { MEDIA_TYPES } from '@/modules/media/media.types.js';
@@ -10,7 +12,6 @@ import { TestApp } from '../../helpers/test-app.js';
 describe('ObjectStore.putStream', () => {
   let app: TestApp;
   let store: ObjectStore;
-  let keys: MediaObjectKeyFactory;
   const key = `media/test/${randomUUID()}.png`;
   const bytes = Buffer.from('streamed-media-bytes');
 
@@ -22,7 +23,6 @@ describe('ObjectStore.putStream', () => {
     }
     const container = module.mediaContainer;
     store = container.get<ObjectStore>(MEDIA_TYPES.ObjectStore);
-    keys = container.get<MediaObjectKeyFactory>(MEDIA_TYPES.MediaObjectKeyFactory);
   });
 
   afterAll(async () => {
@@ -51,6 +51,10 @@ describe('ObjectStore.putStream', () => {
     ['audio/webm', 'webm'],
     ['audio/mp4', 'm4a'],
   ])('builds a key for %s', (contentType, extension) => {
+    const keys = new MediaObjectKeyFactory({
+      mediaUploadPolicy: MediaUploadPolicy.from(contentType),
+    } as unknown as AppConfig);
+
     expect(keys.build('owner', 'media', contentType)).toBe(`media/owner/media.${extension}`);
   });
 });

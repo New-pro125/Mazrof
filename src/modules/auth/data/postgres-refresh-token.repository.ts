@@ -34,6 +34,22 @@ const selection = {
 
 type RefreshTokenRow = Pick<InferSelectModel<typeof refreshTokens>, keyof typeof selection>;
 
+const activeSessionSelection = {
+  id: refreshTokens.id,
+  deviceName: refreshTokens.deviceName,
+  deviceType: refreshTokens.deviceType,
+  clientIp: refreshTokens.clientIp,
+  userAgent: refreshTokens.userAgent,
+  createdAt: refreshTokens.createdAt,
+  lastUsedAt: refreshTokens.lastUsedAt,
+  expiresAt: refreshTokens.expiresAt,
+} as const;
+
+type ActiveSessionRow = Pick<
+  InferSelectModel<typeof refreshTokens>,
+  keyof typeof activeSessionSelection
+>;
+
 /**
  * Reads and writes the rotating refresh tokens.
  *
@@ -186,39 +202,48 @@ export class PostgresRefreshTokenRepository implements RefreshTokenRepository {
 
   async listActiveForUser(userId: string): Promise<ActiveSessionRecord[]> {
     const rows = await this.db
-      .select({
-        id: refreshTokens.id,
-        deviceName: refreshTokens.deviceName,
-        deviceType: refreshTokens.deviceType,
-        clientIp: refreshTokens.clientIp,
-        userAgent: refreshTokens.userAgent,
-        createdAt: refreshTokens.createdAt,
-        lastUsedAt: refreshTokens.lastUsedAt,
-        expiresAt: refreshTokens.expiresAt,
-      })
+      .select(activeSessionSelection)
       .from(refreshTokens)
-      .where(
-        and(
-          eq(refreshTokens.userId, userId),
-          isNull(refreshTokens.rotatedAt),
-          isNull(refreshTokens.revokedAt),
-          gt(refreshTokens.expiresAt, new Date()),
-        ),
-      )
+      .where(this.activeSessionWhere(userId))
       .orderBy(desc(refreshTokens.createdAt));
 
-    return rows.map(
-      (row) =>
-        new ActiveSessionRecord(
-          row.id,
-          row.deviceName,
-          row.deviceType,
-          row.clientIp,
-          row.userAgent,
-          row.createdAt,
-          row.lastUsedAt,
-          row.expiresAt,
-        ),
+    return rows.map((row) => this.toActiveSession(row));
+  }
+
+  async findActiveByIdAndUser(
+    userId: string,
+    sessionId: string,
+  ): Promise<ActiveSessionRecord | null> {
+    const rows = await this.db
+      .select(activeSessionSelection)
+      .from(refreshTokens)
+      .where(and(this.activeSessionWhere(userId), eq(refreshTokens.id, sessionId)))
+      .limit(1);
+
+    const row = rows[0];
+
+    return row ? this.toActiveSession(row) : null;
+  }
+
+  private activeSessionWhere(userId: string) {
+    return and(
+      eq(refreshTokens.userId, userId),
+      isNull(refreshTokens.rotatedAt),
+      isNull(refreshTokens.revokedAt),
+      gt(refreshTokens.expiresAt, new Date()),
+    );
+  }
+
+  private toActiveSession(row: ActiveSessionRow): ActiveSessionRecord {
+    return new ActiveSessionRecord(
+      row.id,
+      row.deviceName,
+      row.deviceType,
+      row.clientIp,
+      row.userAgent,
+      row.createdAt,
+      row.lastUsedAt,
+      row.expiresAt,
     );
   }
 

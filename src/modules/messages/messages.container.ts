@@ -1,6 +1,10 @@
 import { Container } from 'inversify';
 import { CORE_TYPES } from '@/core/container/core.types.js';
-import { MessagesRateLimiter } from '@/core/http/middleware/rate-limit.js';
+import {
+  RATE_LIMITER_OPTIONS,
+  type RedisRateLimiter,
+  type RedisRateLimiterFactory,
+} from '@/core/http/middleware/rate-limit.js';
 import { RequestScopeMiddleware } from '@/core/http/middleware/request-scope.js';
 import type { MediaReferenceReader } from '@/core/media/media-reference.port.js';
 import { NoopNotificationPublisher } from '@/core/notifications/noop-notification-publisher.js';
@@ -24,7 +28,9 @@ import { GroupService } from '@/modules/messages/logic/group.service.js';
 import { MediaKindPolicy } from '@/modules/messages/logic/media-kind.policy.js';
 import { MediaReferenceReaderService } from '@/modules/messages/logic/media-reference-reader.service.js';
 import { MentionService } from '@/modules/messages/logic/mention.service.js';
+import { MentionInboxPresenter } from '@/modules/messages/logic/mention-inbox.presenter.js';
 import { MessageService } from '@/modules/messages/logic/message.service.js';
+import { MessageSendCoordinator } from '@/modules/messages/logic/message-send-coordinator.js';
 import { MessagingPolicy } from '@/modules/messages/logic/messaging-policy.service.js';
 import { MuteService } from '@/modules/messages/logic/mute.service.js';
 import { NotificationMuteService } from '@/modules/messages/logic/notification-mute.service.js';
@@ -64,8 +70,12 @@ export class MessagesContainer extends Container {
     this.bind<RequestScopeMiddleware>(MESSAGES_TYPES.RequestScope).toConstantValue(
       new RequestScopeMiddleware(this),
     );
-    this.bind<MessagesRateLimiter>(MESSAGES_TYPES.MessagesRateLimiter)
-      .to(MessagesRateLimiter)
+    this.bind<RedisRateLimiter>(MESSAGES_TYPES.MessagesRateLimiter)
+      .toDynamicValue(() =>
+        this.get<RedisRateLimiterFactory>(CORE_TYPES.RateLimiterFactory).create(
+          RATE_LIMITER_OPTIONS.messages,
+        ),
+      )
       .inSingletonScope();
 
     this.bind<ChatRepository>(MESSAGES_TYPES.ChatRepository)
@@ -110,6 +120,12 @@ export class MessagesContainer extends Container {
       .inSingletonScope();
     this.bind<ChatPermissionService>(MESSAGES_TYPES.ChatPermissionService)
       .to(ChatPermissionService)
+      .inSingletonScope();
+    this.bind<MessageSendCoordinator>(MESSAGES_TYPES.MessageSendCoordinator)
+      .to(MessageSendCoordinator)
+      .inSingletonScope();
+    this.bind<MentionInboxPresenter>(MESSAGES_TYPES.MentionInboxPresenter)
+      .to(MentionInboxPresenter)
       .inSingletonScope();
     this.bind<MessageService>(MESSAGES_TYPES.MessageService).to(MessageService).inSingletonScope();
     this.bind<SearchService>(MESSAGES_TYPES.SearchService).to(SearchService).inSingletonScope();

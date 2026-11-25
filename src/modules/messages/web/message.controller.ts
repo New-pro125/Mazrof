@@ -3,6 +3,7 @@ import { inject, injectable } from 'inversify';
 import type { AppConfig } from '@/core/config/app.config.js';
 import { CORE_TYPES } from '@/core/container/core.types.js';
 import { NotFoundException, UnauthorizedException } from '@/core/errors/http.error.js';
+import type { PrincipalReader } from '@/core/http/principal.reader.js';
 import type { ApiResponse } from '@/core/http/response/api-response.js';
 import type { UserSummary, UserSummaryReader } from '@/core/users/user-summary.reader.js';
 import type { MessageRecord } from '@/modules/messages/logic/entities/message-record.js';
@@ -42,6 +43,7 @@ export class MessageController {
     @inject(CORE_TYPES.ApiResponse) private readonly response: ApiResponse,
     @inject(MESSAGES_TYPES.MultipartMediaParser) private readonly parser: MultipartMediaParser,
     @inject(CORE_TYPES.Config) private readonly config: AppConfig,
+    @inject(CORE_TYPES.PrincipalReader) private readonly principals: PrincipalReader,
   ) {}
 
   send: RequestHandler = async (req, res) => {
@@ -228,10 +230,12 @@ export class MessageController {
   }
 
   private requireAuth(req: Request): { userId: string; deviceId: string } {
-    if (!(req.auth && req.isAuthenticated())) {
+    const user = this.principals.require(req);
+
+    if (!req.auth) {
       throw new UnauthorizedException();
     }
 
-    return { userId: req.user.id, deviceId: req.auth.deviceId };
+    return { userId: user.id, deviceId: req.auth.deviceId };
   }
 }

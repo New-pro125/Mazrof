@@ -1,5 +1,7 @@
 name: inversify-passport
 
+# Default credentials below are development-only. Override them via .env in any
+# shared or production environment before exposing these services.
 services:
   postgres:
     image: postgres:18-alpine
@@ -21,7 +23,7 @@ services:
       retries: 10
 
   pgbouncer:
-    image: edoburu/pgbouncer:latest
+    image: edoburu/pgbouncer:v1.24.1-p1
     environment:
       DB_HOST: postgres
       DB_PORT: 5432
@@ -61,7 +63,7 @@ services:
     # MinIO withdrew its public Docker Hub/Quay images; this is the Bitnami
     # legacy build of the same S3-compatible server. Replace the image with
     # your own pinned registry mirror for production.
-    image: bitnamilegacy/minio:latest
+    image: bitnamilegacy/minio:2025.7.23-debian-12-r5
     environment:
       MINIO_ROOT_USER: ${MINIO_ROOT_USER:-minioadmin}
       MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-minioadmin}
@@ -96,7 +98,7 @@ services:
     restart: "no"
 
   coturn:
-    image: coturn/coturn:latest
+    image: coturn/coturn:4.6.2
     command:
       - -n
       - --log-file=stdout
@@ -114,7 +116,7 @@ services:
     restart: unless-stopped
 
   clamav:
-    image: clamav/clamav:latest
+    image: clamav/clamav:1.4.7
     profiles: [ "scan" ]
     ports:
       - "${CLAMAV_HOST_PORT:-3310}:3310"

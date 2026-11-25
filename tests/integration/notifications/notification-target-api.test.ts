@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import * as webpush from 'web-push';
 import type { AppConfig } from '@/core/config/app.config.js';
 import { CORE_TYPES } from '@/core/container/core.types.js';
 import { TestApp } from '../../helpers/test-app.js';
@@ -162,6 +163,46 @@ describe('notification target API', () => {
         value: originalLimit,
         configurable: true,
       });
+    }
+  });
+
+  it('rejects an opaque handle when the webpush provider is selected', async () => {
+    const keys = webpush.generateVAPIDKeys();
+    const names = [
+      'NOTIFICATION_PROVIDER',
+      'NOTIFICATION_VAPID_SUBJECT',
+      'NOTIFICATION_VAPID_PUBLIC_KEY',
+      'NOTIFICATION_VAPID_PRIVATE_KEY',
+    ] as const;
+    const original = new Map(names.map((name) => [name, process.env[name]]));
+    let webpushApp: TestApp | undefined;
+
+    try {
+      process.env.NOTIFICATION_PROVIDER = 'webpush';
+      process.env.NOTIFICATION_VAPID_SUBJECT = 'mailto:ops@example.test';
+      process.env.NOTIFICATION_VAPID_PUBLIC_KEY = keys.publicKey;
+      process.env.NOTIFICATION_VAPID_PRIVATE_KEY = keys.privateKey;
+      webpushApp = await TestApp.create();
+      const webpushFixture = new MessagingApiFixture(webpushApp);
+      const user = await webpushFixture.verifiedUser('NotifyWebpushOpaque');
+
+      const response = await webpushApp.request
+        .post('/api/notifications/targets')
+        .set(user.headers)
+        .send({ platform: 'ios', handle: 'device-token' });
+
+      expect(response.status).toBe(400);
+      expect(response.body.error.code).toBe('UNSUPPORTED_HANDLE');
+    } finally {
+      await webpushApp?.close();
+      for (const name of names) {
+        const value = original.get(name);
+        if (value === undefined) {
+          delete process.env[name];
+        } else {
+          process.env[name] = value;
+        }
+      }
     }
   });
 

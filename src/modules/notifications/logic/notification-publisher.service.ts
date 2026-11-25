@@ -8,8 +8,9 @@ import {
 import type { NotificationMuteReader } from '@/core/notifications/notification-mute.reader.js';
 import type { NotificationPublisher } from '@/core/notifications/notification-publisher.js';
 import type { NotificationRecipientReader } from '@/core/notifications/notification-recipient.reader.js';
-import type { NotificationDeliveryQueue } from '@/modules/notifications/data/notification-delivery.queue.js';
 import type { NotificationTargetRecord } from '@/modules/notifications/logic/entities/notification-target-record.js';
+import type { NotificationPayloadCodec } from '@/modules/notifications/logic/notification-payload.codec.js';
+import type { NotificationEnqueuer } from '@/modules/notifications/logic/ports/notification-enqueuer.js';
 import type {
   CreateOutboxRow,
   NotificationOutboxRepository,
@@ -28,9 +29,11 @@ export class NotificationPublisherService implements NotificationPublisher {
     private readonly targets: NotificationTargetRepository,
     @inject(NOTIFICATION_TYPES.NotificationOutboxRepository)
     private readonly outbox: NotificationOutboxRepository,
-    @inject(NOTIFICATION_TYPES.NotificationDeliveryQueue)
-    private readonly queue: NotificationDeliveryQueue,
+    @inject(NOTIFICATION_TYPES.NotificationEnqueuer)
+    private readonly queue: NotificationEnqueuer,
     @inject(CORE_TYPES.Logger) private readonly logger: Logger,
+    @inject(NOTIFICATION_TYPES.NotificationPayloadCodec)
+    private readonly codec: NotificationPayloadCodec,
   ) {}
 
   async publish(candidate: NotificationEvent): Promise<void> {
@@ -66,14 +69,7 @@ export class NotificationPublisherService implements NotificationPublisher {
       targetId: target.id,
       userId: target.userId,
       type: event.type,
-      payload: {
-        chatId: event.chatId,
-        messageId: event.messageId,
-        senderId: event.senderId,
-        occurredAt: event.occurredAt,
-        ...(event.type === 'message_reply' ? { replyToMessageId: event.replyToMessageId } : {}),
-        ...(event.type === 'mention_created' ? { mentionedUserId: target.userId } : {}),
-      },
+      payload: this.codec.toOutboxPayload(event, target.userId),
     }));
 
     const inserted = await this.outbox.createMany(rows);

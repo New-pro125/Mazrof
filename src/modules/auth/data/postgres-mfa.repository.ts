@@ -10,6 +10,8 @@ import {
 } from '@/modules/auth/logic/entities/mfa-record.js';
 import type {
   CreateMfaChallengeInput,
+  MfaAttemptInput,
+  MfaAttemptResult,
   MfaRepository,
 } from '@/modules/auth/logic/ports/mfa.repository.js';
 
@@ -82,30 +84,48 @@ export class PostgresMfaRepository implements MfaRepository {
     });
   }
 
-  async incrementChallengeAttempts(id: string): Promise<void> {
-    await this.execute('Failed to update MFA challenge', async () => {
-      await this.db
-        .update(mfaChallenges)
-        .set({ attempts: sql`${mfaChallenges.attempts} + 1` })
-        .where(eq(mfaChallenges.id, id));
-    });
-  }
+  recordFailureOrConsumeChallenge(input: MfaAttemptInput): Promise<MfaAttemptResult> {
+    return this.transaction('Failed to record MFA challenge attempt', async (db) => {
+      const rows = await db
+        .select(challengeSelection)
+        .from(mfaChallenges)
+        .where(eq(mfaChallenges.id, input.challengeId))
+        .for('update');
 
-  consumeChallenge(id: string): Promise<boolean> {
-    return this.execute('Failed to consume MFA challenge', async () => {
-      const rows = await this.db
+      const challenge = rows[0];
+
+      if (!challenge) {
+        return { outcome: 'expired' };
+      }
+
+      if (challenge.consumedAt !== null) {
+        return { outcome: 'already-consumed' };
+      }
+
+      if (challenge.expiresAt.getTime() <= Date.now()) {
+        return { outcome: 'expired' };
+      }
+
+      if (challenge.attempts >= input.maxAttempts) {
+        return { outcome: 'locked' };
+      }
+
+      if (!input.valid) {
+        await db
+          .update(mfaChallenges)
+          .set({ attempts: sql`${mfaChallenges.attempts} + 1` })
+          .where(eq(mfaChallenges.id, input.challengeId));
+
+        return { outcome: 'invalid' };
+      }
+
+      const consumed = await db
         .update(mfaChallenges)
         .set({ consumedAt: sql`now()` })
-        .where(
-          and(
-            eq(mfaChallenges.id, id),
-            isNull(mfaChallenges.consumedAt),
-            sql`${mfaChallenges.expiresAt} > now()`,
-          ),
-        )
+        .where(and(eq(mfaChallenges.id, input.challengeId), isNull(mfaChallenges.consumedAt)))
         .returning({ id: mfaChallenges.id });
 
-      return rows.length > 0;
+      return consumed.length > 0 ? { outcome: 'consumed' } : { outcome: 'already-consumed' };
     });
   }
 

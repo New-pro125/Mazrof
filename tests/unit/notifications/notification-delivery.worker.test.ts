@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { LoggingNotificationSender } from '@/modules/notifications/data/logging-notification-sender.js';
 import { NotificationDeliveryWorker } from '@/modules/notifications/logic/notification-delivery.worker.js';
+import { NotificationPayloadCodec } from '@/modules/notifications/logic/notification-payload.codec.js';
 
 const row = {
   id: 'row1',
@@ -59,6 +60,7 @@ function setup() {
     logger as never,
     config as never,
     {} as never,
+    new NotificationPayloadCodec(),
   );
 
   return { worker, outbox, targets, mute, sender, logger };
@@ -106,6 +108,18 @@ describe('NotificationDeliveryWorker', () => {
 
     expect(sender.send).not.toHaveBeenCalled();
     expect(outbox.markSent).toHaveBeenCalledWith('row1', expect.any(Date));
+  });
+
+  it('rejects an invalid stored payload before calling the sender', async () => {
+    const { worker, outbox, sender } = setup();
+    outbox.findById.mockResolvedValueOnce({
+      ...row,
+      payload: { ...row.payload, body: 'secret' } as never,
+    });
+
+    await expect(worker.process(job(0))).rejects.toThrow();
+    expect(sender.send).not.toHaveBeenCalled();
+    expect(outbox.markSent).not.toHaveBeenCalled();
   });
 
   it('retries then dead-letters provider failures', async () => {

@@ -2,7 +2,7 @@ import { inject, injectable } from 'inversify';
 import type { Logger } from 'pino';
 import type { AppConfig } from '@/core/config/app.config.js';
 import { CORE_TYPES } from '@/core/container/core.types.js';
-import type { NotificationDeliveryQueue } from '@/modules/notifications/data/notification-delivery.queue.js';
+import type { NotificationEnqueuer } from '@/modules/notifications/logic/ports/notification-enqueuer.js';
 import type { NotificationOutboxRepository } from '@/modules/notifications/logic/ports/notification-outbox.repository.js';
 import { NOTIFICATION_TYPES } from '@/modules/notifications/notifications.types.js';
 
@@ -15,8 +15,8 @@ export class NotificationReconciler {
   constructor(
     @inject(NOTIFICATION_TYPES.NotificationOutboxRepository)
     private readonly outbox: NotificationOutboxRepository,
-    @inject(NOTIFICATION_TYPES.NotificationDeliveryQueue)
-    private readonly queue: NotificationDeliveryQueue,
+    @inject(NOTIFICATION_TYPES.NotificationEnqueuer)
+    private readonly queue: NotificationEnqueuer,
     @inject(CORE_TYPES.Logger) private readonly logger: Logger,
     @inject(CORE_TYPES.Config) private readonly config: AppConfig,
   ) {}

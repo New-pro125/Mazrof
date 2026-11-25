@@ -121,7 +121,7 @@ export class ApiDocumentBuilder {
         ? {}
         : {
             requestBody: {
-              required: true,
+              required: contract.request.bodyRequired ?? true,
               content: {
                 [contract.request.contentType ?? 'application/json']: {
                   schema: contract.request.body,

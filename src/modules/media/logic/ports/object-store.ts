@@ -32,4 +32,6 @@ export interface ObjectStore {
   /** A null version id omits VersionId for versionless buckets. */
   getStream(objectKey: string, versionId: string | null): Promise<Readable>;
   delete(objectKey: string): Promise<void>;
+  /** Releases adapter-owned sockets and agents; adapters without them may omit it. */
+  dispose?(): Promise<void>;
 }

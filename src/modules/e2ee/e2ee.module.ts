@@ -1,6 +1,6 @@
 import type { Router } from 'express';
 import type { Container } from 'inversify';
-import type { E2eeRateLimiter } from '@/core/http/middleware/rate-limit.js';
+import type { RedisRateLimiter } from '@/core/http/middleware/rate-limit.js';
 import type { AppModule } from '@/core/modules/app.module.js';
 import { E2eeContainer } from '@/modules/e2ee/e2ee.container.js';
 import { E2EE_TYPES } from '@/modules/e2ee/e2ee.types.js';
@@ -20,7 +20,7 @@ export class E2eeModule implements AppModule {
   }
 
   configure(): void {
-    this.container.get<E2eeRateLimiter>(E2EE_TYPES.E2eeRateLimiter).initialize();
+    this.container.get<RedisRateLimiter>(E2EE_TYPES.E2eeRateLimiter).initialize();
   }
 
   dispose(): Promise<void> {

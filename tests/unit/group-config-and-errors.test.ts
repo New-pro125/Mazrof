@@ -11,8 +11,10 @@ import {
 } from '@/core/errors/domain.error.js';
 import { ErrorCode } from '@/core/errors/error-code.js';
 import { ErrorMapper } from '@/core/errors/error-mapper.js';
+import { messageErrorCatalog } from '@/modules/messages/logic/message.errors.js';
 
 const mapper = new ErrorMapper({ nodeEnv: 'test' } as AppConfig);
+messageErrorCatalog.register(mapper);
 
 describe('GroupConfig', () => {
   it('accepts a positive integer limit', () => {

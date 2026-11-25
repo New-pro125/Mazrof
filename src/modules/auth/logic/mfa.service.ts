@@ -101,16 +101,25 @@ export class MfaService {
       throw new MfaChallengeExpiredException();
     }
 
-    if (!(await this.verifyCode(user, code))) {
-      await this.mfa.incrementChallengeAttempts(challenge.id);
-      throw new MfaInvalidCodeException();
-    }
+    const valid = await this.verifyCode(user, code);
+    const outcome = await this.mfa.recordFailureOrConsumeChallenge({
+      challengeId: challenge.id,
+      valid,
+      maxAttempts: this.config.mfa.challengeMaxAttempts,
+    });
 
-    if (!(await this.mfa.consumeChallenge(challenge.id))) {
-      throw new MfaChallengeExpiredException();
+    switch (outcome.outcome) {
+      case 'consumed':
+        return AuthenticatedUser.fromRecord(user);
+      case 'invalid':
+        throw new MfaInvalidCodeException();
+      case 'locked':
+        throw new MfaChallengeExpiredException(
+          'Too many invalid two-factor authentication attempts',
+        );
+      default:
+        throw new MfaChallengeExpiredException();
     }
-
-    return AuthenticatedUser.fromRecord(user);
   }
 
   async startEnrollment(userId: string): Promise<MfaEnrollmentStart> {

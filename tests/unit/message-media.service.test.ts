@@ -7,6 +7,7 @@ import { E2eeNotAllowedException } from '@/core/errors/domain.error.js';
 import { BadRequestException, ForbiddenException } from '@/core/errors/http.error.js';
 import type { MediaAccess, MediaAsset } from '@/core/media/media-access.port.js';
 import { MediaAccessService } from '@/modules/media/logic/media-access.service.js';
+import { MediaUploadPolicy } from '@/modules/media/logic/media-upload-policy.js';
 import type { MediaObjectRepository } from '@/modules/media/logic/ports/media-object.repository.js';
 import type { ObjectStore } from '@/modules/media/logic/ports/object-store.js';
 import type { VirusScanner } from '@/modules/media/logic/ports/virus-scanner.js';
@@ -332,6 +333,7 @@ describe('MessageService MediaAccess port timing', () => {
     root.bind(CORE_TYPES.E2eeCiphertextValidator).toConstantValue({} as never);
     root.bind(CORE_TYPES.Logger).toConstantValue({ warn: () => undefined } as never);
     root.bind(CORE_TYPES.Config).toConstantValue({
+      mediaUploadPolicy: MediaUploadPolicy.from('image/png'),
       media: { allowedContentTypes: ['image/png'], maxBytes: 100, scanRequired: true },
     } as unknown as AppConfig);
 

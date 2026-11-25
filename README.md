@@ -834,28 +834,36 @@ with `403 USER_BLOCKED`.
 
 ### Media uploads and scanning
 
-| Variable                      | Default                                                                                                                   | Purpose                                              |
-| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------- |
-| `MEDIA_BUCKET`                | `messenger-media`                                                                                                         | Private S3 bucket that holds media objects.          |
-| `MEDIA_REGION`                | `us-east-1`                                                                                                               | Region used to sign S3 requests.                     |
-| `MEDIA_ENDPOINT`              | `http://localhost:9000`                                                                                                   | Host-reachable endpoint embedded in presigned URLs.  |
-| `MEDIA_ACCESS_KEY_ID`         | required (no default)                                                                                                     | S3 access key id supplied by the deployment.         |
-| `MEDIA_SECRET_ACCESS_KEY`     | required (no default)                                                                                                     | S3 secret access key supplied by the deployment.     |
-| `MEDIA_FORCE_PATH_STYLE`      | `true`                                                                                                                    | Use path-style S3 URLs (required by MinIO).          |
-| `MEDIA_MAX_BYTES`             | `52428800`                                                                                                                | Largest accepted upload, in bytes (50 MiB).          |
-| `MEDIA_ALLOWED_CONTENT_TYPES` | `image/jpeg,image/png,image/gif,image/webp,video/mp4,audio/mpeg,application/pdf,application/zip,application/octet-stream` | Comma-separated MIME allowlist for uploads.          |
-| `MEDIA_PRESIGN_TTL_SECONDS`   | `300`                                                                                                                     | Lifetime of presigned PUT and GET URLs.              |
-| `MEDIA_SCAN_REQUIRED`         | `true`                                                                                                                    | Fail closed when no scanner is available.            |
-| `CLAMAV_HOST`                 | `127.0.0.1`                                                                                                               | ClamAV daemon host used for INSTREAM scans.          |
-| `CLAMAV_PORT`                 | `3310`                                                                                                                    | ClamAV daemon port.                                  |
-| `CLAMAV_TIMEOUT_MS`           | `10000`                                                                                                                   | Timeout for one scan request, in milliseconds.       |
-| `CLAMAV_HOST_PORT`            | `3310`                                                                                                                    | Host port published by the Compose `clamav` service. |
+| Variable                          | Default                                                                                                                   | Purpose                                              |
+| --------------------------------- | ------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------- |
+| `MEDIA_BUCKET`                    | `messenger-media`                                                                                                         | Private S3 bucket that holds media objects.          |
+| `MEDIA_REGION`                    | `us-east-1`                                                                                                               | Region used to sign S3 requests.                     |
+| `MEDIA_ENDPOINT`                  | `http://localhost:9000`                                                                                                   | Host-reachable endpoint embedded in presigned URLs.  |
+| `MEDIA_ACCESS_KEY_ID`             | required (no default)                                                                                                     | S3 access key id supplied by the deployment.         |
+| `MEDIA_SECRET_ACCESS_KEY`         | required (no default)                                                                                                     | S3 secret access key supplied by the deployment.     |
+| `MEDIA_FORCE_PATH_STYLE`          | `true`                                                                                                                    | Use path-style S3 URLs (required by MinIO).          |
+| `MEDIA_MAX_BYTES`                 | `52428800`                                                                                                                | Largest accepted upload, in bytes (50 MiB).          |
+| `MEDIA_ALLOWED_CONTENT_TYPES`     | `image/jpeg,image/png,image/gif,image/webp,video/mp4,audio/mpeg,application/pdf,application/zip,application/octet-stream` | Comma-separated MIME allowlist for uploads.          |
+| `MEDIA_PRESIGN_TTL_SECONDS`       | `300`                                                                                                                     | Lifetime of presigned PUT and GET URLs.              |
+| `MEDIA_SCAN_REQUIRED`             | `true`                                                                                                                    | Fail closed when no scanner is available.            |
+| `CLAMAV_HOST`                     | `127.0.0.1`                                                                                                               | ClamAV daemon host used for INSTREAM scans.          |
+| `CLAMAV_PORT`                     | `3310`                                                                                                                    | ClamAV daemon port.                                  |
+| `CLAMAV_TIMEOUT_MS`               | `10000`                                                                                                                   | Timeout for one scan request, in milliseconds.       |
+| `MEDIA_CLAMAV_MAX_RESPONSE_BYTES` | `65536`                                                                                                                   | Maximum size of one INSTREAM reply from clamd.       |
+| `CLAMAV_HOST_PORT`                | `3310`                                                                                                                    | Host port published by the Compose `clamav` service. |
 
 `MEDIA_SCAN_REQUIRED` defaults to `true`: an unreachable scanner makes finalize
 return `503 MEDIA_SCAN_UNAVAILABLE` and leaves the object pending for retry. No
 `NODE_ENV` check changes that default. Setting `MEDIA_SCAN_REQUIRED=false` is the
 only bypass, is meant for local development and tests, and must never be used in
 production.
+
+`MEDIA_ALLOWED_CONTENT_TYPES` is validated at boot against the supported
+extension map: an unknown type prevents startup instead of failing a late
+database write. The same policy validates upload types and derives the extension
+of each private object key. An INSTREAM reply larger than
+`MEDIA_CLAMAV_MAX_RESPONSE_BYTES` fails the scan closed with
+`503 MEDIA_SCAN_UNAVAILABLE`.
 
 ### Notifications
 
@@ -946,6 +954,12 @@ Bitnami legacy build of the same S3-compatible server. The API only depends on
 the S3 API, so any S3-compatible backend (including a pinned private mirror)
 can replace it. `storage-init` uses the AWS CLI, not the MinIO client, so bucket
 provisioning keeps working with any compatible endpoint.
+
+The Compose images for PostgreSQL, PgBouncer, MinIO, coturn, and ClamAV are
+pinned to specific versions. The credentials in `.env.example` and the Compose
+defaults (`app`, `minioadmin`, `turnuser`, and their passwords) are
+development-only: override every one of them from `.env` in any shared or
+production environment.
 
 ## Path aliases
 

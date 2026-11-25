@@ -1,8 +1,10 @@
 import { describe, expect, it, vi } from 'vitest';
 import { DomainException } from '@/core/errors/domain.error.js';
 import type { NotificationDelivery } from '@/core/notifications/notification-sender.js';
+import { UnsupportedHandleException } from '@/modules/notifications/data/notification-errors.js';
 import { WebPushNotificationSender } from '@/modules/notifications/data/web-push-notification-sender.js';
 import { WebPushSubscriptionCodec } from '@/modules/notifications/data/web-push-subscription.codec.js';
+import { TargetHandleAdapter } from '@/modules/notifications/logic/target-handle.adapter.js';
 
 const input = {
   endpoint: 'https://push.example.com/endpoint-1234',
@@ -38,10 +40,11 @@ function setup() {
     statusCodeOf: vi.fn((_error: unknown): number | undefined => undefined),
   };
   const codec = new WebPushSubscriptionCodec();
+  const adapter = new TargetHandleAdapter(codec);
   const logger = { warn: vi.fn() };
-  const sender = new WebPushNotificationSender(client as never, codec, logger as never);
+  const sender = new WebPushNotificationSender(client as never, adapter, logger as never);
 
-  return { sender, client, codec, logger };
+  return { sender, client, codec, adapter, logger };
 }
 
 describe('WebPushNotificationSender', () => {
@@ -78,5 +81,17 @@ describe('WebPushNotificationSender', () => {
     expect(logged).not.toContain(subscription.endpoint);
     expect(logged).not.toContain(subscription.keys.p256dh);
     expect(logged).not.toContain(subscription.keys.auth);
+  });
+
+  it('rejects a legacy non-web handle without decoding it as a Web Push subscription', async () => {
+    const { sender, client, codec } = setup();
+    const decode = vi.spyOn(codec, 'decode');
+
+    await expect(
+      sender.send({ ...delivery, platform: 'ios', handle: 'legacy-ios-token' }),
+    ).rejects.toBeInstanceOf(UnsupportedHandleException);
+
+    expect(decode).not.toHaveBeenCalled();
+    expect(client.sendNotification).not.toHaveBeenCalled();
   });
 });

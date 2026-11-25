@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { LoggingNotificationSender } from '@/modules/notifications/data/logging-notification-sender.js';
+import { UnsupportedHandleException } from '@/modules/notifications/data/notification-errors.js';
 import { NotificationDeliveryWorker } from '@/modules/notifications/logic/notification-delivery.worker.js';
 import { NotificationPayloadCodec } from '@/modules/notifications/logic/notification-payload.codec.js';
 
@@ -120,6 +121,27 @@ describe('NotificationDeliveryWorker', () => {
     await expect(worker.process(job(0))).rejects.toThrow();
     expect(sender.send).not.toHaveBeenCalled();
     expect(outbox.markSent).not.toHaveBeenCalled();
+  });
+
+  it('marks an unsupported legacy handle sent without retrying or dead-lettering', async () => {
+    const { worker, targets, sender, outbox, logger } = setup();
+    targets.findActiveById.mockResolvedValueOnce({ ...target, platform: 'ios' });
+    sender.send.mockRejectedValueOnce(new UnsupportedHandleException('ios'));
+
+    await expect(worker.process(job(0))).resolves.toBeUndefined();
+
+    expect(outbox.markSent).toHaveBeenCalledWith('row1', expect.any(Date));
+    expect(outbox.markFailed).not.toHaveBeenCalled();
+    expect(outbox.markDead).not.toHaveBeenCalled();
+    expect(logger.warn).toHaveBeenCalledWith(
+      expect.objectContaining({
+        deliveryId: 'row1',
+        targetId: 'target1',
+        platform: 'ios',
+        handleHash: target.handleHash,
+      }),
+      'Skipping unsupported notification target',
+    );
   });
 
   it('retries then dead-letters provider failures', async () => {

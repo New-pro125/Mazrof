@@ -51,11 +51,12 @@
     "id": "C5",
     "source": "quality-refactor ledger line 61 and PR #10 notes",
     "summary": "Four utility Compose images float on latest",
-    "status": "deferred",
-    "rationale": "Scheduled for Task 4: pin manifest-verified tags and add a compose image check.",
+    "status": "fixed",
+    "rationale": "The four utility images are pinned to manifest-verified tags and a verify gate rejects latest.",
     "evidence": [
-      "docs/superpowers/specs/2026-11-25-deferred-minors-followup-design.md",
-      "docs/superpowers/plans/2026-11-25-deferred-minors-followup.md"
+      "docker-compose.yml",
+      "scripts/check-compose-images.mjs",
+      "tests/unit/tooling/compose-images.test.ts"
     ],
     "task": "Task 4"
   },

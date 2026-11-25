@@ -1,5 +1,5 @@
 /// <reference types="zod-openapi" />
-import { z } from 'zod';
+import { type ZodType, z } from 'zod';
 import {
   apiErrorResponseSchema,
   commonErrorResponses,
@@ -44,6 +44,11 @@ export const errorResponse = (description: string): OpenApiResponseContract => (
   description,
   schema: apiErrorResponseSchema,
 });
+
+export const resourceResponse = (
+  description: string,
+  schema: ZodType,
+): OpenApiResponseContract => ({ description, schema });
 
 export const participantSummarySchema = z
   .object({
@@ -249,7 +254,7 @@ export const messageContracts = {
     security: bearerSecurity,
     request: { query: listMentionsQuerySchema },
     responses: {
-      200: { description: 'A page of mentions', schema: mentionInboxResponse },
+      200: resourceResponse('A page of mentions', mentionInboxResponse),
       ...commonErrorResponses,
     },
   },
@@ -261,7 +266,7 @@ export const messageContracts = {
     security: bearerSecurity,
     request: { params: mentionParamsSchema },
     responses: {
-      200: { description: 'The updated mention', schema: mentionReadResponse },
+      200: resourceResponse('The updated mention', mentionReadResponse),
       ...commonErrorResponses,
     },
   },
@@ -274,7 +279,7 @@ export const messageContracts = {
     security: bearerSecurity,
     request: { body: readMentionsSchema },
     responses: {
-      200: { description: 'The number of rows marked', schema: mentionMarkReadResponse },
+      200: resourceResponse('The number of rows marked', mentionMarkReadResponse),
       ...commonErrorResponses,
     },
   },
@@ -287,7 +292,7 @@ export const messageContracts = {
     security: bearerSecurity,
     request: { body: createChannelSchema },
     responses: {
-      201: { description: 'The new channel', schema: chatResponse },
+      201: resourceResponse('The new channel', chatResponse),
       ...commonErrorResponses,
     },
   },
@@ -300,8 +305,8 @@ export const messageContracts = {
     security: bearerSecurity,
     request: { params: chatParamsSchema },
     responses: {
-      200: { description: 'The channel for an existing subscriber', schema: chatResponse },
-      201: { description: 'The newly subscribed channel', schema: chatResponse },
+      200: resourceResponse('The channel for an existing subscriber', chatResponse),
+      201: resourceResponse('The newly subscribed channel', chatResponse),
       ...commonErrorResponses,
     },
   },
@@ -314,7 +319,7 @@ export const messageContracts = {
     security: bearerSecurity,
     request: { body: createGroupSchema },
     responses: {
-      201: { description: 'The new group', schema: chatResponse },
+      201: resourceResponse('The new group', chatResponse),
       ...commonErrorResponses,
       409: conflictErrorResponse,
     },
@@ -328,7 +333,7 @@ export const messageContracts = {
     security: bearerSecurity,
     request: { params: chatParamsSchema, body: setGroupVisibilitySchema },
     responses: {
-      200: { description: 'The updated group or channel', schema: chatResponse },
+      200: resourceResponse('The updated group or channel', chatResponse),
       ...commonErrorResponses,
     },
   },
@@ -340,7 +345,7 @@ export const messageContracts = {
     security: bearerSecurity,
     request: { params: chatParamsSchema },
     responses: {
-      200: { description: 'The active invite metadata', schema: groupInviteResponse },
+      200: resourceResponse('The active invite metadata', groupInviteResponse),
       ...commonErrorResponses,
     },
   },
@@ -353,8 +358,8 @@ export const messageContracts = {
     security: bearerSecurity,
     request: { params: chatParamsSchema },
     responses: {
-      200: { description: 'The rotated invite', schema: groupInviteIssueResponse },
-      201: { description: 'The newly issued invite', schema: groupInviteIssueResponse },
+      200: resourceResponse('The rotated invite', groupInviteIssueResponse),
+      201: resourceResponse('The newly issued invite', groupInviteIssueResponse),
       ...commonErrorResponses,
     },
   },
@@ -376,7 +381,7 @@ export const messageContracts = {
     security: bearerSecurity,
     request: { params: inviteTokenParamsSchema },
     responses: {
-      200: { description: 'The joined group or channel', schema: chatResponse },
+      200: resourceResponse('The joined group or channel', chatResponse),
       ...commonErrorResponses,
       409: conflictErrorResponse,
     },
@@ -390,7 +395,7 @@ export const messageContracts = {
     security: bearerSecurity,
     request: { params: chatParamsSchema },
     responses: {
-      200: { description: 'The active members', schema: groupMemberListResponse },
+      200: resourceResponse('The active members', groupMemberListResponse),
       ...commonErrorResponses,
     },
   },
@@ -406,7 +411,7 @@ export const messageContracts = {
       query: searchGroupMembersQuerySchema,
     },
     responses: {
-      200: { description: 'The matching active members', schema: groupMemberListResponse },
+      200: resourceResponse('The matching active members', groupMemberListResponse),
       ...commonErrorResponses,
     },
   },
@@ -419,7 +424,7 @@ export const messageContracts = {
     security: bearerSecurity,
     request: { params: chatParamsSchema, body: addGroupMembersSchema },
     responses: {
-      200: { description: 'The active members', schema: groupMemberListResponse },
+      200: resourceResponse('The active members', groupMemberListResponse),
       ...commonErrorResponses,
       409: conflictErrorResponse,
     },
@@ -433,7 +438,7 @@ export const messageContracts = {
     security: bearerSecurity,
     request: { params: memberParamsSchema },
     responses: {
-      200: { description: 'The updated member', schema: groupMemberResponse },
+      200: resourceResponse('The updated member', groupMemberResponse),
       ...commonErrorResponses,
       409: conflictErrorResponse,
     },
@@ -447,7 +452,7 @@ export const messageContracts = {
     security: bearerSecurity,
     request: { params: memberParamsSchema },
     responses: {
-      200: { description: 'The updated member', schema: groupMemberResponse },
+      200: resourceResponse('The updated member', groupMemberResponse),
       ...commonErrorResponses,
       409: conflictErrorResponse,
     },
@@ -490,8 +495,8 @@ export const messageContracts = {
     security: bearerSecurity,
     request: { body: openDirectChatSchema },
     responses: {
-      200: { description: 'The existing direct chat', schema: chatResponse },
-      201: { description: 'The new direct chat', schema: chatResponse },
+      200: resourceResponse('The existing direct chat', chatResponse),
+      201: resourceResponse('The new direct chat', chatResponse),
       ...commonErrorResponses,
     },
   },
@@ -504,8 +509,8 @@ export const messageContracts = {
     security: bearerSecurity,
     request: { body: openDirectChatSchema },
     responses: {
-      200: { description: 'The existing secret chat', schema: chatResponse },
-      201: { description: 'The new secret chat', schema: chatResponse },
+      200: resourceResponse('The existing secret chat', chatResponse),
+      201: resourceResponse('The new secret chat', chatResponse),
       ...commonErrorResponses,
     },
   },
@@ -517,7 +522,7 @@ export const messageContracts = {
       'Returns chats the caller belongs to, most recently active first, with public summaries for every participant.',
     security: bearerSecurity,
     responses: {
-      200: { description: 'The caller chats', schema: chatListResponse },
+      200: resourceResponse('The caller chats', chatListResponse),
       ...commonErrorResponses,
     },
   },
@@ -530,7 +535,7 @@ export const messageContracts = {
     security: bearerSecurity,
     request: { params: chatParamsSchema, body: sendMessageSchema },
     responses: {
-      201: { description: 'The sent message', schema: messageResponse },
+      201: resourceResponse('The sent message', messageResponse),
       ...commonErrorResponses,
     },
   },
@@ -544,7 +549,7 @@ export const messageContracts = {
       body: sendMediaMessageSchema,
     },
     responses: {
-      201: { description: 'The attached media message', schema: messageResponse },
+      201: resourceResponse('The attached media message', messageResponse),
       ...commonErrorResponses,
       409: errorResponse('Media object is not ready'),
     },
@@ -562,7 +567,7 @@ export const messageContracts = {
       contentType: 'multipart/form-data',
     },
     responses: {
-      201: { description: 'The uploaded media message', schema: messageResponse },
+      201: resourceResponse('The uploaded media message', messageResponse),
       ...commonErrorResponses,
       409: errorResponse('Media object is not ready'),
       422: errorResponse('The uploaded file is infected'),
@@ -578,7 +583,7 @@ export const messageContracts = {
     security: bearerSecurity,
     request: { params: chatParamsSchema, body: sendSecretMessageSchema },
     responses: {
-      201: { description: 'The stored ciphertext message', schema: messageResponse },
+      201: resourceResponse('The stored ciphertext message', messageResponse),
       ...commonErrorResponses,
     },
   },
@@ -591,7 +596,7 @@ export const messageContracts = {
     security: bearerSecurity,
     request: { params: chatParamsSchema, query: listMessagesQuerySchema },
     responses: {
-      200: { description: 'A page of messages', schema: messageListResponse },
+      200: resourceResponse('A page of messages', messageListResponse),
       ...commonErrorResponses,
     },
   },
@@ -604,7 +609,7 @@ export const messageContracts = {
     security: bearerSecurity,
     request: { params: chatParamsSchema, query: searchMessagesQuerySchema },
     responses: {
-      200: { description: 'A page of matching messages', schema: messageListResponse },
+      200: resourceResponse('A page of matching messages', messageListResponse),
       ...commonErrorResponses,
     },
   },
@@ -616,7 +621,7 @@ export const messageContracts = {
     security: bearerSecurity,
     request: { params: messageParamsSchema, body: editMessageSchema },
     responses: {
-      200: { description: 'The edited message', schema: messageResponse },
+      200: resourceResponse('The edited message', messageResponse),
       ...commonErrorResponses,
     },
   },
@@ -642,7 +647,7 @@ export const messageContracts = {
     security: bearerSecurity,
     request: { params: messageParamsSchema, body: forwardMessageSchema },
     responses: {
-      201: { description: 'The forwarded copy', schema: messageResponse },
+      201: resourceResponse('The forwarded copy', messageResponse),
       ...commonErrorResponses,
     },
   },
@@ -655,7 +660,7 @@ export const messageContracts = {
     security: bearerSecurity,
     request: { params: messageParamsSchema, body: pinMessageSchema },
     responses: {
-      201: { description: 'The created pin', schema: pinResponse },
+      201: resourceResponse('The created pin', pinResponse),
       ...commonErrorResponses,
       409: errorResponse('Pin limit reached'),
     },
@@ -681,7 +686,7 @@ export const messageContracts = {
     security: bearerSecurity,
     request: { params: chatParamsSchema },
     responses: {
-      200: { description: 'The caller pinned messages', schema: messageListResponse },
+      200: resourceResponse('The caller pinned messages', messageListResponse),
       ...commonErrorResponses,
     },
   },
@@ -694,7 +699,7 @@ export const messageContracts = {
     security: bearerSecurity,
     request: { params: chatParamsSchema, body: markReadSchema },
     responses: {
-      200: { description: 'The updated read watermark', schema: readWatermarkResponse },
+      200: resourceResponse('The updated read watermark', readWatermarkResponse),
       ...commonErrorResponses,
     },
   },
@@ -707,7 +712,7 @@ export const messageContracts = {
     security: bearerSecurity,
     request: { params: chatParamsSchema, body: setSelfDestructSchema },
     responses: {
-      200: { description: 'The updated caller setting', schema: selfDestructResponse },
+      200: resourceResponse('The updated caller setting', selfDestructResponse),
       ...commonErrorResponses,
     },
   },
@@ -720,7 +725,7 @@ export const messageContracts = {
     security: bearerSecurity,
     request: { params: chatParamsSchema, body: setMuteSchema },
     responses: {
-      200: { description: 'The updated mute state', schema: muteResponse },
+      200: resourceResponse('The updated mute state', muteResponse),
       ...commonErrorResponses,
     },
   },
@@ -733,7 +738,7 @@ export const messageContracts = {
     security: bearerSecurity,
     request: { params: chatParamsSchema, body: saveDraftSchema },
     responses: {
-      200: { description: 'The saved draft', schema: draftResponse },
+      200: resourceResponse('The saved draft', draftResponse),
       ...commonErrorResponses,
     },
   },
@@ -746,7 +751,7 @@ export const messageContracts = {
     security: bearerSecurity,
     request: { params: chatParamsSchema },
     responses: {
-      200: { description: 'The draft, or null', schema: draftOrNullResponse },
+      200: resourceResponse('The draft, or null', draftOrNullResponse),
       ...commonErrorResponses,
     },
   },

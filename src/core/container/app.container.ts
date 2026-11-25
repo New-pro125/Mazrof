@@ -13,6 +13,7 @@ import { ApiDocumentBuilder } from '@/core/http/openapi/api-document.builder.js'
 import { OpenApiRegistry } from '@/core/http/openapi/openapi.registry.js';
 import { ApiResponse } from '@/core/http/response/api-response.js';
 import { LoggerProvider } from '@/core/logging/logger.provider.js';
+import { MetricsRouter } from '@/core/metrics/metrics.router.js';
 import { MetricsService } from '@/core/metrics/metrics.service.js';
 import type { RedisClient } from '@/types/redis.js';
 
@@ -55,6 +56,7 @@ export class AppContainer extends Container {
       .to(ApiDocumentBuilder)
       .inSingletonScope();
     this.bind<MetricsService>(CORE_TYPES.Metrics).to(MetricsService).inSingletonScope();
+    this.bind<MetricsRouter>(CORE_TYPES.MetricsRouter).to(MetricsRouter).inSingletonScope();
   }
 
   async connect(): Promise<void> {

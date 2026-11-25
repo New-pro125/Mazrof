@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { NotificationTargetRecord } from '@/modules/notifications/logic/entities/notification-target-record.js';
+import { NotificationPayloadCodec } from '@/modules/notifications/logic/notification-payload.codec.js';
 import { NotificationPublisherService } from '@/modules/notifications/logic/notification-publisher.service.js';
 
 const ids = {
@@ -40,8 +41,14 @@ function setup() {
   const outbox = {
     nextEventId: vi.fn(async () => 'event1'),
     createMany: vi.fn(
-      async (_rows: readonly { userId: string; targetId: string }[]) =>
-        [{ id: 'row1' }, { id: 'row2' }] as never[],
+      async (
+        _rows: readonly {
+          userId: string;
+          targetId: string;
+          type?: string;
+          payload?: Record<string, unknown>;
+        }[],
+      ) => [{ id: 'row1' }, { id: 'row2' }] as never[],
     ),
   };
   const queue = { enqueue: vi.fn(async () => undefined) };
@@ -53,6 +60,7 @@ function setup() {
     outbox as never,
     queue as never,
     logger as never,
+    new NotificationPayloadCodec(),
   );
 
   return { service, recipients, mute, targets, outbox, queue, logger };
@@ -89,6 +97,22 @@ describe('NotificationPublisherService', () => {
 
     const rows = outbox.createMany.mock.calls[0]?.[0] ?? [];
     expect(rows.map((row) => row.userId)).toEqual([bobId]);
+  });
+
+  it('stores reply events without reply metadata', async () => {
+    const { service, outbox } = setup();
+
+    await service.publish({
+      type: 'message_reply',
+      ...ids,
+      replyToMessageId: '019a0000-0000-7000-8000-000000000004',
+      occurredAt: at,
+    });
+
+    const rows = outbox.createMany.mock.calls[0]?.[0] ?? [];
+    expect(rows).toHaveLength(1);
+    expect(rows[0]?.payload).not.toHaveProperty('replyToMessageId');
+    expect(rows[0]?.type).toBe('message_reply');
   });
 
   it('selects the newest active target per user', async () => {

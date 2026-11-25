@@ -28,10 +28,10 @@ export class NotificationsModule implements AppModule {
       NOTIFICATION_TYPES.NotificationReconciler,
     );
 
-    await reconciler.requeuePending();
     await this.container
       .get<NotificationDeliveryWorker>(NOTIFICATION_TYPES.NotificationDeliveryWorker)
       .start();
+    await reconciler.requeuePending();
     reconciler.startRelay();
   }
 

@@ -140,10 +140,11 @@ or session-level PostgreSQL features are used.
 ## 6. Web Push adapter
 
 - Add a pinned `web-push` dependency and update the lockfile.
-- `WebPushNotificationSender` initializes VAPID once in its constructor via
-  `setVapidDetails(subject, publicKey, privateKey)`.
-- On `send(delivery)`, it decrypts the handle string supplied by the worker, decodes it with
-  `WebPushSubscriptionCodec`, and calls `web-push`.
+- The injectable `WebPushClient` adapter initializes VAPID once in its constructor via
+  `setVapidDetails(subject, publicKey, privateKey)` and owns the `web-push` call, keeping the
+  process-global client out of `WebPushNotificationSender`.
+- On `send(delivery)`, the sender decodes the handle supplied by the worker with
+  `WebPushSubscriptionCodec` and calls the injected client.
 - The payload is JSON containing only `type`, `chatId`, `messageId`, `senderId`, `occurredAt`, and
   `mentionedUserId` when present. The client fetches message details through existing
   authenticated endpoints.

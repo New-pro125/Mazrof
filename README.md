@@ -897,16 +897,22 @@ npm run typecheck  # tsc --noEmit
 npm test           # run Vitest integration tests
 npm run test:watch # vitest watch mode
 npm run build      # clean + tsc + tsc-alias (no source maps)
-npm run start      # node dist/index.js
+npm run start      # node dist/src/index.js
+npm run start:check  # verify the packaged entry exists after build
 npm run lint       # biome check
 npm run check      # biome check --write
-npm run verify     # typecheck + lint + build + test
+npm run deps:check   # enforce module dependency boundaries
+npm run compose:check # reject floating Compose utility images
+npm run deferred:check # validate deferred-item dispositions and print review prompt
+npm run verify     # typecheck + lint + deps + compose + build + start + test + deferred items
 npm run db:generate  # generate SQL from the Drizzle schema
 npm run db:migrate   # apply pending Drizzle migrations
 npm run db:check     # detect schema drift
 npm run db:studio    # open Drizzle Studio (development only)
 npm run db:reset     # drop local schemas and rebuild from migrations
 ```
+
+Pull requests and pushes to `main` run `.github/workflows/verify.yml`. The workflow installs Node 24, starts PostgreSQL/Redis/MinIO with Docker Compose, applies migrations, runs `npm run verify`, checks schema drift, and audits runtime dependencies. It does not deploy, publish, or merge.
 
 > **Deploying migration `0009_young_human_fly`:** it alters the partitioned
 > `messages` table, so PostgreSQL takes an `ACCESS EXCLUSIVE` lock that applies

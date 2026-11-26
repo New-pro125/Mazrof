@@ -6,6 +6,7 @@ import { CORE_TYPES } from '@/core/container/core.types.js';
 import type { NotificationMuteReader } from '@/core/notifications/notification-mute.reader.js';
 import type { NotificationSender } from '@/core/notifications/notification-sender.js';
 import type { NotificationDeliveryJob } from '@/modules/notifications/data/notification-delivery.queue.js';
+import { UnsupportedHandleException } from '@/modules/notifications/data/notification-errors.js';
 import { NOTIFICATION_QUEUE_NAME } from '@/modules/notifications/data/notification-queue-name.js';
 import type { NotificationTargetCipher } from '@/modules/notifications/data/notification-target-cipher.js';
 import type { NotificationTargetRecord } from '@/modules/notifications/logic/entities/notification-target-record.js';
@@ -82,6 +83,21 @@ export class NotificationDeliveryWorker {
       });
       await this.outbox.markSent(row.id, new Date());
     } catch (error) {
+      if (error instanceof UnsupportedHandleException) {
+        this.logger.warn(
+          {
+            deliveryId: row.id,
+            targetId: target.id,
+            platform: target.platform,
+            handleHash: target.handleHash,
+          },
+          'Skipping unsupported notification target',
+        );
+        await this.outbox.markSent(row.id, new Date());
+
+        return;
+      }
+
       const message = error instanceof Error ? error.message : 'Unknown sender failure';
       const attempts = job.attemptsMade + 1;
 

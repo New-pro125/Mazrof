@@ -38,6 +38,7 @@ function setup(chatType: 'direct' | 'secret' = 'direct') {
   const mentions = { sync: vi.fn(async () => ['user2']) };
   const notifications = { publish: vi.fn(async () => undefined) };
   const logger = { warn: vi.fn() };
+  const timer = { expiryFor: vi.fn((): Date | null => null) };
   const coordinator = new MessageSendCoordinator(
     messages as never,
     chats as never,
@@ -48,6 +49,7 @@ function setup(chatType: 'direct' | 'secret' = 'direct') {
     mentions as never,
     notifications as never,
     logger as never,
+    timer as never,
   );
 
   return {
@@ -61,6 +63,7 @@ function setup(chatType: 'direct' | 'secret' = 'direct') {
     mentions,
     notifications,
     logger,
+    timer,
   };
 }
 
@@ -204,5 +207,17 @@ describe('MessageSendCoordinator (M2)', () => {
     await expect(coordinator.sendText('user1', 'chat1', { body: 'hello' })).resolves.toBe(created);
 
     expect(logger.warn).toHaveBeenCalledTimes(3);
+  });
+
+  it('uses the injected timer for the membership self-destruct preset', async () => {
+    const { coordinator, members, messages, timer } = setup();
+    const expiresAt = new Date('2026-11-26T10:00:00.000Z');
+    members.find.mockResolvedValueOnce({ selfDestructPreset: '24h' } as never);
+    timer.expiryFor.mockReturnValueOnce(expiresAt);
+
+    await coordinator.sendText('user1', 'chat1', { body: 'hello' });
+
+    expect(timer.expiryFor).toHaveBeenCalledWith('24h');
+    expect(messages.create).toHaveBeenCalledWith(expect.objectContaining({ expiresAt }));
   });
 });

@@ -31,8 +31,8 @@ npm run typecheck   # tsc --noEmit (app + tests)
 npm run lint        # biome check
 npm run check       # biome check --write
 npm run build       # tsc + tsc-alias
-npm run verify      # typecheck + lint + build + test
-npm run start       # run dist/index.js
+npm run verify      # typecheck + lint + deps + compose + build + start + test + deferred items
+npm run start       # run dist/src/index.js
 
 npm run db:generate # generate SQL from the Drizzle schema
 npm run db:migrate  # apply pending Drizzle migrations
@@ -309,7 +309,7 @@ Drizzle ORM is the only application data-access layer.
 
 Before reporting completion:
 
-1. Run `npm run verify` (typecheck, lint, build, test).
+1. Run `npm run verify` (typecheck, lint, dependency boundaries, Compose pins, build, start entry, tests, and deferred-item dispositions).
 2. For HTTP, auth, error, or database changes, run the app and smoke-test the
    affected endpoints, including at least one success and one error path.
 3. Verify lockout headers and reset-token behavior if auth was touched.

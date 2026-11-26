@@ -912,7 +912,7 @@ npm run db:studio    # open Drizzle Studio (development only)
 npm run db:reset     # drop local schemas and rebuild from migrations
 ```
 
-Pull requests and pushes to `main` run `.github/workflows/verify.yml`. The workflow installs Node 24, starts PostgreSQL/Redis/MinIO with Docker Compose, applies migrations, runs `npm run verify`, checks schema drift, and audits runtime dependencies. It does not deploy, publish, or merge.
+Pull requests and pushes to `main` run `.github/workflows/verify.yml`. The workflow installs Node 24, starts PostgreSQL/Redis/MinIO with Docker Compose, applies migrations, runs `npm run verify`, checks schema drift, and audits runtime dependencies. It reads `NOTIFICATION_TARGET_ENCRYPTION_KEY` from repository Actions secrets so no key value is stored in the repository. It does not deploy, publish, or merge.
 
 > **Deploying migration `0009_young_human_fly`:** it alters the partitioned
 > `messages` table, so PostgreSQL takes an `ACCESS EXCLUSIVE` lock that applies

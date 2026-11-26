@@ -1,0 +1,86 @@
+import { HttpError, UnauthorizedError } from "@/shared/lib/errors";
+import { backendFetch, backendFetchEnvelope } from "@/shared/server/http";
+
+jest.mock("server-only", () => ({}), { virtual: true });
+
+describe("backendFetch", () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    global.fetch = jest.fn();
+    process.env.NEXT_PUBLIC_API_BASE_URL = "http://localhost:4000";
+  });
+
+  it("requires and applies a no-store policy with a bearer token", async () => {
+    (fetch as jest.Mock).mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () => ({ success: true, data: { id: "u1" } }),
+    });
+
+    const result = await backendFetch("/api/auth/me", { cache: "no-store", token: "access" });
+
+    expect(result).toEqual({ id: "u1" });
+    const [url, init] = (fetch as jest.Mock).mock.calls[0];
+    expect(url).toBe("http://localhost:4000/api/auth/me");
+    expect(init.cache).toBe("no-store");
+    expect(init.headers.get("Authorization")).toBe("Bearer access");
+  });
+
+  it("applies tags and revalidate instead of cache for tagged policies", async () => {
+    (fetch as jest.Mock).mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () => ({ success: true, data: 1 }),
+    });
+
+    await backendFetch("/api/chats", { cache: { revalidate: 60, tags: ["auth:me:u1"] } });
+    const init = (fetch as jest.Mock).mock.calls[0][1];
+    expect(init.next).toEqual({ revalidate: 60, tags: ["auth:me:u1"] });
+    expect(init.cache).toBeUndefined();
+  });
+
+  it("exposes the envelope message for message-only responses", async () => {
+    (fetch as jest.Mock).mockResolvedValue({
+      ok: true,
+      status: 202,
+      json: async () => ({ success: true, data: null, message: "If the email is registered..." }),
+    });
+    await expect(
+      backendFetchEnvelope("/api/auth/password/forgot", {
+        cache: "no-store",
+        method: "POST",
+        body: JSON.stringify({ email: "a@b.test" }),
+      }),
+    ).resolves.toEqual({ data: null, message: "If the email is registered..." });
+  });
+
+  it("returns null for 204 responses", async () => {
+    (fetch as jest.Mock).mockResolvedValue({ ok: true, status: 204, json: jest.fn() });
+    await expect(backendFetchEnvelope("/api/auth/logout", { cache: "no-store" })).resolves.toEqual({
+      data: null,
+    });
+    await expect(backendFetch("/api/auth/logout", { cache: "no-store" })).resolves.toBeNull();
+  });
+
+  it("throws UnauthorizedError on 401 and HttpError on success:false", async () => {
+    (fetch as jest.Mock).mockResolvedValueOnce({
+      ok: false,
+      status: 401,
+      json: async () => ({ success: false, error: { code: "UNAUTHORIZED", message: "no" } }),
+    });
+    await expect(backendFetch("/api/auth/me", { cache: "no-store" })).rejects.toBeInstanceOf(
+      UnauthorizedError,
+    );
+
+    (fetch as jest.Mock).mockResolvedValueOnce({
+      ok: true,
+      status: 200,
+      json: async () => ({ success: false, error: { code: "VALIDATION_ERROR", message: "bad" } }),
+    });
+    await expect(backendFetch("/api/auth/me", { cache: "no-store" })).rejects.toMatchObject({
+      code: "VALIDATION_ERROR",
+      status: 200,
+    });
+    expect(HttpError).toBeDefined();
+  });
+});

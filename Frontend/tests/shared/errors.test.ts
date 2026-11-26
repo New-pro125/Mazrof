@@ -1,0 +1,32 @@
+import { toActionError } from "@/shared/lib/action-result";
+import { AppError, ContractError, HttpError, UnauthorizedError } from "@/shared/lib/errors";
+
+describe("typed errors", () => {
+  it("carries code and status", () => {
+    expect(new HttpError("CONFLICT", "dup", 409)).toMatchObject({
+      code: "CONFLICT",
+      message: "dup",
+      status: 409,
+    });
+    expect(new AppError("X", "x", 500)).toBeInstanceOf(Error);
+    expect(new ContractError()).toMatchObject({ code: "CONTRACT_ERROR" });
+    expect(new UnauthorizedError()).toMatchObject({ code: "UNAUTHORIZED", status: 401 });
+    expect(
+      new HttpError("VALIDATION_ERROR", "bad", 400, [{ path: "email", message: "invalid" }]),
+    ).toMatchObject({
+      details: [{ path: "email", message: "invalid" }],
+    });
+  });
+
+  it("maps contract errors and forwards their issues", () => {
+    const issues = [{ path: "email", message: "invalid" }];
+    const error = new ContractError("bad payload", issues);
+
+    expect(error).toMatchObject({ code: "CONTRACT_ERROR", details: issues });
+    expect(toActionError(error)).toMatchObject({
+      code: "CONTRACT_ERROR",
+      message: "bad payload",
+      fieldErrors: { email: ["invalid"] },
+    });
+  });
+});

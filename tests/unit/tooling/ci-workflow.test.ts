@@ -27,6 +27,18 @@ describe('verify workflow', () => {
     }
   });
 
+  it('overrides the example notification key placeholder with a valid test key', () => {
+    const yaml = workflow();
+    const example = readFileSync('.env.example', 'utf8');
+    const placeholder = /NOTIFICATION_TARGET_ENCRYPTION_KEY=(\S+)/.exec(example)?.[1] ?? '';
+    const override = /NOTIFICATION_TARGET_ENCRYPTION_KEY=([A-Za-z0-9_-]+)/.exec(yaml)?.[1] ?? '';
+
+    expect(Buffer.from(placeholder, 'base64url')).not.toHaveLength(32);
+    expect(override).not.toBe('');
+    expect(override).not.toBe(placeholder);
+    expect(Buffer.from(override, 'base64url')).toHaveLength(32);
+  });
+
   it('does not auto-merge, deploy, publish, or depend on secrets', () => {
     const yaml = workflow();
 

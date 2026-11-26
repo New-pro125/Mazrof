@@ -1,0 +1,379 @@
+[
+  {
+    "id": "C1",
+    "source": "quality-refactor ledger lines 41, 84",
+    "summary": "npm start targets dist/index.js while build emits dist/src/index.js",
+    "status": "fixed",
+    "rationale": "npm start now targets the emitted dist/src/index.js and a post-build guard prevents drift.",
+    "evidence": [
+      "package.json",
+      "scripts/check-start-entry.mjs",
+      "tests/unit/tooling/start-entry.test.ts"
+    ],
+    "task": "Task 5"
+  },
+  {
+    "id": "C2",
+    "source": "quality-refactor final review, ledger line 82",
+    "summary": "Web Push sender decodes legacy non-web handles directly",
+    "status": "fixed",
+    "rationale": "Delivery now reads handles through TargetHandleAdapter and terminal-skips unsupported legacy rows.",
+    "evidence": [
+      "src/modules/notifications/data/web-push-notification-sender.ts",
+      "src/modules/notifications/logic/notification-delivery.worker.ts",
+      "tests/unit/notifications/web-push-notification-sender.test.ts",
+      "tests/unit/notifications/notification-delivery.worker.test.ts",
+      "tests/integration/notifications/web-push-legacy-handle.test.ts"
+    ],
+    "task": "Task 9"
+  },
+  {
+    "id": "C3",
+    "source": "quality-refactor ledger lines 48, 73",
+    "summary": "BullMQ repeat-key missing-job errors appear during test shutdown",
+    "status": "fixed",
+    "rationale": "Test teardown removes repeatable schedulers and database cleanup preserves BullMQ keys, so repeat jobs finish without missing-key errors.",
+    "evidence": [
+      "src/modules/messages/logic/repeatable-cleanup.worker.ts",
+      "src/modules/messages/messages.module.ts",
+      "tests/helpers/test-app.ts",
+      "tests/unit/messages/repeatable-cleanup-worker.test.ts",
+      "tests/integration/test-app-redis-cleanup.test.ts"
+    ],
+    "task": "Task 8"
+  },
+  {
+    "id": "C4",
+    "source": "quality-refactor ledger line 48",
+    "summary": "SelfDestructTimer is a static-only class reported by Biome",
+    "status": "fixed",
+    "rationale": "SelfDestructTimer is injectable, bound in the messages container, and preserves all preset deadlines.",
+    "evidence": [
+      "src/modules/messages/logic/entities/self-destruct-timer.ts",
+      "tests/unit/messages/self-destruct-timer.test.ts",
+      "tests/unit/messages/message-send-coordinator.test.ts"
+    ],
+    "task": "Task 7"
+  },
+  {
+    "id": "C5",
+    "source": "quality-refactor ledger line 61 and PR #10 notes",
+    "summary": "Four utility Compose images float on latest",
+    "status": "fixed",
+    "rationale": "The four utility images are pinned to manifest-verified tags and a verify gate rejects latest.",
+    "evidence": [
+      "docker-compose.yml",
+      "scripts/check-compose-images.mjs",
+      "tests/unit/tooling/compose-images.test.ts"
+    ],
+    "task": "Task 4"
+  },
+  {
+    "id": "C6",
+    "source": "fresh reviewer recommendation after PR #10",
+    "summary": "Final contract test proves finding IDs exist in a plan, not that artifacts exist",
+    "status": "fixed",
+    "rationale": "The final contract test now validates inventory coverage and real artifact paths.",
+    "evidence": [
+      "tests/unit/openapi/final-contract-check.test.ts",
+      "docs/superpowers/reviews/deferred-items.json"
+    ],
+    "task": "Task 6"
+  },
+  {
+    "id": "T1",
+    "source": "PR #10 review context and ledger line 85",
+    "summary": "No GitHub checks were configured on the merged PR",
+    "status": "fixed",
+    "rationale": "Pull requests and main pushes now run the full verify matrix before merge.",
+    "evidence": [
+      ".github/workflows/verify.yml",
+      "tests/unit/tooling/ci-workflow.test.ts"
+    ],
+    "task": "Task 2"
+  },
+  {
+    "id": "T2",
+    "source": "quality-refactor ledger line 8",
+    "summary": "No automated dependency-boundary lint and no src/packages scaffold",
+    "status": "fixed",
+    "rationale": "Dependency-cruiser now enforces runtime module boundaries with two recorded exceptions.",
+    "evidence": [
+      ".dependency-cruiser.js",
+      "tests/unit/tooling/dependency-boundaries.test.ts"
+    ],
+    "task": "Task 3"
+  },
+  {
+    "id": "T3",
+    "source": "quality-refactor ledger lines 9-10",
+    "summary": "grill-me could not be loaded and adversarial challenge was only conversational",
+    "status": "fixed",
+    "rationale": "The inventory schema, checker, and structured reviewer prompt are delivered with this task.",
+    "evidence": [
+      "scripts/check-deferred-items.mjs",
+      "tests/unit/tooling/deferred-items-check.test.ts"
+    ],
+    "task": "Task 1"
+  },
+  {
+    "id": "T4",
+    "source": "quality-refactor ledger lines 5, 22-79",
+    "summary": "Verification commands were manual per task",
+    "status": "fixed",
+    "rationale": "npm run verify now includes typecheck, lint, deps:check, compose:check, build, start:check, tests, and deferred:check.",
+    "evidence": [
+      "package.json",
+      ".github/workflows/verify.yml",
+      "tests/unit/tooling/ci-workflow.test.ts"
+    ],
+    "task": "Task 5"
+  },
+  {
+    "id": "R1",
+    "source": "setup ruling, quality-refactor ledger line 8",
+    "summary": "No dependency-cruiser and no src/packages scaffold in the original refactor",
+    "status": "kept",
+    "rationale": "Kept: dependency-cruiser gate delivered; deps:check reports no violation a package move would fix.",
+    "evidence": [
+      "docs/superpowers/specs/2026-11-25-codebase-quality-refactor-design.md",
+      "docs/superpowers/plans/2026-11-25-codebase-quality-refactor.md",
+      "docs/superpowers/reviews/ruling-dispositions.md"
+    ],
+    "task": "Task 10"
+  },
+  {
+    "id": "R2",
+    "source": "process ruling, quality-refactor ledger line 9",
+    "summary": "grill-me was unavailable and conversational rulings were used instead",
+    "status": "kept",
+    "rationale": "Kept: committed inventory checker and structured reviewer prompt replace the unavailable tool.",
+    "evidence": [
+      "docs/superpowers/specs/2026-11-25-codebase-quality-refactor-design.md",
+      "docs/superpowers/plans/2026-11-25-codebase-quality-refactor.md",
+      "docs/superpowers/reviews/ruling-dispositions.md"
+    ],
+    "task": "Task 10"
+  },
+  {
+    "id": "R3",
+    "source": "process ruling, quality-refactor ledger line 10",
+    "summary": "Literal skill-stacking ambiguity was resolved in favor of the approved plan",
+    "status": "kept",
+    "rationale": "Kept: one approved spec and plan remain authoritative; no user-visible behavior depends on it.",
+    "evidence": [
+      "docs/superpowers/specs/2026-11-25-codebase-quality-refactor-design.md",
+      "docs/superpowers/plans/2026-11-25-codebase-quality-refactor.md",
+      "docs/superpowers/reviews/ruling-dispositions.md"
+    ],
+    "task": "Task 10"
+  },
+  {
+    "id": "R4",
+    "source": "final-review declined item 1, ledger line 83",
+    "summary": "DB-clock reset expiry and rule shape were kept",
+    "status": "kept",
+    "rationale": "Kept: no clock disagreement reproducer; reset TTL and single-use behavior already covered.",
+    "evidence": [
+      "docs/superpowers/specs/2026-11-25-codebase-quality-refactor-design.md",
+      "docs/superpowers/plans/2026-11-25-codebase-quality-refactor.md",
+      "docs/superpowers/reviews/ruling-dispositions.md"
+    ],
+    "task": "Task 10"
+  },
+  {
+    "id": "R5",
+    "source": "final-review declined item 2, ledger line 83",
+    "summary": "MFA persistence adapter accepts a precomputed valid flag",
+    "status": "kept",
+    "rationale": "Kept: TOTP/recovery verification stays in MfaService; persistence must not own domain logic.",
+    "evidence": [
+      "docs/superpowers/specs/2026-11-25-codebase-quality-refactor-design.md",
+      "docs/superpowers/plans/2026-11-25-codebase-quality-refactor.md",
+      "docs/superpowers/reviews/ruling-dispositions.md"
+    ],
+    "task": "Task 10"
+  },
+  {
+    "id": "R6",
+    "source": "final-review declined item 3, ledger line 83",
+    "summary": "Protected MFA routes keep limiter-before-auth order",
+    "status": "kept",
+    "rationale": "Kept: reversing limiter/auth order would change bucket ownership and error precedence.",
+    "evidence": [
+      "docs/superpowers/specs/2026-11-25-codebase-quality-refactor-design.md",
+      "docs/superpowers/plans/2026-11-25-codebase-quality-refactor.md",
+      "docs/superpowers/reviews/ruling-dispositions.md"
+    ],
+    "task": "Task 10"
+  },
+  {
+    "id": "R7",
+    "source": "final-review declined item 4, ledger line 83",
+    "summary": "Notification worker starts before requeuePending",
+    "status": "kept",
+    "rationale": "Kept: worker-before-requeue preserves the proven startup-drain behavior.",
+    "evidence": [
+      "docs/superpowers/specs/2026-11-25-codebase-quality-refactor-design.md",
+      "docs/superpowers/plans/2026-11-25-codebase-quality-refactor.md",
+      "docs/superpowers/reviews/ruling-dispositions.md"
+    ],
+    "task": "Task 10"
+  },
+  {
+    "id": "R8",
+    "source": "final-review declined item 5, ledger line 83",
+    "summary": "AppConfig constructs the module-owned MediaUploadPolicy",
+    "status": "kept",
+    "rationale": "Kept: recorded boundary exception; a core DI token fixes no gate-found violation.",
+    "evidence": [
+      "docs/superpowers/specs/2026-11-25-codebase-quality-refactor-design.md",
+      "docs/superpowers/plans/2026-11-25-codebase-quality-refactor.md",
+      "docs/superpowers/reviews/ruling-dispositions.md"
+    ],
+    "task": "Task 10"
+  },
+  {
+    "id": "R9",
+    "source": "final-review declined item 6, ledger line 83",
+    "summary": "Compose keeps the pinned edoburu/pgbouncer image repository",
+    "status": "kept",
+    "rationale": "Kept: pinned image honors the Compose contract; only floating utility images were pinned.",
+    "evidence": [
+      "docs/superpowers/specs/2026-11-25-codebase-quality-refactor-design.md",
+      "docs/superpowers/plans/2026-11-25-codebase-quality-refactor.md",
+      "docs/superpowers/reviews/ruling-dispositions.md"
+    ],
+    "task": "Task 10"
+  },
+  {
+    "id": "R10",
+    "source": "final-review declined item 7, ledger line 83",
+    "summary": "Exception classes remain at existing core error import paths",
+    "status": "kept",
+    "rationale": "Kept: import paths unchanged; status ownership lives in module catalogs with no code change.",
+    "evidence": [
+      "docs/superpowers/specs/2026-11-25-codebase-quality-refactor-design.md",
+      "docs/superpowers/plans/2026-11-25-codebase-quality-refactor.md",
+      "docs/superpowers/reviews/ruling-dispositions.md"
+    ],
+    "task": "Task 10"
+  },
+  {
+    "id": "R11",
+    "source": "Task-level shape ruling, ledger lines 19, 29-70",
+    "summary": "Real constructor signatures were kept instead of illustrative snippets",
+    "status": "kept",
+    "rationale": "Kept: real signatures preserve DI; the separate C4 timer fix is independently covered.",
+    "evidence": [
+      "docs/superpowers/specs/2026-11-25-codebase-quality-refactor-design.md",
+      "docs/superpowers/plans/2026-11-25-codebase-quality-refactor.md",
+      "docs/superpowers/reviews/ruling-dispositions.md"
+    ],
+    "task": "Task 10"
+  },
+  {
+    "id": "R12",
+    "source": "Task-level shape ruling, ledger lines 29-70",
+    "summary": "Options objects were kept where plan snippets used illustrative positional arguments",
+    "status": "kept",
+    "rationale": "Kept: typechecked options objects have no measured readability or correctness deficit.",
+    "evidence": [
+      "docs/superpowers/specs/2026-11-25-codebase-quality-refactor-design.md",
+      "docs/superpowers/plans/2026-11-25-codebase-quality-refactor.md",
+      "docs/superpowers/reviews/ruling-dispositions.md"
+    ],
+    "task": "Task 10"
+  },
+  {
+    "id": "R13",
+    "source": "Task 7 pre-flight ruling, ledger line 16 and 50",
+    "summary": "No notification provider registry was introduced",
+    "status": "kept",
+    "rationale": "Kept: one boot-time provider is configured; a runtime registry has nothing to select.",
+    "evidence": [
+      "docs/superpowers/specs/2026-11-25-codebase-quality-refactor-design.md",
+      "docs/superpowers/plans/2026-11-25-codebase-quality-refactor.md",
+      "docs/superpowers/reviews/ruling-dispositions.md"
+    ],
+    "task": "Task 10"
+  },
+  {
+    "id": "R14",
+    "source": "Task 7 ruling, ledger line 52",
+    "summary": "No claim state, lease, status field, or migration was added to the outbox",
+    "status": "kept",
+    "rationale": "Kept: no duplicate-delivery reproducer; no migration proven necessary.",
+    "evidence": [
+      "docs/superpowers/specs/2026-11-25-codebase-quality-refactor-design.md",
+      "docs/superpowers/plans/2026-11-25-codebase-quality-refactor.md",
+      "docs/superpowers/reviews/ruling-dispositions.md"
+    ],
+    "task": "Task 10"
+  },
+  {
+    "id": "R15",
+    "source": "Task 6 ruling, ledger lines 44-48",
+    "summary": "Direct-chat creation calls createWithMembers",
+    "status": "kept",
+    "rationale": "Kept: createWithMembers preserves admission behavior with no measured gain from a new seam.",
+    "evidence": [
+      "docs/superpowers/specs/2026-11-25-codebase-quality-refactor-design.md",
+      "docs/superpowers/plans/2026-11-25-codebase-quality-refactor.md",
+      "docs/superpowers/reviews/ruling-dispositions.md"
+    ],
+    "task": "Task 10"
+  },
+  {
+    "id": "R16",
+    "source": "Task 8 ruling, ledger lines 56-60",
+    "summary": "Keyset pagination cursor is deviceId ordered ascending",
+    "status": "kept",
+    "rationale": "Kept: existing cursor and unique index pass pagination tests with no instability.",
+    "evidence": [
+      "docs/superpowers/specs/2026-11-25-codebase-quality-refactor-design.md",
+      "docs/superpowers/plans/2026-11-25-codebase-quality-refactor.md",
+      "docs/superpowers/reviews/ruling-dispositions.md"
+    ],
+    "task": "Task 10"
+  },
+  {
+    "id": "R17",
+    "source": "Task 9 ruling, ledger lines 61-65",
+    "summary": "Full existing media extension map was preserved",
+    "status": "kept",
+    "rationale": "Kept: preserving the full extension map keeps upload acceptance unchanged.",
+    "evidence": [
+      "docs/superpowers/specs/2026-11-25-codebase-quality-refactor-design.md",
+      "docs/superpowers/plans/2026-11-25-codebase-quality-refactor.md",
+      "docs/superpowers/reviews/ruling-dispositions.md"
+    ],
+    "task": "Task 10"
+  },
+  {
+    "id": "R18",
+    "source": "Task 9 ruling, ledger line 63",
+    "summary": "MediaScanCommitter.commit keeps an optional version argument",
+    "status": "kept",
+    "rationale": "Kept: unfinalized outbox rows have no stored version, so the optional argument is required.",
+    "evidence": [
+      "docs/superpowers/specs/2026-11-25-codebase-quality-refactor-design.md",
+      "docs/superpowers/plans/2026-11-25-codebase-quality-refactor.md",
+      "docs/superpowers/reviews/ruling-dispositions.md"
+    ],
+    "task": "Task 10"
+  },
+  {
+    "id": "R19",
+    "source": "Task 11 ruling, ledger lines 70-72",
+    "summary": "Final contract tests were treated as characterization tests after a RED environment fix",
+    "status": "kept",
+    "rationale": "Kept: Task 6 strengthened the contract with inventory artifacts and real paths.",
+    "evidence": [
+      "docs/superpowers/specs/2026-11-25-codebase-quality-refactor-design.md",
+      "docs/superpowers/plans/2026-11-25-codebase-quality-refactor.md",
+      "docs/superpowers/reviews/ruling-dispositions.md"
+    ],
+    "task": "Task 10"
+  }
+]

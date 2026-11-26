@@ -29,6 +29,14 @@ export class MessagesModule implements AppModule {
       .start();
   }
 
+  /** Test-only shutdown hook; production disposal calls plain close(). */
+  async prepareForTestShutdown(): Promise<void> {
+    await this.container
+      .get<SelfDestructCleanupWorker>(MESSAGES_TYPES.SelfDestructCleanupWorker)
+      .closeForTests();
+    await this.container.get<PinCleanupWorker>(MESSAGES_TYPES.PinCleanupWorker).closeForTests();
+  }
+
   async dispose(): Promise<void> {
     await this.container
       .get<SelfDestructCleanupWorker>(MESSAGES_TYPES.SelfDestructCleanupWorker)

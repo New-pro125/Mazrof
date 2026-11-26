@@ -27,6 +27,7 @@ export const MESSAGES_TYPES = {
   PinService: Symbol.for('Messages.PinService'),
   PinCleanupWorker: Symbol.for('Messages.PinCleanupWorker'),
   SelfDestructCleanupWorker: Symbol.for('Messages.SelfDestructCleanupWorker'),
+  SelfDestructTimer: Symbol.for('Messages.SelfDestructTimer'),
   PinController: Symbol.for('Messages.PinController'),
   MediaKindPolicy: Symbol.for('Messages.MediaKindPolicy'),
   MediaReferenceReader: Symbol.for('Messages.MediaReferenceReader'),

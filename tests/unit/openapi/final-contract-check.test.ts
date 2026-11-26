@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it, vi } from 'vitest';
 import { Application } from '@/app/application.js';
 import { AppContainer } from '@/core/container/app.container.js';
@@ -77,6 +77,69 @@ describe('quality refactor coverage', () => {
     expect(unique.length).toBe(46);
     for (const id of unique) {
       expect(plan, `${id} has no plan task`).toContain(id);
+    }
+  });
+});
+
+interface DeferredItem {
+  readonly id: string;
+  readonly status: string;
+  readonly rationale: string;
+  readonly evidence: readonly string[];
+  readonly task: string;
+}
+
+describe('deferred minors inventory', () => {
+  const expectedIds = [
+    'C1',
+    'C2',
+    'C3',
+    'C4',
+    'C5',
+    'C6',
+    'T1',
+    'T2',
+    'T3',
+    'T4',
+    'R1',
+    'R2',
+    'R3',
+    'R4',
+    'R5',
+    'R6',
+    'R7',
+    'R8',
+    'R9',
+    'R10',
+    'R11',
+    'R12',
+    'R13',
+    'R14',
+    'R15',
+    'R16',
+    'R17',
+    'R18',
+    'R19',
+  ];
+
+  it('records every deferred item with an existing artifact and disposition', () => {
+    const items = JSON.parse(
+      readFileSync('docs/superpowers/reviews/deferred-items.json', 'utf8'),
+    ) as DeferredItem[];
+    const ids = items.map((item) => item.id).sort();
+
+    expect(ids).toEqual([...expectedIds].sort());
+    expect(items.find((item) => item.id === 'C6')?.status).toBe('fixed');
+
+    for (const item of items) {
+      expect(['fixed', 'kept', 'deferred']).toContain(item.status);
+      expect(item.task).toMatch(/^Task \d+$/);
+      expect(item.rationale).not.toMatch(/TBD|TODO|FIXME|\?\?\?|pending|unknown/i);
+      expect(item.evidence.length).toBeGreaterThan(0);
+
+      for (const path of item.evidence) {
+        expect(existsSync(path), `${item.id} references missing artifact ${path}`).toBe(true);
+      }
     }
   });
 });

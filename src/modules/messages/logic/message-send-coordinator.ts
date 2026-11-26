@@ -8,7 +8,7 @@ import type { NotificationPublisher } from '@/core/notifications/notification-pu
 import type { ChatPermissionService } from '@/modules/messages/logic/chat-permission.service.js';
 import type { DraftService } from '@/modules/messages/logic/draft.service.js';
 import type { MessageRecord } from '@/modules/messages/logic/entities/message-record.js';
-import { SelfDestructTimer } from '@/modules/messages/logic/entities/self-destruct-timer.js';
+import type { SelfDestructTimer } from '@/modules/messages/logic/entities/self-destruct-timer.js';
 import type { MentionService } from '@/modules/messages/logic/mention.service.js';
 import type { MessagingPolicy } from '@/modules/messages/logic/messaging-policy.service.js';
 import type { ChatRepository } from '@/modules/messages/logic/ports/chat.repository.js';
@@ -58,6 +58,7 @@ export class MessageSendCoordinator {
     @inject(CORE_TYPES.NotificationPublisher)
     private readonly notifications: NotificationPublisher,
     @inject(CORE_TYPES.Logger) private readonly logger: Logger,
+    @inject(MESSAGES_TYPES.SelfDestructTimer) private readonly timer: SelfDestructTimer,
   ) {}
 
   async sendText(
@@ -136,7 +137,7 @@ export class MessageSendCoordinator {
   async expiryFor(chatId: string, senderId: string): Promise<Date | null> {
     const membership = await this.members.find(chatId, senderId);
 
-    return SelfDestructTimer.expiryFor(membership?.selfDestructPreset ?? null);
+    return this.timer.expiryFor(membership?.selfDestructPreset ?? null);
   }
 
   async finish(prepared: PreparedMessageSend, created: MessageRecord): Promise<MessageRecord> {

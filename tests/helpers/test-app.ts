@@ -4,6 +4,7 @@ import { Application } from '@/app/application.js';
 import { AppContainer } from '@/core/container/app.container.js';
 import { CORE_TYPES } from '@/core/container/core.types.js';
 import type { AppDatabase } from '@/core/database/database.provider.js';
+import type { MessagesModule } from '@/modules/messages/messages.module.js';
 import type { RedisClient } from '@/types/redis.js';
 
 export class TestApp {
@@ -58,10 +59,17 @@ export class TestApp {
       CASCADE;
     `);
 
-    await this.redis.flushDb();
+    // BullMQ owns its own keys; deleting them while a repeat job is in flight
+    // makes moveToFinished fail with "Missing key for job repeat:...".
+    for (const key of await this.redis.keys('*')) {
+      if (!key.startsWith('bull:')) {
+        await this.redis.del(key);
+      }
+    }
   }
 
   async close(): Promise<void> {
+    await this.application.getModule<MessagesModule>('messages')?.prepareForTestShutdown();
     await this.application.stop();
   }
 }

@@ -31,11 +31,6 @@ jobs:
       - name: Export test-safe environment
         run: cp .env.example .env
 
-      # dotenv does not override existing process.env values, so this replaces
-      # the non-secret placeholder in .env.example for the test job only.
-      - name: Export test-safe notification key
-        run: echo "NOTIFICATION_TARGET_ENCRYPTION_KEY=bm90aWZpY2F0aW9uLXRlc3Qta2V5LTMyLWJ5dGVzISE" >> "$GITHUB_ENV"
-
       - name: Start dependency services
         run: |
           docker compose up -d --wait postgres redis minio
@@ -45,6 +40,8 @@ jobs:
         run: npm run db:migrate
 
       - name: Verify
+        env:
+          NOTIFICATION_TARGET_ENCRYPTION_KEY: ${{ secrets.NOTIFICATION_TARGET_ENCRYPTION_KEY }}
         run: npm run verify
 
       - name: Check schema drift

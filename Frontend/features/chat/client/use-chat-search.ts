@@ -78,6 +78,7 @@ export function useChatSearch(chatId: string): ChatSearchController {
   }, []);
 
   const close = useCallback(() => {
+    sequence.current += 1;
     submittedQuery.current = "";
     setState((current) => ({
       ...current,
@@ -168,6 +169,8 @@ export function useChatSearch(chatId: string): ChatSearchController {
         }));
         return;
       }
+      sequence.current += 1;
+      submittedQuery.current = "";
       setState((current) => ({
         ...current,
         isOpen: false,

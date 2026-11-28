@@ -156,6 +156,66 @@ describe("useChatSearch", () => {
     expect(result.current.status).toBe("idle");
   });
 
+  it("ignores an in-flight submit after the search is closed", async () => {
+    let release: (value: unknown) => void = () => {};
+    const pending = new Promise<unknown>((resolve) => {
+      release = resolve;
+    });
+    (searchMessagesAction as jest.Mock).mockReturnValue(pending);
+    const { result } = renderHook(() => useChatSearch(CHAT_ID));
+
+    act(() => result.current.setQuery("hello"));
+    let submitRun: Promise<void> = Promise.resolve();
+    act(() => {
+      submitRun = result.current.submit();
+    });
+    act(() => result.current.close());
+
+    await act(async () => {
+      release({ ok: true, data: { items: [message(FIRST_ID, "hello")], nextCursor: CURSOR } });
+      await submitRun;
+    });
+
+    expect(result.current.isOpen).toBe(false);
+    expect(result.current.status).toBe("idle");
+    expect(result.current.results).toEqual([]);
+    expect(result.current.nextCursor).toBeNull();
+  });
+
+  it("ignores an in-flight page load after jumping to a loaded message", async () => {
+    useChatStore.setState({ messagesByChat: { [CHAT_ID]: [message(FIRST_ID, "hello")] } });
+    let release: (value: unknown) => void = () => {};
+    const pending = new Promise<unknown>((resolve) => {
+      release = resolve;
+    });
+    (searchMessagesAction as jest.Mock)
+      .mockResolvedValueOnce({
+        ok: true,
+        data: { items: [message(FIRST_ID, "hello")], nextCursor: CURSOR },
+      })
+      .mockReturnValueOnce(pending);
+    const { result } = renderHook(() => useChatSearch(CHAT_ID));
+
+    act(() => result.current.setQuery("hello"));
+    await act(async () => {
+      await result.current.submit();
+    });
+    let loadRun: Promise<void> = Promise.resolve();
+    act(() => {
+      loadRun = result.current.loadMore();
+    });
+    act(() => result.current.jumpTo(FIRST_ID));
+
+    await act(async () => {
+      release({ ok: true, data: { items: [message(SECOND_ID, "second")], nextCursor: null } });
+      await loadRun;
+    });
+
+    expect(result.current.status).toBe("idle");
+    expect(result.current.highlightedMessageId).toBe(FIRST_ID);
+    expect(result.current.results.map((item) => item.id)).toEqual([FIRST_ID]);
+  });
+
   it("jumps to loaded messages and notes unloaded ones", () => {
     useChatStore.setState({ messagesByChat: { [CHAT_ID]: [message(FIRST_ID, "hello")] } });
     const { result } = renderHook(() => useChatSearch(CHAT_ID));

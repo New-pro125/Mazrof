@@ -3,6 +3,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 
 import SideBar from "@/components/SideBar/SideBar";
+import { useChatStore, type Chat } from "@/features/chat";
 import { useSettingsPageType } from "@/store/settings";
 import { SettingsPageName } from "@/types/settings";
 
@@ -30,8 +31,20 @@ describe("SideBar Component", () => {
     const mockSetDarkMode = jest.fn();
     const mockSetShowContacts = jest.fn();
     const mockSetShowGlobalSearch = jest.fn();
+    const selectedChat: Chat = {
+        id: "chat-1",
+        type: "direct",
+        visibility: null,
+        description: null,
+        title: null,
+        unreadCount: 0,
+        participants: [],
+        createdAt: "2026-01-01T00:00:00.000Z",
+        updatedAt: "2026-01-01T00:00:00.000Z",
+    };
 
     beforeEach(() => {
+        useChatStore.setState({ selectedChatRoom: null });
         // Reset mocks before each test
         mockSetChat.mockReset();
         mockSetDarkMode.mockReset();
@@ -113,6 +126,34 @@ describe("SideBar Component", () => {
         expect(screen.getByTestId("new-chat-button")).toBeInTheDocument();
     });
 
-   
-   
+    it("hides the SideBar on mobile while a chat is selected", () => {
+        useChatStore.setState({ selectedChatRoom: selectedChat });
+        const { container } = render(
+            <SideBar
+                darkMode={false}
+                setDarkMode={mockSetDarkMode}
+                showContacts={true}
+                setShowContacts={mockSetShowContacts}
+                showGlobalSearch={false}
+                setShowGlobalSearch={mockSetShowGlobalSearch}
+            />
+        );
+
+        expect(container.innerHTML).toContain('class="hidden md:block');
+    });
+
+    it("keeps the SideBar visible on mobile with no chat selected", () => {
+        const { container } = render(
+            <SideBar
+                darkMode={false}
+                setDarkMode={mockSetDarkMode}
+                showContacts={true}
+                setShowContacts={mockSetShowContacts}
+                showGlobalSearch={false}
+                setShowGlobalSearch={mockSetShowGlobalSearch}
+            />
+        );
+
+        expect(container.innerHTML).not.toContain('class="hidden md:block');
+    });
 });

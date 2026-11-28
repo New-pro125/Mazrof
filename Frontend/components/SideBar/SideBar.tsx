@@ -1,6 +1,6 @@
 "use client";
-import { useSettingsPageType } from "@/store/settings";
 import { useChatStore } from "@/features/chat";
+import { useSettingsPageType } from "@/store/settings";
 import {
     DarkMode,
     SetDarkMode,
@@ -30,7 +30,7 @@ function SideBar(sideBarProp: SideBarProp) {
     }
     return (
         <div
-            className={`${!hasSelectedChat && "hidden md:block"} sm:w-full md:w-1/3 ${settingPageName && "hidden"}`}
+            className={`${hasSelectedChat && "hidden md:block"} sm:w-full md:w-1/3 ${settingPageName && "hidden"}`}
         >
             <div
                 className={`group relative h-screen max-w-full overflow-y-hidden bg-white py-2 pl-2 dark:bg-black md:block`}

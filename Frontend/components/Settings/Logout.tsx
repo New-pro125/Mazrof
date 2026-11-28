@@ -3,7 +3,7 @@ import { Button } from "@/shared/ui/button";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/shared/ui/tooltip";
 import { MoreVertical } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { logout } from "@/services/User";
+import { logoutAction } from "@/features/auth";
 import { useState } from "react";
 import { useSettingsPageType } from "@/store/settings";
 import { toast } from "@/shared/ui/use-toast";
@@ -13,7 +13,7 @@ export function Logout() {
     const router = useRouter();
     async function onLogout() {
         setIsLoading(true);
-        await logout();
+        await logoutAction();
         toast({
             title: `You Logged out Successfully`,
             description: "You'll be redirected to Login Page soon",

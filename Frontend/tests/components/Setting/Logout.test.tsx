@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { useRouter } from "next/navigation";
 
 import { Logout } from "@/components/Settings/Logout";
-import { logout } from "@/services/User";
+import { logoutAction } from "@/features/auth";
 import { useSettingsPageType } from "@/store/settings";
 
 // Mock external dependencies
@@ -11,8 +11,8 @@ jest.mock("next/navigation", () => ({
     useRouter: jest.fn(),
 }));
 
-jest.mock("../../../services/User", () => ({
-    logout: jest.fn(),
+jest.mock("@/features/auth", () => ({
+    logoutAction: jest.fn(),
 }));
 
 jest.mock("../../../store/settings", () => ({
@@ -41,7 +41,7 @@ describe("Logout Component", () => {
 
    
     test("displays 'Loading...' when logout is in progress", async () => {
-        (logout as jest.Mock).mockImplementationOnce(
+        (logoutAction as jest.Mock).mockImplementationOnce(
             () => new Promise((resolve) => setTimeout(resolve, 100))
         );
 

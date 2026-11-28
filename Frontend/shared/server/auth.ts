@@ -53,7 +53,10 @@ export function getRefreshToken(): string | null {
 
 async function refreshSession(): Promise<IssuedTokens | null> {
   const refreshToken = cookies().get(SESSION_COOKIES.refresh)?.value;
-  if (!refreshToken) return null;
+  if (!refreshToken) {
+    clearSessionCookies();
+    return null;
+  }
 
   try {
     const result = await backendFetch<AuthResult>("/api/auth/token/refresh", {

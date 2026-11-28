@@ -8,11 +8,17 @@ const PUBLIC_ROUTES = new Set([
   "/reset-password",
 ]);
 
+// The OTP screen is needed after signup and for OAuth MFA, both of which already
+// carry an access_token cookie. Session presence must not lock users out of it.
+const ALWAYS_PUBLIC_ROUTES = new Set(["/verification"]);
+
 function isRouteMatched(pathname: string, routes: Set<string>): boolean {
   return routes.has(pathname);
 }
 
 export function middleware(request: NextRequest) {
+  if (isRouteMatched(request.nextUrl.pathname, ALWAYS_PUBLIC_ROUTES)) return NextResponse.next();
+
   const hasSession = Boolean(request.cookies.get("access_token")?.value);
   if (!hasSession) {
     if (isRouteMatched(request.nextUrl.pathname, PUBLIC_ROUTES)) return NextResponse.next();

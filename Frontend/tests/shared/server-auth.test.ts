@@ -190,6 +190,21 @@ describe("shared/server/auth", () => {
     expect(jar.has("refresh_token")).toBe(false);
   });
 
+  it("clears the stale access token when the refresh cookie is missing", async () => {
+    const jar = cookieJar();
+    jar.set("access_token", "expired");
+    (fetch as jest.Mock).mockResolvedValueOnce({
+      ok: false,
+      status: 401,
+      json: async () => ({ success: false, error: { code: "UNAUTHORIZED", message: "expired" } }),
+    });
+
+    const { getSession } = require("@/shared/server/auth");
+    await expect(getSession()).resolves.toBeNull();
+    expect(jar.has("access_token")).toBe(false);
+    expect(fetch).toHaveBeenCalledTimes(1);
+  });
+
   it("returns null and clears cookies when no session exists", async () => {
     cookieJar();
     const { getSession } = require("@/shared/server/auth");

@@ -40,6 +40,6 @@ npm run json-server
 - Keep `CAPTCHA_ENABLED=false` for this slice; the UI has no captcha widget yet.
 - For social login, configure the backend OAuth provider credentials and `OAUTH_SUCCESS_REDIRECT=http://localhost:3000/api/auth/oauth/callback`.
 - Access and refresh tokens live in httpOnly cookies named `access_token` and `refresh_token`; browser code never reads them.
-- Backend register requires a 12–128 character password and a 5–32 character lowercase username; login requires at least 8 characters.
+- Backend register requires a 12–128 character password and a 5–32 character lowercase username; the UI requires at least 8 characters for login.
 - For MFA-enabled social logins, set `OAUTH_MFA_REDIRECT=http://localhost:3000/verification`; the verification container seeds its OTP context from `?challenge=`.
 - `POST /api/auth/password/reset` returns 204, so the reset toast uses the fixed description `Password updated`.

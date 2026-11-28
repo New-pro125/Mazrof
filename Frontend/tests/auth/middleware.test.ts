@@ -25,6 +25,12 @@ describe("middleware", () => {
     );
   });
 
+  it("allows authenticated users to reach /verification (post-signup and MFA)", () => {
+    expect(
+      middleware(request("/verification", { access_token: "access" }))?.headers.get("location"),
+    ).toBeNull();
+  });
+
   it("does not treat /login-extra as a public route", () => {
     expect(middleware(request("/login-extra"))?.headers.get("location")).toBe(
       "http://localhost:3000/login",

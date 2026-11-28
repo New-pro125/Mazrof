@@ -1,9 +1,9 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Controller, SubmitHandler, useForm } from "react-hook-form";
 import { z } from "zod";
 
-import { useManagedChats } from "@/features/chat";
+import { useChatStore, useManagedChats } from "@/features/chat";
 import { Button } from "@/shared/ui/button";
 import {
     Dialog,
@@ -30,14 +30,20 @@ type GroupSettingsProps = {
 export default function GroupSettings({ chatId, isOpen, onClose }: GroupSettingsProps) {
     const [error, setError] = useState<string | null>(null);
     const { setVisibility } = useManagedChats();
+    const visibility = useChatStore.getState().getChat(chatId)?.visibility ?? "private";
     const {
         control,
         handleSubmit,
+        reset,
         formState: { errors, isSubmitting },
     } = useForm<SettingsInputs>({
         resolver: zodResolver(settingsSchema),
-        defaultValues: { visibility: "private" },
+        defaultValues: { visibility },
     });
+
+    useEffect(() => {
+        if (isOpen) reset({ visibility });
+    }, [chatId, isOpen, reset, visibility]);
 
     const onSubmit: SubmitHandler<SettingsInputs> = async (data) => {
         const result = await setVisibility(chatId, data.visibility);

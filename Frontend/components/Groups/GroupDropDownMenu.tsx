@@ -31,8 +31,9 @@ export default function GroupDropDownMenu({ chatId, role }: groupDropMenuProps) 
     const [isMembersListOpen, setIsMembersListOpen] = useState(false);
     const [isMuteNotificationsOpen, setIsMuteNotificationsOpen] = useState(false);
 
-    const canManage = role === "admin" || role === "owner";
+    const canManage = role === "owner";
     const isMember = role !== "none";
+    const canLeave = isMember && !canManage;
 
     return (
         <>
@@ -76,7 +77,7 @@ export default function GroupDropDownMenu({ chatId, role }: groupDropMenuProps) 
                             Delete Group
                         </DropdownMenuItem>
                     )}
-                    {isMember && (
+                    {canLeave && (
                         <DropdownMenuItem onClick={() => setIsLeaveGroupOpen(true)}>
                             Leave Group
                         </DropdownMenuItem>

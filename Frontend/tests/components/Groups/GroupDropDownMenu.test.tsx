@@ -127,11 +127,30 @@ describe("GroupDropDownMenu", () => {
         expect(screen.getByRole("button")).toBeInTheDocument();
     });
 
-    it("opens management dialogs for an admin", async () => {
+    it("opens management dialogs for an owner", async () => {
         const user = userEvent.setup();
-        render(<GroupDropDownMenu chatId={CHAT_ID} role="admin" />);
+        render(<GroupDropDownMenu chatId={CHAT_ID} role="owner" />);
         await user.click(screen.getByText(/add (member|subscriber)/i));
         expect(screen.getByTestId(/add-(member|subscriber)/i)).toBeInTheDocument();
+    });
+
+    it("hides management actions from an admin while keeping member actions", () => {
+        render(<GroupDropDownMenu chatId={CHAT_ID} role="admin" />);
+        expect(screen.queryByText("Add Member")).not.toBeInTheDocument();
+        expect(screen.queryByText("Edit Member")).not.toBeInTheDocument();
+        expect(screen.queryByText("Delete Member")).not.toBeInTheDocument();
+        expect(screen.queryByText("Settings")).not.toBeInTheDocument();
+        expect(screen.queryByText("Delete Group")).not.toBeInTheDocument();
+        expect(screen.queryByText("Send Announcement")).not.toBeInTheDocument();
+        expect(screen.getByText("List of Group Members")).toBeInTheDocument();
+        expect(screen.getByText("Mute Notifications")).toBeInTheDocument();
+        expect(screen.getByText("Leave Group")).toBeInTheDocument();
+    });
+
+    it("does not offer an owner to leave the group", () => {
+        render(<GroupDropDownMenu chatId={CHAT_ID} role="owner" />);
+        expect(screen.getByText("Add Member")).toBeInTheDocument();
+        expect(screen.queryByText("Leave Group")).not.toBeInTheDocument();
     });
 
     it("hides owner and admin actions from a member", () => {

@@ -33,8 +33,9 @@ export default function ChannelDropDownMenu({ chatId, role }: channelDropMenuPro
     const [isMuteNotificationsOpen, setIsMuteNotificationsOpen] = useState(false);
     const [isInviteOpen, setIsInviteOpen] = useState(false);
 
-    const canManage = role === "admin" || role === "owner";
+    const canManage = role === "owner";
     const isMember = role !== "none";
+    const canLeave = isMember && !canManage;
 
     return (
         <>
@@ -48,7 +49,7 @@ export default function ChannelDropDownMenu({ chatId, role }: channelDropMenuPro
                             Add Subscriber
                         </DropdownMenuItem>
                     )}
-                    {(role === "admin" || role === "owner") && (
+                    {canManage && (
                         <DropdownMenuItem onClick={() => setIsInviteOpen(true)}>
                             Show Invite Link
                         </DropdownMenuItem>
@@ -83,7 +84,7 @@ export default function ChannelDropDownMenu({ chatId, role }: channelDropMenuPro
                             DeleteChannel
                         </DropdownMenuItem>
                     )}
-                    {isMember && (
+                    {canLeave && (
                         <DropdownMenuItem onClick={() => setIsLeaveChannelOpen(true)}>
                             Leave Channel
                         </DropdownMenuItem>

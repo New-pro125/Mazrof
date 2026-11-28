@@ -121,11 +121,30 @@ describe("ChannelDropDownMenu", () => {
         expect(screen.getByRole("button")).toBeInTheDocument();
     });
 
-    it("opens management dialogs for an admin", async () => {
+    it("opens management dialogs for an owner", async () => {
         const user = userEvent.setup();
-        render(<ChannelDropDownMenu chatId={CHAT_ID} role="admin" />);
+        render(<ChannelDropDownMenu chatId={CHAT_ID} role="owner" />);
         await user.click(screen.getByText(/add (member|subscriber)/i));
         expect(screen.getByTestId(/add-(member|subscriber)/i)).toBeInTheDocument();
+    });
+
+    it("hides management and invite actions from an admin while keeping member actions", () => {
+        render(<ChannelDropDownMenu chatId={CHAT_ID} role="admin" />);
+        expect(screen.queryByText("Add Subscriber")).not.toBeInTheDocument();
+        expect(screen.queryByText("Show Invite Link")).not.toBeInTheDocument();
+        expect(screen.queryByText("Edit Member")).not.toBeInTheDocument();
+        expect(screen.queryByText("Delete Member")).not.toBeInTheDocument();
+        expect(screen.queryByText("Settings")).not.toBeInTheDocument();
+        expect(screen.queryByText("DeleteChannel")).not.toBeInTheDocument();
+        expect(screen.getByText("List of Channel Members")).toBeInTheDocument();
+        expect(screen.getByText("Mute Notifications")).toBeInTheDocument();
+        expect(screen.getByText("Leave Channel")).toBeInTheDocument();
+    });
+
+    it("does not offer an owner to leave the channel", () => {
+        render(<ChannelDropDownMenu chatId={CHAT_ID} role="owner" />);
+        expect(screen.getByText("Add Subscriber")).toBeInTheDocument();
+        expect(screen.queryByText("Leave Channel")).not.toBeInTheDocument();
     });
 
     it("hides owner and admin actions from a member", () => {
@@ -147,9 +166,9 @@ describe("ChannelDropDownMenu", () => {
         expect(mockLeaveChat).not.toHaveBeenCalled();
     });
 
-    it("offers the invite link to an admin and opens its dialog", async () => {
+    it("offers the invite link to an owner and opens its dialog", async () => {
         const user = userEvent.setup();
-        render(<ChannelDropDownMenu chatId={CHAT_ID} role="admin" />);
+        render(<ChannelDropDownMenu chatId={CHAT_ID} role="owner" />);
         await user.click(screen.getByText("Show Invite Link"));
         expect(screen.getByRole("dialog")).toHaveTextContent("Invite Link Dialog");
     });

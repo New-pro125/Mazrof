@@ -41,7 +41,10 @@ export function createPollingTransport(options: {
       const hadHistory = previous.length > 0;
       const merged = mergeMessages(previous, result.data.items);
       useChatStore.getState().setMessages(chatId, merged);
-      useChatStore.getState().setCursor(chatId, result.data.nextCursor);
+      // Keep an older-page cursor established by loadOlder; a poll only refreshes page 1.
+      if (useChatStore.getState().cursorByChat[chatId] == null) {
+        useChatStore.getState().setCursor(chatId, result.data.nextCursor);
+      }
       if (!hadHistory) return;
       const before = new Map(previous.map((message) => [message.id, message]));
       for (const message of merged) {

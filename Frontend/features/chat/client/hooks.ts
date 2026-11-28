@@ -21,8 +21,12 @@ export function useChats(): Chat[] {
   return chats;
 }
 
+const EMPTY_MESSAGES: Message[] = [];
+
 export function useMessages(chatId?: string): Message[] {
-  return useChatStore((state) => (chatId ? state.messagesByChat[chatId] ?? [] : []));
+  return useChatStore((state) =>
+    chatId ? state.messagesByChat[chatId] ?? EMPTY_MESSAGES : EMPTY_MESSAGES,
+  );
 }
 
 function optimisticMessage(chatId: string, body: string, senderId: string): Message {

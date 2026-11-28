@@ -1,21 +1,22 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 
-import { setSocketTransport } from "@/shared/client/socket";
+import { createDisconnectedTransport, setSocketTransport } from "@/shared/client/socket";
 
 import { markReadAction } from "../actions/chats";
 
 import { useChatStore } from "./chat-store";
-import { createPollingTransport } from "./polling-transport";
+import { createPollingTransport, type PollingTransport } from "./polling-transport";
 
 export function ChatSyncProvider({ children }: { children: React.ReactNode }) {
   const chatId = useChatStore((state) => state.selectedChatRoom?.id ?? null);
+  const transportRef = useRef<PollingTransport | null>(null);
 
   useEffect(() => {
     const transport = createPollingTransport();
+    transportRef.current = transport;
     setSocketTransport(transport);
-    transport.connect();
     const onFocus = () => {
       void transport.pollNow().then(async () => {
         const activeId = useChatStore.getState().selectedChatRoom?.id;
@@ -29,8 +30,17 @@ export function ChatSyncProvider({ children }: { children: React.ReactNode }) {
     return () => {
       window.removeEventListener("focus", onFocus);
       transport.disconnect();
-      setSocketTransport(createPollingTransport());
+      transportRef.current = null;
+      setSocketTransport(createDisconnectedTransport());
     };
+  }, []);
+
+  useEffect(() => {
+    const transport = transportRef.current;
+    if (!transport) return;
+    transport.disconnect();
+    transport.connect();
+    return () => transport.disconnect();
   }, [chatId]);
 
   return <>{children}</>;

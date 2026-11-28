@@ -3,9 +3,9 @@
 import { useCallback, useEffect } from "react";
 
 import { useSession } from "@/shared/client/session";
-import { getSocket } from "@/shared/client/socket";
 import type { ActionResult } from "@/shared/lib/action-result";
 import type { SessionUser } from "@/shared/lib/session";
+import { toast } from "@/shared/ui/use-toast";
 
 import {
   deleteMessageAction,
@@ -18,6 +18,8 @@ import {
 import type { Chat, Message, Paged, ReadWatermark } from "../domain/chat";
 
 import { useChatStore } from "./chat-store";
+import type { MediaUploadMetadata } from "./media";
+import { getChatSocket, type PollingTransport } from "./polling-transport";
 import { handleChatUnauthorized, isUnauthorizedResult } from "./session-expiry";
 
 export function useChats(): Chat[] {
@@ -71,11 +73,38 @@ export function useChatActions(session?: SessionUser | null) {
     async (chatId: string, body: string): Promise<void> => {
       const message = optimisticMessage(chatId, body, viewer?.id ?? "");
       useChatStore.getState().upsertMessage(chatId, message);
-      getSocket().emit("message:sent", {
+      getChatSocket().emit("message:sent", {
         chatId,
         body,
         senderId: message.senderId,
         clientId: message.clientId as string,
+      });
+    },
+    [viewer?.id],
+  );
+
+  const sendMediaMessage = useCallback(
+    async (
+      chatId: string,
+      file: File,
+      metadata?: MediaUploadMetadata,
+      previewUrl?: string,
+    ): Promise<void> => {
+      const transport = getChatSocket() as Partial<PollingTransport>;
+      if (typeof transport.sendMedia !== "function") {
+        toast({
+          title: "Upload failed",
+          description: "Chat sync unavailable. Please reload and try again.",
+          variant: "destructive",
+        });
+        return;
+      }
+      await transport.sendMedia({
+        chatId,
+        senderId: viewer?.id ?? "",
+        file,
+        previewUrl,
+        metadata,
       });
     },
     [viewer?.id],
@@ -131,5 +160,13 @@ export function useChatActions(session?: SessionUser | null) {
     [],
   );
 
-  return { sendMessage, loadOlder, markRead, editMessage, deleteMessage, forwardMessage };
+  return {
+    sendMessage,
+    sendMediaMessage,
+    loadOlder,
+    markRead,
+    editMessage,
+    deleteMessage,
+    forwardMessage,
+  };
 }

@@ -1,17 +1,35 @@
 "use client";
 
 import { getSocket, type ChatSocketEvents, type SocketTransport } from "@/shared/client/socket";
+import type { ActionResult } from "@/shared/lib/action-result";
+import { toast } from "@/shared/ui/use-toast";
 
-import { listChatsAction, listMessagesAction, markReadAction, sendMessageAction } from "../actions/chats";
+import {
+  listChatsAction,
+  listMessagesAction,
+  markReadAction,
+  sendMediaMessageAction,
+  sendMessageAction,
+} from "../actions/chats";
 import { mergeMessages, type Message } from "../domain/chat";
 
 import { useChatStore } from "./chat-store";
+import { buildMediaFormData, optimisticMediaMessage, type MediaUploadMetadata } from "./media";
 import { handleChatUnauthorized, isUnauthorizedResult } from "./session-expiry";
+
+export type MediaSendInput = {
+  chatId: string;
+  senderId: string;
+  file: File;
+  previewUrl?: string;
+  metadata?: MediaUploadMetadata;
+};
 
 export type PollingTransport = SocketTransport & {
   pollNow: () => Promise<void>;
   pollChatNow: () => Promise<void>;
   pollListNow: () => Promise<void>;
+  sendMedia: (input: MediaSendInput) => Promise<void>;
 };
 
 export function createPollingTransport(options: {
@@ -28,6 +46,34 @@ export function createPollingTransport(options: {
 
   const notify = (message: Message) => {
     for (const handler of listeners.get("message:receive") ?? []) handler(message);
+  };
+
+  const settleSend = (
+    chatId: string,
+    clientId: string,
+    result: ActionResult<Message>,
+    toastOnFailure = false,
+  ) => {
+    if (!result.ok) {
+      for (const message of useChatStore.getState().getMessages(chatId)) {
+        if (message.clientId === clientId) {
+          useChatStore.getState().removeMessage(chatId, message.id);
+        }
+      }
+      if (isUnauthorizedResult(result)) void handleChatUnauthorized();
+      else if (toastOnFailure) {
+        toast({
+          title: "Upload failed",
+          description: result.error.message,
+          variant: "destructive",
+        });
+      }
+      return;
+    }
+
+    const message: Message = { ...result.data, clientId };
+    useChatStore.getState().upsertMessage(chatId, message);
+    notify(message);
   };
 
   const pollChat = async (refreshList: boolean) => {
@@ -114,19 +160,33 @@ export function createPollingTransport(options: {
       if (event !== "message:sent") return;
       const sent = payload as ChatSocketEvents["message:sent"];
       void sendMessageAction({ chatId: sent.chatId, body: sent.body }).then((result) => {
-        if (!result.ok) {
-          for (const message of useChatStore.getState().getMessages(sent.chatId)) {
-            if (message.clientId === sent.clientId) {
-              useChatStore.getState().removeMessage(sent.chatId, message.id);
-            }
-          }
-          if (isUnauthorizedResult(result)) void handleChatUnauthorized();
-          return;
-        }
-        const message: Message = { ...result.data, clientId: sent.clientId };
-        useChatStore.getState().upsertMessage(sent.chatId, message);
-        notify(message);
+        settleSend(sent.chatId, sent.clientId, result);
       });
+    },
+    sendMedia: async (input) => {
+      const optimistic = optimisticMediaMessage({
+        chatId: input.chatId,
+        senderId: input.senderId,
+        file: input.file,
+        previewUrl: input.previewUrl,
+        metadata: input.metadata,
+      });
+      useChatStore.getState().upsertMessage(input.chatId, optimistic);
+
+      let result: ActionResult<Message>;
+      try {
+        const formData = buildMediaFormData(input.file, input.metadata);
+        result = await sendMediaMessageAction(input.chatId, formData);
+      } catch (error) {
+        result = {
+          ok: false,
+          error: {
+            code: "VALIDATION",
+            message: error instanceof Error ? error.message : "Upload failed",
+          },
+        };
+      }
+      settleSend(input.chatId, optimistic.clientId as string, result, true);
     },
     on: (event, handler) => {
       if (event !== "message:receive") return () => undefined;

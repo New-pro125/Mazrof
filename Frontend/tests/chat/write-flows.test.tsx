@@ -5,6 +5,7 @@ import {
   deleteMessageAction,
   editMessageAction,
   forwardMessageAction,
+  sendMediaMessageAction,
   sendMessageAction,
 } from "@/features/chat/actions/chats";
 import { useChatStore } from "@/features/chat/client/chat-store";
@@ -15,6 +16,7 @@ import {
   getSocket,
   setSocketTransport,
 } from "@/shared/client/socket";
+import { toast } from "@/shared/ui/use-toast";
 
 jest.mock("@/features/auth", () => ({ logoutAction: jest.fn() }));
 jest.mock("@/shared/client/session", () => ({ useSession: jest.fn(() => ({ id: "viewer-1" })) }));
@@ -24,12 +26,44 @@ jest.mock("@/features/chat/actions/chats", () => ({
   markReadAction: jest.fn(),
   deleteMessageAction: jest.fn(),
   sendMessageAction: jest.fn(),
+  sendMediaMessageAction: jest.fn(),
   editMessageAction: jest.fn(),
   forwardMessageAction: jest.fn(),
 }));
+jest.mock("@/shared/ui/use-toast", () => ({ toast: jest.fn() }));
 
 const CHAT_ID = "018f4e5a-7c2b-7c3d-8a1b-2c3d4e5f6a7b";
 const MESSAGE_ID = "018f4e5a-7c2b-7c3d-8a1b-2c3d4e5f6a80";
+const MEDIA_MESSAGE = {
+  id: "018f4e5a-7c2b-7c3d-8a1b-2c3d4e5f6a90",
+  chatId: CHAT_ID,
+  senderId: "viewer-1",
+  type: "media" as const,
+  body: null,
+  replyToMessageId: null,
+  forwardedFromChatId: null,
+  forwardedFromMessageId: null,
+  forwardedFromTitle: null,
+  editedAt: null,
+  deletedAt: null,
+  createdAt: "2026-11-28T10:20:00.000Z",
+  readAt: null,
+  pinnedAt: null,
+  pinExpiresAt: null,
+  media: {
+    mediaId: "018f4e5a-7c2b-7c3d-8a1b-2c3d4e5f6a91",
+    kind: "image",
+    contentType: "image/png",
+    sizeBytes: 5,
+    caption: "hello",
+    durationMs: null,
+    width: null,
+    height: null,
+    downloadUrl: "https://cdn.test/photo.png",
+    expiresAt: "2026-11-29T10:20:00.000Z",
+  },
+  mentions: [],
+};
 
 function deferred<T>() {
   let resolve!: (value: T) => void;
@@ -210,5 +244,81 @@ describe("chat write flows", () => {
 
     expect(useChatStore.getState().getMessages(CHAT_ID)[0].body).toBeNull();
     expect(useChatStore.getState().getMessages(CHAT_ID)[0].deletedAt).not.toBeNull();
+  });
+
+  it("replaces an optimistic media message with the backend message", async () => {
+    (sendMediaMessageAction as jest.Mock).mockResolvedValue({ ok: true, data: MEDIA_MESSAGE });
+    const { result } = renderHook(() => useChatActions(null));
+    const file = new File(["bytes"], "photo.png", { type: "image/png" });
+
+    await act(async () => {
+      await result.current.sendMediaMessage(
+        CHAT_ID,
+        file,
+        { caption: "hello" },
+        "data:image/png;base64,AAA",
+      );
+    });
+
+    const messages = useChatStore.getState().getMessages(CHAT_ID);
+    expect(messages).toHaveLength(1);
+    expect(messages[0]).toMatchObject({
+      id: MEDIA_MESSAGE.id,
+      clientId: expect.any(String),
+      type: "media",
+      media: { caption: "hello", downloadUrl: "https://cdn.test/photo.png" },
+    });
+    expect(sendMediaMessageAction).toHaveBeenCalledTimes(1);
+  });
+
+  it("rolls back a failed media send and shows a destructive toast", async () => {
+    (sendMediaMessageAction as jest.Mock).mockResolvedValue({
+      ok: false,
+      error: { code: "HTTP_ERROR", message: "scan failed" },
+    });
+    const { result } = renderHook(() => useChatActions(null));
+    const file = new File(["bytes"], "photo.png", { type: "image/png" });
+
+    await act(async () => {
+      await result.current.sendMediaMessage(CHAT_ID, file);
+    });
+
+    expect(useChatStore.getState().getMessages(CHAT_ID)).toEqual([]);
+    expect(toast).toHaveBeenCalledWith({
+      title: "Upload failed",
+      description: "scan failed",
+      variant: "destructive",
+    });
+  });
+
+  it("logs out on unauthorized media send without showing an upload toast", async () => {
+    const originalLocation = Object.getOwnPropertyDescriptor(window, "location");
+    Object.defineProperty(window, "location", {
+      configurable: true,
+      value: { assign: jest.fn() },
+    });
+    const assignSpy = jest.spyOn(window.location, "assign");
+    try {
+      (logoutAction as jest.Mock).mockResolvedValue({ ok: true, data: null });
+      const error = { code: "UNAUTHORIZED" as const, message: "Login again" };
+      (sendMediaMessageAction as jest.Mock).mockResolvedValue({ ok: false, error });
+      const { result } = renderHook(() => useChatActions(null));
+
+      await act(async () => {
+        await result.current.sendMediaMessage(
+          CHAT_ID,
+          new File(["bytes"], "photo.png", { type: "image/png" }),
+        );
+      });
+
+      await waitFor(() => expect(logoutAction).toHaveBeenCalled());
+      expect(assignSpy).toHaveBeenCalledWith("/login");
+      expect(toast).not.toHaveBeenCalledWith(
+        expect.objectContaining({ title: "Upload failed" }),
+      );
+    } finally {
+      assignSpy.mockRestore();
+      if (originalLocation) Object.defineProperty(window, "location", originalLocation);
+    }
   });
 });

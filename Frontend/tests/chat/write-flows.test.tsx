@@ -1,4 +1,4 @@
-import { act, renderHook } from "@testing-library/react";
+import { act, renderHook, waitFor } from "@testing-library/react";
 
 import {
   deleteMessageAction,
@@ -11,6 +11,7 @@ import { useChatActions } from "@/features/chat/client/hooks";
 import { createPollingTransport } from "@/features/chat/client/polling-transport";
 import {
   createDisconnectedTransport,
+  getSocket,
   setSocketTransport,
 } from "@/shared/client/socket";
 
@@ -28,6 +29,16 @@ jest.mock("@/features/chat/actions/chats", () => ({
 const CHAT_ID = "018f4e5a-7c2b-7c3d-8a1b-2c3d4e5f6a7b";
 const MESSAGE_ID = "018f4e5a-7c2b-7c3d-8a1b-2c3d4e5f6a80";
 
+function deferred<T>() {
+  let resolve!: (value: T) => void;
+  let reject!: (reason?: unknown) => void;
+  const promise = new Promise<T>((res, rej) => {
+    resolve = res;
+    reject = rej;
+  });
+  return { promise, resolve, reject };
+}
+
 describe("chat write flows", () => {
   beforeEach(() => {
     jest.clearAllMocks();
@@ -41,15 +52,39 @@ describe("chat write flows", () => {
     setSocketTransport(createDisconnectedTransport());
   });
 
-  it("optimistically adds a message and rolls back when send fails", async () => {
-    (sendMessageAction as jest.Mock).mockResolvedValue({ ok: false, error: { code: "HTTP_ERROR", message: "failed" } });
+  it("emits message:sent and rolls back optimistic message when send fails", async () => {
+    const pending = deferred<{ ok: false; error: { code: string; message: string } }>();
+    (sendMessageAction as jest.Mock).mockReturnValue(pending.promise);
+    const transport = getSocket();
+    const emitSpy = jest.spyOn(transport, "emit");
+
     const { result } = renderHook(() => useChatActions(null));
 
     await act(async () => {
       await result.current.sendMessage(CHAT_ID, "Hello");
     });
 
-    expect(useChatStore.getState().messagesByChat[CHAT_ID]).toEqual([]);
+    expect(emitSpy).toHaveBeenCalledWith("message:sent", {
+      chatId: CHAT_ID,
+      body: "Hello",
+      senderId: "viewer-1",
+      clientId: expect.any(String),
+    });
+
+    const optimistic = useChatStore.getState().messagesByChat[CHAT_ID];
+    expect(optimistic).toHaveLength(1);
+    expect(optimistic[0]).toMatchObject({ body: "Hello", chatId: CHAT_ID, senderId: "viewer-1" });
+
+    await act(async () => {
+      pending.resolve({ ok: false, error: { code: "HTTP_ERROR", message: "failed" } });
+      await pending.promise;
+    });
+
+    await waitFor(() => {
+      expect(useChatStore.getState().messagesByChat[CHAT_ID]).toEqual([]);
+    });
+
+    emitSpy.mockRestore();
   });
 
   it("replaces an edited message from the action result", async () => {

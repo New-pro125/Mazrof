@@ -3,6 +3,7 @@
 import { useCallback, useEffect } from "react";
 
 import { useSession } from "@/shared/client/session";
+import { getSocket } from "@/shared/client/socket";
 import type { ActionResult } from "@/shared/lib/action-result";
 import type { SessionUser } from "@/shared/lib/session";
 
@@ -13,7 +14,6 @@ import {
   listChatsAction,
   listMessagesAction,
   markReadAction,
-  sendMessageAction,
 } from "../actions/chats";
 import type { Chat, Message, Paged, ReadWatermark } from "../domain/chat";
 
@@ -66,18 +66,15 @@ export function useChatActions(session?: SessionUser | null) {
   const viewer = session ?? contextSession;
 
   const sendMessage = useCallback(
-    async (chatId: string, body: string): Promise<ActionResult<Message>> => {
+    async (chatId: string, body: string): Promise<void> => {
       const message = optimisticMessage(chatId, body, viewer?.id ?? "");
       useChatStore.getState().upsertMessage(chatId, message);
-      const result = await sendMessageAction({ chatId, body });
-      if (!result.ok) {
-        useChatStore.getState().removeMessage(chatId, message.id);
-        return result;
-      }
-      useChatStore
-        .getState()
-        .upsertMessage(chatId, { ...result.data, clientId: message.clientId });
-      return result;
+      getSocket().emit("message:sent", {
+        chatId,
+        body,
+        senderId: message.senderId,
+        clientId: message.clientId as string,
+      });
     },
     [viewer?.id],
   );

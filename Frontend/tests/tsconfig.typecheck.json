@@ -4,15 +4,9 @@
     "types": ["jest", "node"],
     "baseUrl": "..",
     "paths": {
-      "@/components/Auth/SignUpForm": ["tests/types/shims/SignUpForm.d.ts"],
-      "@/components/SideBar/ChatsList": ["tests/types/shims/ChatsList.d.ts"],
-      "@/components/SideBar/SideBar": ["tests/types/shims/SideBar.d.ts"],
-      "@/hooks/useUsers": ["tests/types/shims/useUsers.d.ts"],
-      "@/lib/encryption": ["tests/types/shims/encryption.d.ts"],
       "@/*": ["./*"]
-    },
-    "skipLibCheck": true
+    }
   },
-  "include": ["**/*.ts", "**/*.tsx"],
+  "include": ["**/*.ts", "**/*.tsx", "../types/assets.d.ts"],
   "exclude": ["../cypress", "../node_modules"]
 }

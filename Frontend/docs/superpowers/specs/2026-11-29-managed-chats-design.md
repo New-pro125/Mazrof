@@ -92,13 +92,13 @@ transport or a second message cache.
 
 ## 6. Contracts and domain
 
-- `memberDtoSchema`: `userId` (UUID), `username`, `displayName`, `avatarKey: string | null`, `role: "member" \| "admin" \| "owner" \| "subscriber"`, `joinedAt` (ISO string → `Date`).
+- `memberDtoSchema`: `userId` (UUID), `username`, `displayName`, `avatarKey: string | null`, `role: "member" \| "admin" \| "owner" \| "subscriber"`, `joinedAt` (ISO string).
 - `inviteMetaDtoSchema`: `tokenHint` (4 chars), `createdAt`, `updatedAt`.
 - `inviteIssueDtoSchema`: invite meta plus `token`, `url`, `rotated`.
 - `muteSettingDtoSchema`: `chatId`, `muted`, `muteExpiresAt: string | null`.
 - `memberRefSchema`: trimmed lowercase value that is either a UUID or `@`-optional username matching `^[a-z][a-z0-9_]{4,31}$`; no numeric IDs.
 - Input schemas mirror backend bounds: title 1–128, description ≤280, `members` 1–256, query 1–100, limit 1–100, mute presets and visibility enum as above.
-- Mappers convert ISO timestamps to `Date`, preserve nullable fields, and never invent missing values. `Chat` remains mapped by the existing `chat.mapper.ts`.
+- Mappers preserve ISO timestamp strings (matching the existing `Chat`/`Message` domain), preserve nullable fields, and never invent missing values. `Chat` remains mapped by the existing `chat.mapper.ts`.
 
 ## 7. Server layer and actions
 

@@ -1,7 +1,7 @@
 "use client";
 import { useRouter } from "next/navigation";
-import { Label } from "@/components/ui/label";
-import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { Label } from "@/shared/ui/label";
+import { RadioGroup, RadioGroupItem } from "@/shared/ui/radio-group";
 import { updateProfile } from "@/services/Settings";
 import { useSettings, useWhoCanAttributes } from "@/store/settings";
 import { PrivacyOptionsEnum, SettingsObject, UpdatedSettingResponse } from "@/types/settings";

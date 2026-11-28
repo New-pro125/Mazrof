@@ -9,8 +9,8 @@ import {
     DialogFooter,
     DialogHeader,
     DialogClose,
-} from "@/components/ui/dialog";
-import { Button } from "../ui/button";
+} from "@/shared/ui/dialog";
+import { Button } from "@/shared/ui/button";
 import { editMember } from "@/services/Group";
 import { GroupMember } from "@/types/user";
 import { failResponse } from "@/types/api";

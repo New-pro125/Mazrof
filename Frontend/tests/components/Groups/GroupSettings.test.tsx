@@ -26,7 +26,7 @@ jest.mock("react-hook-form", () => ({
 }));
 
 // Mock the UI components
-jest.mock("../../../components/ui/dialog", () => {
+jest.mock("@/shared/ui/dialog", () => {
     const React = require("react") as typeof import("react");
     const CloseContext = React.createContext<((open: boolean) => void) | undefined>(undefined);
     return {
@@ -69,14 +69,14 @@ jest.mock("../../../components/ui/dialog", () => {
     };
 });
 
-jest.mock("../../../components/ui/radio-group", () => ({
+jest.mock("@/shared/ui/radio-group", () => ({
     RadioGroup: ({ children }: { children: React.ReactNode }) => (
         <div data-testid="radio-group">{children}</div>
     ),
     RadioGroupItem: ({ id }: { id: string }) => <input type="radio" id={id} />,
 }));
 
-jest.mock("../../../components/ui/button", () => ({
+jest.mock("@/shared/ui/button", () => ({
     Button: ({
         children,
         onClick,
@@ -92,7 +92,7 @@ jest.mock("../../../components/ui/button", () => ({
     ),
 }));
 
-jest.mock("../../../components/ui/label", () => ({
+jest.mock("@/shared/ui/label", () => ({
     Label: ({ children, htmlFor }: { children: React.ReactNode; htmlFor: string }) => (
         <label htmlFor={htmlFor}>{children}</label>
     ),

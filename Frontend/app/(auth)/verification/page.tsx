@@ -1,7 +1,7 @@
 "use client";
 import Image from "next/image";
-import { Button } from "@/components/ui/button";
-import { InputOTP, InputOTPGroup, InputOTPSlot } from "@/components/ui/input-otp";
+import { Button } from "@/shared/ui/button";
+import { InputOTP, InputOTPGroup, InputOTPSlot } from "@/shared/ui/input-otp";
 import { useOTPContext } from "@/store/OTPContext";
 import { useRouter } from "next/navigation";
 import { SendEmailCode, VerifyEmailCode } from "@/services/User";

@@ -1,10 +1,10 @@
 "use client";
 import { useState } from "react";
 import Image from "next/image";
-import { Dialog, DialogContent } from "@/components/ui/dialog";
+import { Dialog, DialogContent } from "@/shared/ui/dialog";
 import { useMessageContext } from "@/provider/MessageProvider/MessageProvider";
 import { MoveLeftIcon, MoveRightIcon } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/shared/ui/button";
 export function MessageImage() {
     let { imageUrl } = useMessageContext();
     imageUrl = imageUrl || [];

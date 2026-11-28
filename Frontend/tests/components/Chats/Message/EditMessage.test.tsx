@@ -44,7 +44,7 @@ jest.mock("../../../../provider/MessageProvider/MessageProvider", () => ({
 }));
 
 // Mock the dialog components
-jest.mock("../../../../components/ui/dialog", () => ({
+jest.mock("@/shared/ui/dialog", () => ({
     Dialog: ({ children, open, onOpenChange }: { children: React.ReactNode; open?: boolean; onOpenChange?: (open: boolean) => void }) => (
         <div data-testid="dialog" data-state={open ? "open" : "closed"}>
             {children}
@@ -76,7 +76,7 @@ jest.mock("../../../../components/ui/dialog", () => ({
 }));
 
 // Mock the Button component
-jest.mock("../../../../components/ui/button", () => ({
+jest.mock("@/shared/ui/button", () => ({
     Button: ({ children, onClick, disabled, type = "button", variant, className, "data-test": dataTest }: any) => (
         <button
             onClick={onClick}
@@ -92,7 +92,7 @@ jest.mock("../../../../components/ui/button", () => ({
 }));
 
 // Mock the Input component
-jest.mock("../../../../components/ui/input", () => ({
+jest.mock("@/shared/ui/input", () => ({
     Input: ({ id, placeholder, className, "data-test": dataTest, onChange, value, ...props }: any) => (
         <input
             id={id}
@@ -107,7 +107,7 @@ jest.mock("../../../../components/ui/input", () => ({
 }));
 
 // Mock the Label component
-jest.mock("../../../../components/ui/label", () => ({
+jest.mock("@/shared/ui/label", () => ({
     Label: ({ children, htmlFor, className }: any) => (
         <label htmlFor={htmlFor} className={className}>
             {children}

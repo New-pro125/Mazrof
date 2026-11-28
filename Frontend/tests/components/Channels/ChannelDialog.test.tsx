@@ -13,7 +13,7 @@ jest.mock("../../../hooks/useUsers");
 jest.mock("../../../services/Channel");
 
 // Mock the UI components
-jest.mock("../../../components/ui/dialog", () => {
+jest.mock("@/shared/ui/dialog", () => {
     const React = require("react") as typeof import("react");
     const DialogContext = React.createContext<{
         open: boolean;
@@ -63,7 +63,7 @@ jest.mock("../../../components/ui/dialog", () => {
     };
 });
 
-jest.mock("../../../components/ui/button", () => ({
+jest.mock("@/shared/ui/button", () => ({
     Button: ({ children, onClick, type, disabled, variant, className, "data-test": dataTest }) => (
         <button
             onClick={onClick}
@@ -78,7 +78,7 @@ jest.mock("../../../components/ui/button", () => ({
     ),
 }));
 
-jest.mock("../../../components/ui/input", () => {
+jest.mock("@/shared/ui/input", () => {
     const React = require("react") as typeof import("react");
     const Input = React.forwardRef<
         HTMLInputElement,
@@ -97,7 +97,7 @@ jest.mock("../../../components/ui/input", () => {
     return { Input };
 });
 
-jest.mock("../../../components/ui/radio-group", () => ({
+jest.mock("@/shared/ui/radio-group", () => ({
     RadioGroup: ({ children, onValueChange, defaultValue }: {
         children: React.ReactNode;
         onValueChange: (value: string) => void;
@@ -121,7 +121,7 @@ jest.mock("../../../components/ui/radio-group", () => ({
     ),
 }));
 
-jest.mock("../../../components/ui/checkbox", () => {
+jest.mock("@/shared/ui/checkbox", () => {
     const React = require("react") as typeof import("react");
     const Checkbox = React.forwardRef<
         HTMLInputElement,
@@ -141,7 +141,7 @@ jest.mock("../../../components/ui/checkbox", () => {
     return { Checkbox };
 });
 
-jest.mock("../../../components/ui/label", () => ({
+jest.mock("@/shared/ui/label", () => ({
     Label: ({ children, htmlFor, className }) => (
         <label htmlFor={htmlFor} className={className}>
             {children}

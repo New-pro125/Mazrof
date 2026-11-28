@@ -35,7 +35,7 @@ jest.mock("../../../../provider/MessageProvider/MessageProvider");
 jest.mock("../../../../hooks/useUsers");
 
 // Mock Radix UI context menu components
-jest.mock("../../../../components/ui/context-menu", () => ({
+jest.mock("@/shared/ui/context-menu", () => ({
     ContextMenu: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
     ContextMenuTrigger: ({ children }: { children: React.ReactNode }) => (
         <div data-testid="context-menu-trigger">{children}</div>

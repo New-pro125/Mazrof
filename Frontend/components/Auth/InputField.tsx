@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 /* eslint-disable @typescript-eslint/no-unused-vars */
 import { useState } from "react";
-import { FaEye, FaEyeSlash } from "react-icons/fa";
+import { EyeIcon, EyeOffIcon } from "@/shared/ui/auth-icons";
 /* eslint-disable @typescript-eslint/no-empty-object-type */
 interface InputFieldProps extends React.InputHTMLAttributes<HTMLInputElement> {}
 function InputField({
@@ -50,7 +50,7 @@ function InputField({
                         onClick={togglePasswordVisibility}
                         className="password-toggle-button"
                     >
-                        {showPassword ? <FaEyeSlash /> : <FaEye />}
+                        {showPassword ? <EyeOffIcon /> : <EyeIcon />}
                     </button>
                 ) : (
                     ""

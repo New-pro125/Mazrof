@@ -3,7 +3,7 @@
 import { MessageContext } from "@/provider/MessageProvider/MessageProvider";
 import { MessageType } from "@/types/Message";
 import { PropsWithChildren } from "react";
-import { ContextMenu, ContextMenuContent, ContextMenuTrigger } from "@/components/ui/context-menu";
+import { ContextMenu, ContextMenuContent, ContextMenuTrigger } from "@/shared/ui/context-menu";
 import { MessageDialog } from "./MessageDialog";
 type MessageProps = PropsWithChildren & {
     message: MessageType;

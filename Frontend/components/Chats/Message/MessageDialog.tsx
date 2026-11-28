@@ -4,7 +4,7 @@ import {
     ContextMenuContent,
     ContextMenuItem,
     ContextMenuTrigger,
-} from "@/components/ui/context-menu";
+} from "@/shared/ui/context-menu";
 import ForwardMessage from "./ForwardMessage";
 import DeleteMessage from "./DeleteMessage";
 import EditMessage from "./EditMessage";

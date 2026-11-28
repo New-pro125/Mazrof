@@ -5,8 +5,8 @@ import { useIsRecording } from "@/store/inputMessage";
 import { toast } from "@/shared/ui/use-toast";
 import { getSocket } from "@/lib/socket";
 import { DeleteIcon, SendMsIcon, StopRecordingIcon, VoiceIcon } from "@/utils/icons";
-import { Card, CardContent } from "@/components/ui/card";
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+import { Card, CardContent } from "@/shared/ui/card";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/shared/ui/tooltip";
 
 const VoiceNoteHandler = () => {
     const { isRecording, setIsRecording } = useIsRecording();

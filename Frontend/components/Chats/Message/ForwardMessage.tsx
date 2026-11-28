@@ -9,10 +9,10 @@ import {
     DialogFooter,
     DialogHeader,
     DialogTrigger,
-} from "@/components/ui/dialog";
-import { Button } from "@/components/ui/button";
-import { Label } from "@/components/ui/label";
-import { Checkbox } from "@/components/ui/checkbox";
+} from "@/shared/ui/dialog";
+import { Button } from "@/shared/ui/button";
+import { Label } from "@/shared/ui/label";
+import { Checkbox } from "@/shared/ui/checkbox";
 import { Loader2 } from "lucide-react";
 import { useUsers } from "@/hooks/useUsers";
 const forwardSchema = z.object({

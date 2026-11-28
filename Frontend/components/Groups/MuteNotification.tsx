@@ -5,9 +5,9 @@ import {
     DialogHeader,
     DialogTitle,
     DialogFooter,
-} from "@/components/ui/dialog";
-import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
-import { Button } from "@/components/ui/button";
+} from "@/shared/ui/dialog";
+import { RadioGroup, RadioGroupItem } from "@/shared/ui/radio-group";
+import { Button } from "@/shared/ui/button";
 import { useForm, Controller } from "react-hook-form";
 import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";

@@ -1,9 +1,9 @@
 /* eslint-disable @typescript-eslint/no-unused-vars */
-import { CheckIcon, ChevronsUpDown } from "lucide-react";
+import { CheckIcon, ChevronUpDownIcon } from "@/shared/ui/auth-icons";
 import * as React from "react";
 import * as RPNInput from "react-phone-number-input";
 import flags from "react-phone-number-input/flags";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/shared/ui/button";
 import {
     Command,
     CommandEmpty,
@@ -11,11 +11,11 @@ import {
     CommandInput,
     CommandItem,
     CommandList,
-} from "@/components/ui/command";
-import { Input, InputProps } from "@/components/ui/input";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+} from "@/shared/ui/command";
+import { Input, InputProps } from "@/shared/ui/input";
+import { Popover, PopoverContent, PopoverTrigger } from "@/shared/ui/popover";
 import { cn } from "@/shared/lib/utils";
-import { ScrollArea } from "@/components/ui/scroll-area";
+import { ScrollArea } from "@/shared/ui/scroll-area";
 type PhoneInputProps = Omit<React.InputHTMLAttributes<HTMLInputElement>, "onChange" | "value"> &
     Omit<RPNInput.Props<typeof RPNInput.default>, "onChange"> & {
         onChange?: (value: RPNInput.Value) => void;
@@ -79,7 +79,7 @@ const CountrySelect = ({ disabled, value, onChange, options }: CountrySelectProp
                     disabled={disabled}
                 >
                     <FlagComponent country={value} countryName={value} />
-                    <ChevronsUpDown
+                    <ChevronUpDownIcon
                         className={cn(
                             "-mr-2 h-4 w-4 opacity-50",
                             disabled ? "hidden" : "opacity-100"

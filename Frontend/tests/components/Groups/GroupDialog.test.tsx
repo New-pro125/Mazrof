@@ -20,7 +20,7 @@ jest.mock("../../../hooks/useUsers");
 jest.mock("../../../services/Group");
 
 // Mock the UI components
-jest.mock("../../../components/ui/dialog", () => {
+jest.mock("@/shared/ui/dialog", () => {
     const React = require("react") as typeof import("react");
     const DialogContext = React.createContext<{
         open: boolean;
@@ -70,7 +70,7 @@ jest.mock("../../../components/ui/dialog", () => {
     };
 });
 
-jest.mock("../../../components/ui/button", () => ({
+jest.mock("@/shared/ui/button", () => ({
     Button: (props) => (
         <button data-testid="button" {...props}>
             {props.children}
@@ -78,7 +78,7 @@ jest.mock("../../../components/ui/button", () => ({
     ),
 }));
 
-jest.mock("../../../components/ui/input", () => {
+jest.mock("@/shared/ui/input", () => {
     const React = require("react") as typeof import("react");
     const Input = React.forwardRef<
         HTMLInputElement,
@@ -90,7 +90,7 @@ jest.mock("../../../components/ui/input", () => {
     return { Input };
 });
 
-jest.mock("../../../components/ui/label", () => ({
+jest.mock("@/shared/ui/label", () => ({
     Label: (props) => (
         <label data-testid={`label-${props.htmlFor}`} {...props}>
             {props.children}
@@ -98,7 +98,7 @@ jest.mock("../../../components/ui/label", () => ({
     ),
 }));
 
-jest.mock("../../../components/ui/radio-group", () => ({
+jest.mock("@/shared/ui/radio-group", () => ({
     RadioGroup: ({ children, onValueChange, value }) => (
         <div data-testid="radio-group" data-value={value}>
             {children}

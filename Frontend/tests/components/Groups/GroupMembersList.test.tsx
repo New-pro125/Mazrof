@@ -8,7 +8,7 @@ import { useGroupMembers } from "@/hooks/useGroupMembers";
 jest.mock("../../../hooks/useGroupMembers");
 
 // Mock the UI components
-jest.mock("../../../components/ui/dialog", () => ({
+jest.mock("@/shared/ui/dialog", () => ({
     Dialog: ({ children, open, onOpenChange }: { children: React.ReactNode; open: boolean; onOpenChange: () => void }) => (
         <div data-testid="dialog" data-open={open} onClick={onOpenChange}>
             {children}
@@ -20,7 +20,7 @@ jest.mock("../../../components/ui/dialog", () => ({
     DialogFooter: ({ children }: { children: React.ReactNode }) => <div data-testid="dialog-footer">{children}</div>,
 }));
 
-jest.mock("../../../components/ui/skeleton", () => ({
+jest.mock("@/shared/ui/skeleton", () => ({
     Skeleton: ({ className }: { className: string }) => <div data-testid="skeleton" className={className} />,
 }));
 

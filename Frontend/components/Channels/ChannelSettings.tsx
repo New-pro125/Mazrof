@@ -1,7 +1,7 @@
 import { useForm, SubmitHandler, Controller } from "react-hook-form";
 import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Button } from "../ui/button";
+import { Button } from "@/shared/ui/button";
 import {
     Dialog,
     DialogContent,
@@ -10,9 +10,9 @@ import {
     DialogTitle,
     DialogFooter,
     DialogClose,
-} from "../ui/dialog";
-import { RadioGroup, RadioGroupItem } from "../ui/radio-group";
-import { Label } from "../ui/label";
+} from "@/shared/ui/dialog";
+import { RadioGroup, RadioGroupItem } from "@/shared/ui/radio-group";
+import { Label } from "@/shared/ui/label";
 import { useState } from "react";
 import { updateChannelSettings } from "@/services/Channel";
 import { failResponse, genericResponse } from "@/types/api";

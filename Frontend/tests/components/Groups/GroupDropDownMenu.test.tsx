@@ -71,7 +71,7 @@ jest.mock("../../../components/Groups/LeaveGroup", () => ({
 }));
 
 // Mock the UI components
-jest.mock("../../../components/ui/dropdown-menu", () => ({
+jest.mock("@/shared/ui/dropdown-menu", () => ({
     DropdownMenu: ({ children }: { children: React.ReactNode }) => (
         <div data-testid="dropdown-menu">{children}</div>
     ),

@@ -8,7 +8,7 @@ import { muteNotification } from "@/services/Group";
 jest.mock("../../../services/Group");
 
 // Mock the UI components
-jest.mock("../../../components/ui/dialog", () => ({
+jest.mock("@/shared/ui/dialog", () => ({
     Dialog: ({ children, open }: { children: React.ReactNode; open: boolean }) => (
         <div data-testid="dialog" data-open={open}>
             {children}
@@ -26,7 +26,7 @@ jest.mock("@radix-ui/react-dialog", () => ({
     ),
 }));
 
-jest.mock("../../../components/ui/radio-group", () => ({
+jest.mock("@/shared/ui/radio-group", () => ({
     RadioGroup: ({ children, value, onValueChange }: { children: React.ReactNode; value: string; onValueChange: (value: string) => void }) => (
         <div data-testid="radio-group" data-value={value} onChange={(e: any) => onValueChange(e.target.value)}>
             {children}

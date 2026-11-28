@@ -23,7 +23,7 @@ import {
     AlertDialogFooter,
     AlertDialogHeader,
     AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
+} from "@/shared/ui/alert-dialog";
 import React from "react";
 import { useSettings } from "@/store/settings";
 import { useMessagesStore, useSelectedChatRoom, useWhoAmI } from "@/store/user";

@@ -1,9 +1,9 @@
 "use client";
 import { useState } from "react";
 import Image from "next/image";
-import { Dialog, DialogContent } from "@/components/ui/dialog";
+import { Dialog, DialogContent } from "@/shared/ui/dialog";
 import { MoveLeftIcon, MoveRightIcon } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/shared/ui/button";
 import ReactPlayer from "react-player";
 import { useMessageContext } from "@/provider/MessageProvider/MessageProvider";
 

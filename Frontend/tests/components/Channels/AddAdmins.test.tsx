@@ -13,7 +13,7 @@ jest.mock("../../../hooks/useUsers");
 jest.mock("../../../services/Channel");
 
 // Mock the UI components
-jest.mock("../../../components/ui/dialog", () => {
+jest.mock("@/shared/ui/dialog", () => {
     const React = require("react") as typeof import("react");
     const DialogContext = React.createContext<{
         open: boolean;
@@ -54,7 +54,7 @@ jest.mock("../../../components/ui/dialog", () => {
     };
 });
 
-jest.mock("../../../components/ui/button", () => ({
+jest.mock("@/shared/ui/button", () => ({
     Button: ({
         children,
         onClick,

@@ -4,7 +4,7 @@ import userEvent from "@testing-library/user-event";
 import DeleteMessage from "@/components/Chats/Message/DeleteMessage";
 
 // Mock the dialog components to handle state properly in tests
-jest.mock("../../../../components/ui/dialog", () => {
+jest.mock("@/shared/ui/dialog", () => {
     const React = jest.requireActual<typeof import("react")>("react");
     const OpenContext = React.createContext<{ open: boolean; setOpen: (open: boolean) => void }>({
         open: false,
@@ -64,7 +64,7 @@ jest.mock("../../../../components/ui/dialog", () => {
 });
 
 // Mock the Button component
-jest.mock("../../../../components/ui/button", () => ({
+jest.mock("@/shared/ui/button", () => ({
     Button: ({ children, onClick, disabled, type = "button", variant, className, "data-testid": dataTestId }: any) => (
         <button
             onClick={onClick}

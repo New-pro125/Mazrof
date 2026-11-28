@@ -1,10 +1,10 @@
 "use client";
 import { useSettings, useSettingsPageType } from "@/store/settings";
 import Nav from "./Nav";
-import { Slider } from "@/components/ui/slider";
+import { Slider } from "@/shared/ui/slider";
 import { useState, useEffect } from "react";
 import { updateProfile } from "@/services/Settings";
-import { Button } from "../ui/button";
+import { Button } from "@/shared/ui/button";
 import { SettingsObject, UpdatedSettingResponse } from "@/types/settings";
 import { useRouter } from "next/navigation";
 import { failResponse, genericResponse, successResponse } from "@/types/api";

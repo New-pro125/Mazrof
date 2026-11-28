@@ -4,8 +4,8 @@ import {
     DialogFooter,
     DialogHeader,
     DialogClose,
-} from "@/components/ui/dialog";
-import { Button } from "../ui/button";
+} from "@/shared/ui/dialog";
+import { Button } from "@/shared/ui/button";
 import { useState } from "react";
 import { deleteGroup } from "@/services/Group";
 import { failResponse, genericResponse } from "@/types/api";

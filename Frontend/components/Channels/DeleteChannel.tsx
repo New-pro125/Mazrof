@@ -1,4 +1,4 @@
-import { Button } from "../ui/button";
+import { Button } from "@/shared/ui/button";
 import {
     Dialog,
     DialogContent,
@@ -7,7 +7,7 @@ import {
     DialogTitle,
     DialogFooter,
     DialogClose,
-} from "../ui/dialog";
+} from "@/shared/ui/dialog";
 import { useState } from "react";
 import { deleteChannel } from "@/services/Channel";
 import { failResponse, genericResponse } from "@/types/api";

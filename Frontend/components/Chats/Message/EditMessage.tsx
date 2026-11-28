@@ -9,10 +9,10 @@ import {
     DialogFooter,
     DialogHeader,
     DialogTrigger,
-} from "@/components/ui/dialog";
-import { Button } from "@/components/ui/button";
-import { Label } from "@/components/ui/label";
-import { Input } from "@/components/ui/input";
+} from "@/shared/ui/dialog";
+import { Button } from "@/shared/ui/button";
+import { Label } from "@/shared/ui/label";
+import { Input } from "@/shared/ui/input";
 import { Loader2 } from "lucide-react";
 import { useMessageContext } from "@/provider/MessageProvider/MessageProvider";
 import { MessageImage } from "./MessageImage";

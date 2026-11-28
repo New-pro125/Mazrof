@@ -8,6 +8,7 @@ import {
   postOpenDirect,
   postUploadedMedia,
   removeMessage,
+  searchMessages,
 } from "@/features/chat/server/gateway";
 import { ContractError } from "@/shared/lib/errors";
 import { backendFetch, backendFetchEnvelope } from "@/shared/server/http";
@@ -194,5 +195,36 @@ describe("chat gateway", () => {
         body: form,
       },
     );
+  });
+
+  it("searches messages with encoded query, no-store, and an optional cursor", async () => {
+    (backendFetchEnvelope as jest.Mock).mockResolvedValueOnce({
+      data: [messageDto],
+      meta: { pagination: { nextCursor: "018f4e5a-7c2b-7c3d-8a1b-2c3d4e5f6a81" } },
+    });
+
+    const page = await searchMessages(CHAT_ID, "hello world & more", "018f4e5a-7c2b-7c3d-8a1b-2c3d4e5f6a81");
+
+    expect(page.items[0].id).toBe(MESSAGE_ID);
+    expect(page.nextCursor).toBe("018f4e5a-7c2b-7c3d-8a1b-2c3d4e5f6a81");
+    expect(backendFetchEnvelope).toHaveBeenCalledWith(
+      `/api/chats/${CHAT_ID}/messages/search?q=hello+world+%26+more&limit=30&cursor=018f4e5a-7c2b-7c3d-8a1b-2c3d4e5f6a81`,
+      { cache: "no-store", token: "access" },
+    );
+  });
+
+  it("treats missing search pagination metadata as a terminal page", async () => {
+    (backendFetchEnvelope as jest.Mock).mockResolvedValueOnce({ data: [messageDto] });
+
+    await expect(searchMessages(CHAT_ID, "hello")).resolves.toMatchObject({ nextCursor: null });
+  });
+
+  it("throws ContractError on an invalid search response", async () => {
+    (backendFetchEnvelope as jest.Mock).mockResolvedValueOnce({
+      data: [{ id: 1 }],
+      meta: { pagination: { nextCursor: null } },
+    });
+
+    await expect(searchMessages(CHAT_ID, "hello")).rejects.toBeInstanceOf(ContractError);
   });
 });

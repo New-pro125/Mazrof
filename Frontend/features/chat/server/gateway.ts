@@ -50,6 +50,25 @@ export async function fetchMessages(chatId: string, cursor?: string): Promise<Pa
   return { items, nextCursor: pagination.pagination.nextCursor };
 }
 
+export async function searchMessages(
+  chatId: string,
+  q: string,
+  cursor?: string,
+): Promise<Paged<Message>> {
+  const query = new URLSearchParams({ q, limit: "30" });
+  if (cursor) query.set("cursor", cursor);
+  const { data, meta } = await backendFetchEnvelope<unknown>(
+    `/api/chats/${chatId}/messages/search?${query.toString()}`,
+    request(requireAccessToken()),
+  );
+  const items = parse(messageListDtoSchema, data).map(toMessage);
+  const pagination = parse(
+    paginationMetaDtoSchema,
+    meta ?? { pagination: { nextCursor: null } },
+  );
+  return { items, nextCursor: pagination.pagination.nextCursor };
+}
+
 export async function postOpenDirect(participantId: string): Promise<Chat> {
   const raw = await backendFetch<unknown>(
     "/api/chats",

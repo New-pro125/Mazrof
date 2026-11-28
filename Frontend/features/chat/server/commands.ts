@@ -6,6 +6,7 @@ import {
   postMarkRead,
   postMessage,
   postOpenDirect,
+  postUploadedMedia,
   removeMessage,
 } from "./gateway";
 
@@ -31,4 +32,8 @@ export async function forwardText(chatId: string, messageId: string, targetChatI
 
 export async function markChatRead(chatId: string, messageId?: string) {
   return postMarkRead(chatId, messageId);
+}
+
+export async function sendUploadedMedia(chatId: string, formData: FormData) {
+  return postUploadedMedia(chatId, formData);
 }

@@ -6,6 +6,7 @@ import {
   postMarkRead,
   postMessage,
   postOpenDirect,
+  postUploadedMedia,
   removeMessage,
 } from "@/features/chat/server/gateway";
 import { ContractError } from "@/shared/lib/errors";
@@ -156,5 +157,42 @@ describe("chat gateway", () => {
     ]);
     expect(calls[4][1]).toMatchObject({ method: "DELETE" });
     expect(calls[5][0]).toBe(`/api/chats/${CHAT_ID}/messages/${MESSAGE_ID}/forward`);
+  });
+
+  it("uploads media with multipart body, bearer token, and no-store", async () => {
+    const form = new FormData();
+    form.set("kind", "image");
+    form.set("file", new File(["png"], "photo.png", { type: "image/png" }));
+    (backendFetch as jest.Mock).mockResolvedValueOnce({
+      ...messageDto,
+      type: "media",
+      media: {
+        mediaId: "018f4e5a-7c2b-7c3d-8a1b-2c3d4e5f6a90",
+        kind: "image",
+        contentType: "image/png",
+        sizeBytes: 3,
+        caption: null,
+        durationMs: null,
+        width: null,
+        height: null,
+        downloadUrl: "https://cdn.test/photo.png",
+        expiresAt: "2026-11-29T10:05:00.000Z",
+      },
+    });
+
+    await expect(postUploadedMedia(CHAT_ID, form)).resolves.toMatchObject({
+      type: "media",
+      media: { kind: "image" },
+    });
+
+    expect(backendFetch).toHaveBeenCalledWith(
+      `/api/chats/${CHAT_ID}/messages/media/upload`,
+      {
+        cache: "no-store",
+        token: "access",
+        method: "POST",
+        body: form,
+      },
+    );
   });
 });

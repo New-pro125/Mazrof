@@ -114,3 +114,16 @@ export async function postMarkRead(
   );
   return toReadWatermark(parse(readWatermarkDtoSchema, raw));
 }
+
+export async function postUploadedMedia(chatId: string, formData: FormData): Promise<Message> {
+  const raw = await backendFetch<unknown>(
+    `/api/chats/${chatId}/messages/media/upload`,
+    {
+      cache: "no-store" as const,
+      token: requireAccessToken(),
+      method: "POST",
+      body: formData,
+    },
+  );
+  return toMessage(parse(messageListDtoSchema, [raw])[0]);
+}

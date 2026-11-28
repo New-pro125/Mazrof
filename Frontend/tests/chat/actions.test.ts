@@ -2,9 +2,15 @@ import {
   deleteMessageAction,
   listMessagesAction,
   markReadAction,
+  sendMediaMessageAction,
   sendMessageAction,
 } from "@/features/chat/actions/chats";
-import { deleteText, markChatRead, sendText } from "@/features/chat/server/commands";
+import {
+  deleteText,
+  markChatRead,
+  sendText,
+  sendUploadedMedia,
+} from "@/features/chat/server/commands";
 import { listMessagesPage } from "@/features/chat/server/queries";
 import { AppError } from "@/shared/lib/errors";
 
@@ -14,6 +20,7 @@ jest.mock("@/features/chat/server/commands", () => ({
   deleteText: jest.fn(),
   markChatRead: jest.fn(),
   sendText: jest.fn(),
+  sendUploadedMedia: jest.fn(),
 }));
 
 const CHAT_ID = "018f4e5a-7c2b-7c3d-8a1b-2c3d4e5f6a7b";
@@ -88,5 +95,36 @@ describe("chat actions", () => {
     await expect(
       markReadAction({ chatId: CHAT_ID, messageId: MESSAGE_ID }),
     ).resolves.toMatchObject({ ok: true, data: { chatId: CHAT_ID } });
+  });
+
+  it("validates and forwards a clean multipart payload", async () => {
+    const form = new FormData();
+    form.set("kind", "image");
+    form.set("sizeBytes", "12");
+    form.set("caption", " hello ");
+    form.set("extra", "must-not-forward");
+    form.set("file", new File(["bytes"], "photo.png", { type: "image/png" }));
+    (sendUploadedMedia as jest.Mock).mockResolvedValue({ ...message, type: "media" });
+
+    const result = await sendMediaMessageAction(CHAT_ID, form);
+
+    expect(result).toEqual({ ok: true, data: { ...message, type: "media" } });
+    const [chatId, upload] = (sendUploadedMedia as jest.Mock).mock.calls[0];
+    expect(chatId).toBe(CHAT_ID);
+    expect([...upload.keys()]).toEqual(["kind", "sizeBytes", "caption", "file"]);
+    expect(upload.get("caption")).toBe("hello");
+    expect(upload.get("extra")).toBeNull();
+  });
+
+  it("returns VALIDATION when the upload has no file", async () => {
+    const form = new FormData();
+    form.set("kind", "document");
+    form.set("sizeBytes", "12");
+
+    const result = await sendMediaMessageAction(CHAT_ID, form);
+
+    expect(result.ok).toBe(false);
+    if (!result.ok) expect(result.error.code).toBe("VALIDATION");
+    expect(sendUploadedMedia).not.toHaveBeenCalled();
   });
 });

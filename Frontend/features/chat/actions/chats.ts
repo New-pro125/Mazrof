@@ -10,7 +10,9 @@ import {
   forwardMessageInputSchema,
   listMessagesInputSchema,
   markReadInputSchema,
+  mediaInputFromFormData,
   openDirectInputSchema,
+  sendMediaInputSchema,
   sendMessageInputSchema,
 } from "../contract/chat.inputs";
 import type { Chat, Message, Paged, ReadWatermark } from "../domain/chat";
@@ -21,6 +23,7 @@ import {
   markChatRead,
   openDirect,
   sendText,
+  sendUploadedMedia,
 } from "../server/commands";
 import { listChats, listMessagesPage } from "../server/queries";
 
@@ -126,6 +129,31 @@ export async function markReadAction(input: {
   try {
     const parsed = markReadInputSchema.parse(input);
     return { ok: true, data: await markChatRead(parsed.chatId, parsed.messageId) };
+  } catch (error) {
+    return { ok: false, error: toActionFailure(error) };
+  }
+}
+
+export async function sendMediaMessageAction(
+  chatId: string,
+  formData: FormData,
+): Promise<ActionResult<Message>> {
+  try {
+    const parsed = sendMediaInputSchema.parse({
+      ...mediaInputFromFormData(formData),
+      chatId,
+    });
+    const upload = new FormData();
+    upload.set("kind", parsed.kind);
+    upload.set("sizeBytes", String(parsed.sizeBytes));
+    if (parsed.caption) upload.set("caption", parsed.caption);
+    if (parsed.durationMs !== undefined) upload.set("durationMs", String(parsed.durationMs));
+    if (parsed.width !== undefined) upload.set("width", String(parsed.width));
+    if (parsed.height !== undefined) upload.set("height", String(parsed.height));
+    if (parsed.replyToMessageId) upload.set("replyToMessageId", parsed.replyToMessageId);
+    upload.set("file", parsed.file);
+
+    return { ok: true, data: await sendUploadedMedia(parsed.chatId, upload) };
   } catch (error) {
     return { ok: false, error: toActionFailure(error) };
   }

@@ -7,101 +7,33 @@ import {
 import { ThreeDotsIcon } from "@/utils/icons";
 import AddSubscriber from "./AddSubscriber";
 import { useState } from "react";
+import type { ManagedChatViewerRole } from "@/features/chat/domain/managed-chat";
 import ChannelSettings from "./ChannelSettings";
-import { joinChannel } from "@/services/Channel";
-import { failResponse } from "@/types/api";
-import { toast } from "@/shared/ui/use-toast";
+import GroupMembersList from "@/components/Groups/GroupMembersList";
+import MuteNotification from "@/components/Groups/MuteNotification";
 import DeleteChannel from "./DeleteChannel";
 import EditMember from "./EditMember";
 import LeaveChannel from "./LeaveChannel";
 import DeleteMember from "./DeleteMember";
 
-type ManagedProps = {
+type channelDropMenuProps = {
     chatId: string;
-    role: "none" | "member" | "admin" | "owner" | "subscriber";
+    role: ManagedChatViewerRole;
 };
 
-type LegacyProps = {
-    myRole: "admin" | "member" | "none";
-    name: string;
-    imageURL: string;
-    channelId: number;
-    inviteLink: string;
-    canAddComments: boolean;
-    privacy: boolean;
-};
-
-type ChannelDropDownMenuProps = ManagedProps | LegacyProps;
-
-function isManagedProps(props: ChannelDropDownMenuProps): props is ManagedProps {
-    return "chatId" in props;
-}
-
-function ManagedChannelDropDownMenu({ role }: ManagedProps) {
-    return (
-        <DropdownMenu>
-            <DropdownMenuTrigger>
-                <ThreeDotsIcon />
-            </DropdownMenuTrigger>
-            <DropdownMenuContent>
-                {role === "none" ? (
-                    <DropdownMenuItem>Join Channel</DropdownMenuItem>
-                ) : (
-                    <DropdownMenuItem>Channel actions</DropdownMenuItem>
-                )}
-            </DropdownMenuContent>
-        </DropdownMenu>
-    );
-}
-
-function LegacyChannelDropDownMenu({
-    myRole,
-    name,
-    imageURL,
-    channelId,
-    inviteLink,
-    canAddComments,
-    privacy,
-}: LegacyProps) {
+export default function ChannelDropDownMenu({ chatId, role }: channelDropMenuProps) {
     const [isAddSubscriberOpen, setIsAddSubscriberOpen] = useState(false);
     const [isSettingsOpen, setIsSettingsOpen] = useState(false);
     const [isDeleteChannelOpen, setIsDeleteChannelOpen] = useState(false);
     const [isEditMemberOpen, setIsEditMemberOpen] = useState(false);
     const [isDeleteMemberOpen, setIsDeleteMemberOpen] = useState(false);
     const [isLeaveChannelOpen, setIsLeaveChannelOpen] = useState(false);
+    const [isMembersListOpen, setIsMembersListOpen] = useState(false);
+    const [isMuteNotificationsOpen, setIsMuteNotificationsOpen] = useState(false);
 
-    const handleJoiningChannel = async () => {
-        try {
-            const body: { token: string } = { token: inviteLink };
-            const response = await joinChannel(body);
-            console.log(response);
-            if (response.status === "fail") {
-                const failApiResponse = response as failResponse;
-                toast({
-                    title: "Error Joining Channel",
-                    description: failApiResponse.message || "Something went wrong.",
-                    duration: 5000,
-                });
-            } else {
-                toast({
-                    title: "Joined Successfully",
-                    description: "You have successfully joined the channel.",
-                    duration: 5000,
-                });
-            }
-            // eslint-disable-next-line @typescript-eslint/no-unused-vars
-        } catch (error) {
-            toast({
-                title: "Unexpected Error",
-                description: "An unexpected error occurred. Please try again.",
-                duration: 5000,
-            });
-        }
-    };
+    const canManage = role === "admin" || role === "owner";
+    const isMember = role !== "none";
 
-    {
-        /** TODO : Backend Integration */
-    }
     return (
         <>
             <DropdownMenu>
@@ -109,86 +41,91 @@ function LegacyChannelDropDownMenu({
                     <ThreeDotsIcon />
                 </DropdownMenuTrigger>
                 <DropdownMenuContent>
-                    {myRole === "none" && (
-                        <DropdownMenuItem onClick={handleJoiningChannel}>
-                            Join Channel
-                        </DropdownMenuItem>
-                    )}
-                    {myRole === "admin" && (
+                    {canManage && (
                         <DropdownMenuItem onClick={() => setIsAddSubscriberOpen(true)}>
                             Add Subscriber
                         </DropdownMenuItem>
                     )}
-                    {myRole === "admin" && (
+                    {canManage && (
                         <DropdownMenuItem onClick={() => setIsEditMemberOpen(true)}>
                             Edit Member
                         </DropdownMenuItem>
                     )}
-                    {myRole === "admin" && (
+                    {canManage && (
                         <DropdownMenuItem onClick={() => setIsDeleteMemberOpen(true)}>
                             Delete Member
                         </DropdownMenuItem>
                     )}
-                    {myRole === "admin" && (
+                    {isMember && (
+                        <DropdownMenuItem onClick={() => setIsMembersListOpen(true)}>
+                            List of Channel Members
+                        </DropdownMenuItem>
+                    )}
+                    {isMember && (
+                        <DropdownMenuItem onClick={() => setIsMuteNotificationsOpen(true)}>
+                            Mute Notifications
+                        </DropdownMenuItem>
+                    )}
+                    {canManage && (
                         <DropdownMenuItem onClick={() => setIsSettingsOpen(true)}>
                             Settings
                         </DropdownMenuItem>
                     )}
-                    {myRole === "admin" && (
+                    {canManage && (
                         <DropdownMenuItem onClick={() => setIsDeleteChannelOpen(true)}>
                             DeleteChannel
                         </DropdownMenuItem>
                     )}
-                    {myRole !== "none" && (
+                    {isMember && (
                         <DropdownMenuItem onClick={() => setIsLeaveChannelOpen(true)}>
                             Leave Channel
                         </DropdownMenuItem>
                     )}
-                    {/** TODO : ForWard Message */}
                     <DropdownMenuItem>Forward Message</DropdownMenuItem>
                 </DropdownMenuContent>
             </DropdownMenu>
             <div className="hidden">
                 <AddSubscriber
-                    channelId={channelId}
+                    chatId={chatId}
                     isOpen={isAddSubscriberOpen}
                     onClose={() => setIsAddSubscriberOpen(false)}
                 />
                 <ChannelSettings
-                    name={name}
-                    imageURL={imageURL}
-                    channelId={channelId}
-                    canAddComments={canAddComments}
-                    privacy={privacy}
+                    chatId={chatId}
                     isOpen={isSettingsOpen}
                     onClose={() => setIsSettingsOpen(false)}
                 />
+                <GroupMembersList
+                    chatId={chatId}
+                    isOpen={isMembersListOpen}
+                    onClose={() => setIsMembersListOpen(false)}
+                />
+                <MuteNotification
+                    chatId={chatId}
+                    isOpen={isMuteNotificationsOpen}
+                    onClose={() => setIsMuteNotificationsOpen(false)}
+                />
                 <DeleteMember
+                    chatId={chatId}
                     isOpen={isDeleteMemberOpen}
                     onClose={() => setIsDeleteMemberOpen(false)}
-                    channelId={channelId}
                 />
                 <DeleteChannel
+                    chatId={chatId}
                     isOpen={isDeleteChannelOpen}
-                    channelId={channelId}
                     onClose={() => setIsDeleteChannelOpen(false)}
                 />
                 <EditMember
-                    channelId={channelId}
+                    chatId={chatId}
                     isOpen={isEditMemberOpen}
                     onClose={() => setIsEditMemberOpen(false)}
                 />
                 <LeaveChannel
-                    channelId={channelId}
+                    chatId={chatId}
                     isOpen={isLeaveChannelOpen}
                     onClose={() => setIsLeaveChannelOpen(false)}
                 />
             </div>
         </>
     );
-}
-
-export default function ChannelDropDownMenu(props: ChannelDropDownMenuProps) {
-    if (isManagedProps(props)) return <ManagedChannelDropDownMenu {...props} />;
-    return <LegacyChannelDropDownMenu {...props} />;
 }

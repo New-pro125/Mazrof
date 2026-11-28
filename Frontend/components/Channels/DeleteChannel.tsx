@@ -9,27 +9,26 @@ import {
     DialogClose,
 } from "@/shared/ui/dialog";
 import { useState } from "react";
-import { deleteChannel } from "@/services/Channel";
-import { failResponse, genericResponse } from "@/types/api";
+import { useManagedChats } from "@/features/chat";
 
 type DeleteChannelProps = {
-    channelId: number;
+    chatId: string;
     isOpen: boolean;
     onClose: () => void;
 };
 
-export default function DeleteChannel({ channelId, isOpen, onClose }: DeleteChannelProps) {
+export default function DeleteChannel({ chatId, isOpen, onClose }: DeleteChannelProps) {
     const [error, setError] = useState<string | null>(null);
     const [isSubmitting, setIsSubmitting] = useState(false);
+    const { deleteChat } = useManagedChats(chatId);
     const handleDelete = async () => {
         setIsSubmitting(true);
         setError(null);
 
         try {
-            const response: genericResponse<object> = await deleteChannel(channelId);
-            if (response?.status === "fail") {
-                const failApiResponse = response as failResponse;
-                setError(failApiResponse.message);
+            const result = await deleteChat(chatId);
+            if ("error" in result) {
+                setError(result.error.message);
             } else {
                 onClose();
             }

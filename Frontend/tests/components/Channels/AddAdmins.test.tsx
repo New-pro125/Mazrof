@@ -1,18 +1,23 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
-import "@testing-library/jest-dom";
+import AddSubscriber from "@/components/Channels/AddSubscriber";
 
-import { useUsers } from "@/hooks/useUsers";
+const CHAT_ID = "018f4e5a-7c2b-7c3d-8a1b-2c3d4e5f6a7b";
 
-import AddAdmins from "../../../components/Channels/AddSubscriber";
-import { addMembersToChannel } from "../../../services/Channel";
+jest.mock("@/features/chat", () => {
+    const addMembers = jest.fn();
+    const useManagedChats = jest.fn(() => ({ members: [], addMembers }));
+    return {
+        __mockAddMembers: addMembers,
+        __mockUseManagedChats: useManagedChats,
+        useManagedChats,
+    };
+});
 
-// Mock the hooks and services
-jest.mock("../../../hooks/useUsers");
-jest.mock("../../../services/Channel");
+const { __mockAddMembers: mockAddMembers, __mockUseManagedChats: mockUseManagedChats } =
+    jest.requireMock("@/features/chat");
 
-// Mock the UI components
 jest.mock("@/shared/ui/dialog", () => {
     const React = require("react") as typeof import("react");
     const DialogContext = React.createContext<{
@@ -66,135 +71,84 @@ jest.mock("@/shared/ui/button", () => ({
         type?: "submit" | "button" | "reset";
         disabled?: boolean;
     }) => (
-        <button data-testid="button" onClick={onClick} type={type} disabled={disabled}>
+        <button onClick={onClick} type={type} disabled={disabled}>
             {children}
         </button>
     ),
 }));
 
-describe("AddAdmins", () => {
-    const mockOnClose = jest.fn();
-    const defaultProps = {
-        channelId: 123,
-        isOpen: true,
-        onClose: mockOnClose,
-    };
+jest.mock("@/shared/ui/input", () => {
+    const React = require("react") as typeof import("react");
+    const Input = React.forwardRef<HTMLInputElement, React.InputHTMLAttributes<HTMLInputElement>>(
+        (props, ref) => <input ref={ref} {...props} />,
+    );
+    Input.displayName = "Input";
+    return { Input };
+});
 
-    const mockUsers = [
-        { id: 1, username: "user1" },
-        { id: 2, username: "user2" },
-    ];
+jest.mock("@/shared/ui/label", () => ({
+    Label: ({ children, htmlFor }: { children: React.ReactNode; htmlFor?: string }) => (
+        <label htmlFor={htmlFor}>{children}</label>
+    ),
+}));
+
+describe("AddSubscriber", () => {
+    const onClose = jest.fn();
+
+    const alice = {
+        userId: "018f4e5a-7c2b-7c3d-8a1b-2c3d4e5f6a7b",
+        username: "alice01",
+        displayName: "Alice",
+        avatarKey: null,
+        role: "subscriber" as const,
+        joinedAt: "2026-01-01T00:00:00.000Z",
+    };
 
     beforeEach(() => {
         jest.clearAllMocks();
-        (useUsers as jest.Mock).mockReturnValue({
-            users: mockUsers,
-            isLoading: false,
-            error: null,
-        });
-        (addMembersToChannel as jest.Mock).mockResolvedValue({ status: "success" });
+        mockAddMembers.mockResolvedValue({ ok: true, data: [] });
+        mockUseManagedChats.mockReturnValue({ members: [], addMembers: mockAddMembers });
     });
 
-    it("renders loading state correctly", () => {
-        (useUsers as jest.Mock).mockReturnValue({
-            users: [],
-            isLoading: true,
-            error: null,
-        });
-
-        render(<AddAdmins {...defaultProps} />);
-        expect(screen.getByText("Loading members...")).toBeInTheDocument();
+    it("renders existing subscribers from the managed hook", () => {
+        mockUseManagedChats.mockReturnValue({ members: [alice], addMembers: mockAddMembers });
+        render(<AddSubscriber chatId={CHAT_ID} isOpen={true} onClose={onClose} />);
+        expect(screen.getByText("Alice")).toBeInTheDocument();
     });
 
-    it("renders error state correctly", () => {
-        const errorMessage = "Failed to load members";
-        (useUsers as jest.Mock).mockReturnValue({
-            users: [],
-            isLoading: false,
-            error: errorMessage,
-        });
-
-        render(<AddAdmins {...defaultProps} />);
-        expect(screen.getByText(errorMessage)).toBeInTheDocument();
+    it("adds a submitted member ref through the managed hook", async () => {
+        const user = userEvent.setup();
+        render(<AddSubscriber chatId={CHAT_ID} isOpen={true} onClose={onClose} />);
+        await user.type(screen.getByLabelText("Members"), "@alice01");
+        await user.click(screen.getByRole("button", { name: "Submit" }));
+        expect(mockAddMembers).toHaveBeenCalledWith(CHAT_ID, ["alice01"]);
     });
 
-    it("renders member list correctly", () => {
-        render(<AddAdmins {...defaultProps} />);
-
-        mockUsers.forEach((member) => {
-            expect(screen.getByText(member.username)).toBeInTheDocument();
-            expect(screen.getByRole("radio", { name: member.username })).toBeInTheDocument();
-        });
+    it("rejects two identical submitted refs locally", async () => {
+        const user = userEvent.setup();
+        render(<AddSubscriber chatId={CHAT_ID} isOpen={true} onClose={onClose} />);
+        await user.type(screen.getByLabelText("Members"), "@alice01, @alice01");
+        await user.click(screen.getByRole("button", { name: "Submit" }));
+        expect(mockAddMembers).not.toHaveBeenCalled();
+        expect(screen.getByText(/already a member/i)).toBeInTheDocument();
     });
 
-    it("handles member selection correctly", async () => {
-        render(<AddAdmins {...defaultProps} />);
-
-        const radio = screen.getByRole("radio", { name: "user1" });
-        await userEvent.click(radio);
-
-        expect(radio).toBeChecked();
+    it("rejects a ref that is already in the chat", async () => {
+        const user = userEvent.setup();
+        mockUseManagedChats.mockReturnValue({ members: [alice], addMembers: mockAddMembers });
+        render(<AddSubscriber chatId={CHAT_ID} isOpen={true} onClose={onClose} />);
+        await user.type(screen.getByLabelText("Members"), "@alice01");
+        await user.click(screen.getByRole("button", { name: "Submit" }));
+        expect(mockAddMembers).not.toHaveBeenCalled();
+        expect(screen.getByText(/already a member/i)).toBeInTheDocument();
     });
 
-    it("submits the default member when no selection is made", async () => {
-        render(<AddAdmins {...defaultProps} />);
-
-        await userEvent.click(screen.getByText("Submit"));
-
-        await waitFor(() => {
-            expect(addMembersToChannel).toHaveBeenCalledWith(
-                {
-                    userId: 0,
-                    hasDownloadPermissions: false,
-                },
-                123
-            );
-        });
-    });
-
-    it("submits form with selected members correctly", async () => {
-        render(<AddAdmins {...defaultProps} />);
-
-        await userEvent.click(screen.getByRole("radio", { name: "user1" }));
-        await userEvent.click(screen.getByText("Submit"));
-
-        await waitFor(() => {
-            expect(addMembersToChannel).toHaveBeenCalledWith(
-                {
-                    userId: 1,
-                    hasDownloadPermissions: false,
-                },
-                123
-            );
-        });
-
-        expect(mockOnClose).toHaveBeenCalled();
-    });
-
-    it("handles form submission error correctly", async () => {
-        const consoleErrorSpy = jest.spyOn(console, "error").mockImplementation(() => {});
-        (addMembersToChannel as jest.Mock).mockRejectedValue(new Error("Submission failed"));
-
-        render(<AddAdmins {...defaultProps} />);
-
-        await userEvent.click(screen.getByRole("radio", { name: "user1" }));
-        await userEvent.click(screen.getByText("Submit"));
-
-        await waitFor(() => {
-            expect(consoleErrorSpy).toHaveBeenCalledWith(
-                "Failed to add member:",
-                expect.any(Error)
-            );
-        });
-
-        consoleErrorSpy.mockRestore();
-    });
-
-    it("closes dialog when cancel button is clicked", async () => {
-        render(<AddAdmins {...defaultProps} />);
-
-        await userEvent.click(screen.getByText("Cancel"));
-
-        expect(mockOnClose).toHaveBeenCalled();
+    it("rejects an invalid ref locally", async () => {
+        const user = userEvent.setup();
+        render(<AddSubscriber chatId={CHAT_ID} isOpen={true} onClose={onClose} />);
+        await user.type(screen.getByLabelText("Members"), "ab!");
+        await user.click(screen.getByRole("button", { name: "Submit" }));
+        expect(mockAddMembers).not.toHaveBeenCalled();
+        expect(screen.getByText("Use a UUID or an @username")).toBeInTheDocument();
     });
 });

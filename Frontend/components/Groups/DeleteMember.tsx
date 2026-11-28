@@ -1,4 +1,4 @@
-import { useGroupMembers } from "@/hooks/useGroupMembers";
+import { useManagedChats } from "@/features/chat";
 import { useForm, SubmitHandler } from "react-hook-form";
 import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -11,24 +11,22 @@ import {
     DialogClose,
 } from "@/shared/ui/dialog";
 import { Button } from "@/shared/ui/button";
-import { deleteMember } from "@/services/Group";
-import { GroupMember } from "@/types/user";
 import { useState } from "react";
 
 const memberSchema = z.object({
-    userId: z.number().min(1, "Please select a member to delete."),
+    userId: z.string().min(1, "Please select a member to delete."),
 });
 
 type MemberFormInputs = z.infer<typeof memberSchema>;
 
 type DeleteMemberProps = {
-    groupId: number;
+    chatId: string;
     isOpen: boolean;
     onClose: () => void;
 };
 
-export default function DeleteMember({ groupId, isOpen, onClose }: DeleteMemberProps) {
-    const { members, loading, error } = useGroupMembers(groupId);
+export default function DeleteMember({ chatId, isOpen, onClose }: DeleteMemberProps) {
+    const { members, removeMember } = useManagedChats(chatId);
     const [globalError, setError] = useState<string | null>(null);
 
     const {
@@ -39,24 +37,21 @@ export default function DeleteMember({ groupId, isOpen, onClose }: DeleteMemberP
         watch,
     } = useForm<MemberFormInputs>({
         resolver: zodResolver(memberSchema),
-        defaultValues: {
-            userId: 0,
-        },
+        defaultValues: { userId: "" },
     });
 
     const selectedUserId = watch("userId");
 
     const onSubmit: SubmitHandler<MemberFormInputs> = async ({ userId }) => {
         try {
-            const response = await deleteMember(groupId, userId);
-            if (response?.status === "fail") {
-                setError("Failed to delete member. Please try again.");
-            } else {
-                reset();
-                onClose();
+            const result = await removeMember(chatId, userId);
+            if ("error" in result) {
+                setError(result.error.message);
+                return;
             }
-        } catch (err) {
-            console.error("Failed to delete member:", err);
+            reset();
+            onClose();
+        } catch {
             setError("An unexpected error occurred.");
         }
     };
@@ -71,36 +66,28 @@ export default function DeleteMember({ groupId, isOpen, onClose }: DeleteMemberP
                 </DialogHeader>
                 <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
                     <div>
-                        {loading ? (
-                            <p className="text-gray-500">Loading members...</p>
-                        ) : error ? (
-                            <p className="text-red-500">{error}</p>
-                        ) : (
-                            <>
-                                <p className="mb-2 text-gray-600 dark:text-gray-300">
-                                    Select a user to delete:
-                                </p>
-                                <div className="space-y-2">
-                                    {members?.map((member: GroupMember) => (
-                                        <div key={member.userId} className="flex items-center">
-                                            <input
-                                                type="radio"
-                                                id={`member-${member.userId}`}
-                                                checked={selectedUserId === member.userId}
-                                                onChange={() => setValue("userId", member.userId)}
-                                                className="mr-2"
-                                            />
-                                            <label
-                                                htmlFor={`member-${member.userId}`}
-                                                className="text-gray-800 dark:text-gray-200"
-                                            >
-                                                {member.users.username}
-                                            </label>
-                                        </div>
-                                    ))}
+                        <p className="mb-2 text-gray-600 dark:text-gray-300">
+                            Select a user to delete:
+                        </p>
+                        <div className="space-y-2">
+                            {members.map((member) => (
+                                <div key={member.userId} className="flex items-center">
+                                    <input
+                                        type="radio"
+                                        id={`member-${member.userId}`}
+                                        checked={selectedUserId === member.userId}
+                                        onChange={() => setValue("userId", member.userId)}
+                                        className="mr-2"
+                                    />
+                                    <label
+                                        htmlFor={`member-${member.userId}`}
+                                        className="text-gray-800 dark:text-gray-200"
+                                    >
+                                        {member.displayName}
+                                    </label>
                                 </div>
-                            </>
-                        )}
+                            ))}
+                        </div>
                     </div>
                     {errors.userId && (
                         <p className="text-sm text-red-500">{errors.userId.message}</p>
@@ -114,7 +101,7 @@ export default function DeleteMember({ groupId, isOpen, onClose }: DeleteMemberP
                         </DialogClose>
                         <Button
                             type="submit"
-                            disabled={isSubmitting || loading}
+                            disabled={isSubmitting}
                             className="bg-red-500 text-white hover:bg-red-600 dark:bg-red-700 dark:hover:bg-red-800"
                         >
                             {isSubmitting ? (

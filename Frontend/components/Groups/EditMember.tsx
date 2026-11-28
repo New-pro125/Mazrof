@@ -1,4 +1,4 @@
-import { useGroupMembers } from "@/hooks/useGroupMembers";
+import { useManagedChats } from "@/features/chat";
 import { useForm, SubmitHandler } from "react-hook-form";
 import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -11,27 +11,23 @@ import {
     DialogClose,
 } from "@/shared/ui/dialog";
 import { Button } from "@/shared/ui/button";
-import { editMember } from "@/services/Group";
-import { GroupMember } from "@/types/user";
-import { failResponse } from "@/types/api";
 import { useEffect, useState } from "react";
 
 const memberSchema = z.object({
-    userId: z.number(),
+    userId: z.string().min(1, "Please select a member to edit."),
     role: z.enum(["admin", "member"]),
-    hasDownloadPermissions: z.boolean(),
 });
 
 type MemberFormInputs = z.infer<typeof memberSchema>;
 
 type EditMemberProps = {
-    groupId: number;
+    chatId: string;
     isOpen: boolean;
     onClose: () => void;
 };
 
-export default function EditMember({ groupId, isOpen, onClose }: EditMemberProps) {
-    const { members, loading, error } = useGroupMembers(groupId);
+export default function EditMember({ chatId, isOpen, onClose }: EditMemberProps) {
+    const { members, setMemberRole } = useManagedChats(chatId);
     const [globalError, setError] = useState<string | null>(null);
 
     const {
@@ -42,39 +38,28 @@ export default function EditMember({ groupId, isOpen, onClose }: EditMemberProps
         watch,
     } = useForm<MemberFormInputs>({
         resolver: zodResolver(memberSchema),
-        defaultValues: {
-            userId: 0,
-            role: "member",
-            hasDownloadPermissions: false,
-        },
+        defaultValues: { userId: "", role: "member" },
     });
 
     const selectedUserId = watch("userId");
 
     useEffect(() => {
-        const selectedMember = members?.find((m) => m.userId === selectedUserId);
+        const selectedMember = members.find((member) => member.userId === selectedUserId);
         if (selectedMember) {
-            setValue("role", selectedMember.role);
-            setValue("hasDownloadPermissions", selectedMember.hasDownloadPermissions);
+            setValue("role", selectedMember.role === "admin" ? "admin" : "member");
         }
     }, [selectedUserId, members, setValue]);
 
-    const onSubmit: SubmitHandler<MemberFormInputs> = async ({
-        role,
-        hasDownloadPermissions,
-        userId,
-    }) => {
+    const onSubmit: SubmitHandler<MemberFormInputs> = async ({ role, userId }) => {
         try {
-            const response = await editMember({ role, hasDownloadPermissions }, groupId, userId);
-            if (response.status === "success") {
-                reset();
-                onClose();
-            } else {
-                const failApiResponse = response as failResponse;
-                setError(failApiResponse.message);
+            const result = await setMemberRole(chatId, userId, role === "admin");
+            if ("error" in result) {
+                setError(result.error.message);
+                return;
             }
-        } catch (err) {
-            console.error("Failed to update member:", err);
+            reset();
+            onClose();
+        } catch {
             setError("An unexpected error occurred.");
         }
     };
@@ -89,92 +74,53 @@ export default function EditMember({ groupId, isOpen, onClose }: EditMemberProps
                 </DialogHeader>
                 <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
                     <div>
-                        {loading ? (
-                            <p className="text-gray-500">Loading members...</p>
-                        ) : error ? (
-                            <p className="text-red-500">{error}</p>
-                        ) : (
-                            <>
-                                <p className="mb-2 text-gray-600 dark:text-gray-300">
-                                    Select a user:
-                                </p>
-                                <div className="space-y-2">
-                                    {members?.map((member: GroupMember) => (
-                                        <div key={member.userId} className="flex items-center">
-                                            <input
-                                                type="radio"
-                                                id={`member-${member.userId}`}
-                                                checked={selectedUserId === member.userId}
-                                                onChange={() => setValue("userId", member.userId)}
-                                                className="mr-2"
-                                            />
-                                            <label
-                                                htmlFor={`member-${member.userId}`}
-                                                className="text-gray-800 dark:text-gray-200"
-                                            >
-                                                {member.users.username}
-                                            </label>
-                                        </div>
-                                    ))}
+                        <p className="mb-2 text-gray-600 dark:text-gray-300">
+                            Select a user:
+                        </p>
+                        <div className="space-y-2">
+                            {members.map((member) => (
+                                <div key={member.userId} className="flex items-center">
+                                    <input
+                                        type="radio"
+                                        id={`member-${member.userId}`}
+                                        checked={selectedUserId === member.userId}
+                                        onChange={() => setValue("userId", member.userId)}
+                                        className="mr-2"
+                                    />
+                                    <label
+                                        htmlFor={`member-${member.userId}`}
+                                        className="text-gray-800 dark:text-gray-200"
+                                    >
+                                        {member.displayName}
+                                    </label>
                                 </div>
-                            </>
-                        )}
+                            ))}
+                        </div>
                     </div>
-                    {selectedUserId > 0 && (
-                        <>
-                            <div>
-                                <p className="mb-2 text-gray-600 dark:text-gray-300">Role:</p>
-                                <div className="space-x-4">
-                                    <label>
-                                        <input
-                                            type="radio"
-                                            value="admin"
-                                            checked={watch("role") === "admin"}
-                                            onChange={() => setValue("role", "admin")}
-                                        />
-                                        Admin
-                                    </label>
-                                    <label>
-                                        <input
-                                            type="radio"
-                                            value="member"
-                                            checked={watch("role") === "member"}
-                                            onChange={() => setValue("role", "member")}
-                                        />
-                                        Member
-                                    </label>
-                                </div>
+                    {selectedUserId && (
+                        <div>
+                            <p className="mb-2 text-gray-600 dark:text-gray-300">Role:</p>
+                            <div className="space-x-4">
+                                <label>
+                                    <input
+                                        type="radio"
+                                        value="admin"
+                                        checked={watch("role") === "admin"}
+                                        onChange={() => setValue("role", "admin")}
+                                    />
+                                    Admin
+                                </label>
+                                <label>
+                                    <input
+                                        type="radio"
+                                        value="member"
+                                        checked={watch("role") === "member"}
+                                        onChange={() => setValue("role", "member")}
+                                    />
+                                    Member
+                                </label>
                             </div>
-                            <div>
-                                <p className="mb-2 text-gray-600 dark:text-gray-300">
-                                    Can Download:
-                                </p>
-                                <div className="space-x-4">
-                                    <label>
-                                        <input
-                                            type="radio"
-                                            value="true"
-                                            checked={watch("hasDownloadPermissions") === true}
-                                            onChange={() =>
-                                                setValue("hasDownloadPermissions", true)
-                                            }
-                                        />
-                                        Yes
-                                    </label>
-                                    <label>
-                                        <input
-                                            type="radio"
-                                            value="false"
-                                            checked={watch("hasDownloadPermissions") === false}
-                                            onChange={() =>
-                                                setValue("hasDownloadPermissions", false)
-                                            }
-                                        />
-                                        No
-                                    </label>
-                                </div>
-                            </div>
-                        </>
+                        </div>
                     )}
                     {globalError && <p className="text-sm text-red-500">{globalError}</p>}
                     <DialogFooter className="mt-4">
@@ -185,7 +131,7 @@ export default function EditMember({ groupId, isOpen, onClose }: EditMemberProps
                         </DialogClose>
                         <Button
                             type="submit"
-                            disabled={isSubmitting || loading}
+                            disabled={isSubmitting}
                             className="bg-blue-500 text-white hover:bg-blue-600 dark:bg-blue-700 dark:hover:bg-blue-800"
                         >
                             {isSubmitting ? (

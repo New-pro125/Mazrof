@@ -1,4 +1,4 @@
-import { useGroupMembers } from "@/hooks/useGroupMembers";
+import { useManagedChats } from "@/features/chat";
 import {
     Dialog,
     DialogContent,
@@ -7,16 +7,15 @@ import {
     DialogFooter,
 } from "@/shared/ui/dialog";
 import { Button } from "@/shared/ui/button";
-import { Skeleton } from "@/shared/ui/skeleton";
 
 interface GroupMembersDialogProps {
-    groupId: number;
+    chatId: string;
     isOpen: boolean;
     onClose: () => void;
 }
 
-export default function GroupMembersDialog({ groupId, isOpen, onClose }: GroupMembersDialogProps) {
-    const { members, loading, error } = useGroupMembers(groupId);
+export default function GroupMembersDialog({ chatId, isOpen, onClose }: GroupMembersDialogProps) {
+    const { members } = useManagedChats(chatId);
 
     return (
         <Dialog open={isOpen} onOpenChange={onClose}>
@@ -25,26 +24,16 @@ export default function GroupMembersDialog({ groupId, isOpen, onClose }: GroupMe
                     <DialogTitle>Group Members</DialogTitle>
                 </DialogHeader>
                 <div className="max-h-80 space-y-4 overflow-y-auto">
-                    {loading ? (
-                        <>
-                            {[...Array(5)].map((_, index) => (
-                                <Skeleton key={index} className="h-6 w-full" />
-                            ))}
-                        </>
-                    ) : error ? (
-                        <p className="text-red-500">{error}</p>
-                    ) : (
-                        <ul className="space-y-2">
-                            {members?.map((member) => (
-                                <li
-                                    key={member.userId}
-                                    className="rounded-md border bg-gray-100 p-2 dark:bg-gray-800"
-                                >
-                                    {member.users.username}
-                                </li>
-                            ))}
-                        </ul>
-                    )}
+                    <ul className="space-y-2">
+                        {members.map((member) => (
+                            <li
+                                key={member.userId}
+                                className="rounded-md border bg-gray-100 p-2 dark:bg-gray-800"
+                            >
+                                {member.displayName}
+                            </li>
+                        ))}
+                    </ul>
                 </div>
                 <DialogFooter>
                     <Button onClick={onClose} className="bg-blue-600">

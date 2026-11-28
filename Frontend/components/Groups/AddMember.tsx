@@ -10,73 +10,75 @@ import {
     DialogClose,
 } from "@/shared/ui/dialog";
 import { Button } from "@/shared/ui/button";
-import { User } from "@/types/user";
-import { failResponse } from "@/types/api";
-import { useState } from "react";
-import { useUsers } from "@/hooks/useUsers";
-import { addMemberToGroup } from "@/services/Group";
+import { Input } from "@/shared/ui/input";
+import { Label } from "@/shared/ui/label";
+import { useManagedChats } from "@/features/chat";
+import { memberRefSchema } from "@/features/chat/contract/managed-chat.inputs";
 
 const memberSchema = z.object({
-    selectedUser: z
-        .object({
-            userId: z.number(),
-            role: z.enum(["member", "admin"]).default("member"),
-            hasMessagePermissions: z.boolean().default(false),
-            hasDownloadPermissions: z.boolean().default(false),
-        })
-        .refine((val) => val !== undefined, {
-            message: "Please select a user and configure their permissions.",
-        }),
+    members: z.string().trim().min(1, "Enter at least one member reference."),
 });
 
 type memberFormInputs = z.infer<typeof memberSchema>;
 
 type AddMemberProps = {
-    groupId: number;
+    chatId: string;
     isOpen: boolean;
     onClose: () => void;
 };
 
-export default function AddMember({ groupId, isOpen, onClose }: AddMemberProps) {
-    const { users, isLoading, error } = useUsers();
-    const [globalError, setError] = useState<string | null>(null);
-
+export default function AddMember({ chatId, isOpen, onClose }: AddMemberProps) {
+    const { members, addMembers } = useManagedChats(chatId);
     const {
         handleSubmit,
+        register,
+        setError,
         formState: { errors, isSubmitting },
         reset,
-        setValue,
-        watch,
     } = useForm<memberFormInputs>({
         resolver: zodResolver(memberSchema),
-        defaultValues: {
-            selectedUser: undefined,
-        },
+        defaultValues: { members: "" },
     });
 
-    const selectedUser = watch("selectedUser");
-
     const onSubmit: SubmitHandler<memberFormInputs> = async (data) => {
-        try {
-            const response = await addMemberToGroup(
-                {
-                    memberId: data.selectedUser.userId,
-                    role: data.selectedUser.role,
-                    hasMessagePermissions: data.selectedUser.hasMessagePermissions,
-                    hasDownloadPermissions: data.selectedUser.hasDownloadPermissions,
-                },
-                groupId
-            );
-            if (response.status === "success") {
-                reset();
-                onClose();
-            } else {
-                const failApiResponse = response as failResponse;
-                setError(failApiResponse.message);
+        const parsed = data.members
+            .split(/[\s,]+/)
+            .filter(Boolean)
+            .map((ref) => memberRefSchema.safeParse(ref));
+
+        const refs: string[] = [];
+        for (const result of parsed) {
+            if (!result.success) {
+                setError("members", { type: "manual", message: "Use a UUID or an @username" });
+                return;
             }
-        } catch (err) {
-            console.error("Failed to add member:", err);
+            refs.push(result.data);
         }
+        const existing = new Set(
+            members.flatMap((member) => [
+                member.userId.toLowerCase(),
+                ...(member.username ? [member.username.toLowerCase()] : []),
+            ]),
+        );
+        const seen = new Set<string>();
+        const duplicate = refs.find((ref) => {
+            if (existing.has(ref) || seen.has(ref)) return true;
+            seen.add(ref);
+            return false;
+        });
+
+        if (duplicate) {
+            setError("members", { type: "manual", message: `${duplicate} is already a member.` });
+            return;
+        }
+
+        const result = await addMembers(chatId, refs);
+        if ("error" in result) {
+            setError("members", { type: "manual", message: result.error.message });
+            return;
+        }
+        reset();
+        onClose();
     };
 
     return (
@@ -89,146 +91,36 @@ export default function AddMember({ groupId, isOpen, onClose }: AddMemberProps) 
                 </DialogHeader>
                 <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
                     <div>
-                        {isLoading ? (
-                            <p className="text-gray-500">Loading users...</p>
-                        ) : error ? (
-                            <p className="text-red-500">{error}</p>
-                        ) : (
-                            <>
-                                <p className="mb-2 text-gray-600 dark:text-gray-300">
-                                    Select a user and configure their permissions:
-                                </p>
-                                <div className="space-y-2">
-                                    {users?.map((user: User) => (
-                                        <div key={user.id} className="space-y-1">
-                                            <div className="flex items-center">
-                                                <input
-                                                    type="radio"
-                                                    id={`user-${user.id}`}
-                                                    checked={
-                                                        selectedUser?.userId === Number(user.id)
-                                                    }
-                                                    onChange={() =>
-                                                        setValue("selectedUser", {
-                                                            userId: Number(user.id),
-                                                            role: "member",
-                                                            hasMessagePermissions: false,
-                                                            hasDownloadPermissions: false,
-                                                        })
-                                                    }
-                                                    className="mr-2"
-                                                />
-                                                <label
-                                                    htmlFor={`user-${user.id}`}
-                                                    className="text-gray-800 dark:text-gray-200"
-                                                >
-                                                    {user.username}
-                                                </label>
-                                            </div>
-                                            {selectedUser?.userId === Number(user.id) && (
-                                                <div className="ml-6 space-y-2">
-                                                    <div className="flex items-center">
-                                                        <input
-                                                            type="checkbox"
-                                                            id={`message-permissions-${user.id}`}
-                                                            checked={
-                                                                selectedUser.hasMessagePermissions
-                                                            }
-                                                            onChange={(e) =>
-                                                                setValue("selectedUser", {
-                                                                    ...selectedUser,
-                                                                    hasMessagePermissions:
-                                                                        e.target.checked,
-                                                                })
-                                                            }
-                                                            className="mr-2"
-                                                        />
-                                                        <label
-                                                            htmlFor={`message-permissions-${user.id}`}
-                                                            className="text-gray-800 dark:text-gray-200"
-                                                        >
-                                                            Message Permissions
-                                                        </label>
-                                                    </div>
-                                                    <div className="flex items-center">
-                                                        <input
-                                                            type="checkbox"
-                                                            id={`download-permissions-${user.id}`}
-                                                            checked={
-                                                                selectedUser.hasDownloadPermissions
-                                                            }
-                                                            onChange={(e) =>
-                                                                setValue("selectedUser", {
-                                                                    ...selectedUser,
-                                                                    hasDownloadPermissions:
-                                                                        e.target.checked,
-                                                                })
-                                                            }
-                                                            className="mr-2"
-                                                        />
-                                                        <label
-                                                            htmlFor={`download-permissions-${user.id}`}
-                                                            className="text-gray-800 dark:text-gray-200"
-                                                        >
-                                                            Download Permissions
-                                                        </label>
-                                                    </div>
-                                                    <div className="flex items-center">
-                                                        <input
-                                                            type="radio"
-                                                            id={`role-member-${user.id}`}
-                                                            name="role"
-                                                            checked={selectedUser.role === "member"}
-                                                            onChange={() =>
-                                                                setValue("selectedUser", {
-                                                                    ...selectedUser,
-                                                                    role: "member",
-                                                                })
-                                                            }
-                                                            className="mr-2"
-                                                        />
-                                                        <label
-                                                            htmlFor={`role-member-${user.id}`}
-                                                            className="text-gray-800 dark:text-gray-200"
-                                                        >
-                                                            Member
-                                                        </label>
-                                                    </div>
-                                                    <div className="flex items-center">
-                                                        <input
-                                                            type="radio"
-                                                            id={`role-admin-${user.id}`}
-                                                            name="role"
-                                                            checked={selectedUser.role === "admin"}
-                                                            onChange={() =>
-                                                                setValue("selectedUser", {
-                                                                    ...selectedUser,
-                                                                    role: "admin",
-                                                                })
-                                                            }
-                                                            className="mr-2"
-                                                        />
-                                                        <label
-                                                            htmlFor={`role-admin-${user.id}`}
-                                                            className="text-gray-800 dark:text-gray-200"
-                                                        >
-                                                            Admin
-                                                        </label>
-                                                    </div>
-                                                </div>
-                                            )}
-                                        </div>
-                                    ))}
-                                </div>
-                                {errors.selectedUser && (
-                                    <p className="mt-1 text-sm text-red-500">
-                                        {errors.selectedUser.message}
-                                    </p>
-                                )}
-                            </>
+                        <p className="mb-2 text-gray-600 dark:text-gray-300">
+                            Select a user and configure their permissions:
+                        </p>
+                        <Label htmlFor="members">Members</Label>
+                        <Input
+                            {...register("members")}
+                            id="members"
+                            placeholder="@username"
+                            data-test="add-member-refs"
+                        />
+                        {errors.members && (
+                            <p className="mt-1 text-sm text-red-500" data-test="add-member-error">
+                                {errors.members.message}
+                            </p>
                         )}
                     </div>
-                    {globalError && <p className="text-sm text-red-500">{globalError}</p>}
+                    {members.length > 0 && (
+                        <div>
+                            <p className="mb-2 text-gray-600 dark:text-gray-300">
+                                Current members:
+                            </p>
+                            <ul className="space-y-2">
+                                {members.map((member) => (
+                                    <li key={member.userId} className="text-gray-800 dark:text-gray-200">
+                                        {member.displayName}
+                                    </li>
+                                ))}
+                            </ul>
+                        </div>
+                    )}
                     <DialogFooter className="mt-4">
                         <DialogClose asChild>
                             <Button type="button" variant="outline" className="mr-2">
@@ -237,7 +129,7 @@ export default function AddMember({ groupId, isOpen, onClose }: AddMemberProps) 
                         </DialogClose>
                         <Button
                             type="submit"
-                            disabled={isSubmitting || isLoading}
+                            disabled={isSubmitting}
                             className="bg-blue-500 text-white hover:bg-blue-600 dark:bg-blue-700 dark:hover:bg-blue-800"
                         >
                             {isSubmitting ? (

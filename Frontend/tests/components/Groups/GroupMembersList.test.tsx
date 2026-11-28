@@ -2,106 +2,75 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
 import GroupMembersDialog from "@/components/Groups/GroupMembersList";
-import { useGroupMembers } from "@/hooks/useGroupMembers";
 
-// Mock the hooks
-jest.mock("../../../hooks/useGroupMembers");
+const CHAT_ID = "018f4e5a-7c2b-7c3d-8a1b-2c3d4e5f6a7b";
 
-// Mock the UI components
+jest.mock("@/features/chat", () => {
+    const useManagedChats = jest.fn(() => ({ members: [] }));
+    return { __mockUseManagedChats: useManagedChats, useManagedChats };
+});
+
+const { __mockUseManagedChats: mockUseManagedChats } = jest.requireMock("@/features/chat");
+
 jest.mock("@/shared/ui/dialog", () => ({
-    Dialog: ({ children, open, onOpenChange }: { children: React.ReactNode; open: boolean; onOpenChange: () => void }) => (
+    Dialog: ({
+        children,
+        open,
+        onOpenChange,
+    }: {
+        children: React.ReactNode;
+        open: boolean;
+        onOpenChange: () => void;
+    }) => (
         <div data-testid="dialog" data-open={open} onClick={onOpenChange}>
             {children}
         </div>
     ),
-    DialogContent: ({ children }: { children: React.ReactNode }) => <div data-testid="dialog-content">{children}</div>,
-    DialogHeader: ({ children }: { children: React.ReactNode }) => <div data-testid="dialog-header">{children}</div>,
+    DialogContent: ({ children }: { children: React.ReactNode }) => (
+        <div data-testid="dialog-content">{children}</div>
+    ),
+    DialogHeader: ({ children }: { children: React.ReactNode }) => (
+        <div data-testid="dialog-header">{children}</div>
+    ),
     DialogTitle: ({ children }: { children: React.ReactNode }) => <h2>{children}</h2>,
-    DialogFooter: ({ children }: { children: React.ReactNode }) => <div data-testid="dialog-footer">{children}</div>,
-}));
-
-jest.mock("@/shared/ui/skeleton", () => ({
-    Skeleton: ({ className }: { className: string }) => <div data-testid="skeleton" className={className} />,
+    DialogFooter: ({ children }: { children: React.ReactNode }) => (
+        <div data-testid="dialog-footer">{children}</div>
+    ),
 }));
 
 describe("GroupMembersDialog", () => {
-    const mockMembers = [
-        { userId: 1, users: { username: "user1" } },
-        { userId: 2, users: { username: "user2" } },
-    ];
+    const onClose = jest.fn();
 
-    const defaultProps = {
-        groupId: 123,
-        isOpen: true,
-        onClose: jest.fn(),
+    const alice = {
+        userId: "018f4e5a-7c2b-7c3d-8a1b-2c3d4e5f6a7b",
+        username: "alice01",
+        displayName: "Alice",
+        avatarKey: null,
+        role: "member" as const,
+        joinedAt: "2026-01-01T00:00:00.000Z",
     };
 
     beforeEach(() => {
         jest.clearAllMocks();
-        (useGroupMembers as jest.Mock).mockReturnValue({
-            members: mockMembers,
-            loading: false,
-            error: null,
-        });
+        mockUseManagedChats.mockReturnValue({ members: [alice] });
     });
 
-    it("renders loading state correctly", () => {
-        (useGroupMembers as jest.Mock).mockReturnValue({
-            members: [],
-            loading: true,
-            error: null,
-        });
-
-        render(<GroupMembersDialog {...defaultProps} />);
-        const skeletons = screen.getAllByTestId("skeleton");
-        expect(skeletons).toHaveLength(5);
+    it("renders managed chat members", () => {
+        render(<GroupMembersDialog chatId={CHAT_ID} isOpen={true} onClose={onClose} />);
+        expect(screen.getByText("Alice")).toBeInTheDocument();
+        expect(mockUseManagedChats).toHaveBeenCalledWith(CHAT_ID);
     });
 
-    it("renders error state correctly", () => {
-        (useGroupMembers as jest.Mock).mockReturnValue({
-            members: [],
-            loading: false,
-            error: "Failed to load members",
-        });
-
-        render(<GroupMembersDialog {...defaultProps} />);
-        expect(screen.getByText("Failed to load members")).toBeInTheDocument();
+    it("renders an empty member list", () => {
+        mockUseManagedChats.mockReturnValue({ members: [] });
+        render(<GroupMembersDialog chatId={CHAT_ID} isOpen={true} onClose={onClose} />);
+        expect(screen.getByRole("list")).toBeEmptyDOMElement();
     });
 
-    it("renders member list correctly", () => {
-        render(<GroupMembersDialog {...defaultProps} />);
-
-        mockMembers.forEach((member) => {
-            expect(screen.getByText(member.users.username)).toBeInTheDocument();
-        });
-    });
-
-    it("handles dialog close", async () => {
+    it("closes the dialog", async () => {
         const user = userEvent.setup();
-        render(<GroupMembersDialog {...defaultProps} />);
-
+        render(<GroupMembersDialog chatId={CHAT_ID} isOpen={true} onClose={onClose} />);
         await user.click(screen.getByText("Close"));
-        expect(defaultProps.onClose).toHaveBeenCalled();
-    });
-
-    it("renders dialog with correct open state", () => {
-        const { unmount } = render(<GroupMembersDialog {...defaultProps} />);
-        expect(screen.getByTestId("dialog")).toHaveAttribute("data-open", "true");
-
-        unmount();
-        render(<GroupMembersDialog {...defaultProps} isOpen={false} />);
-        expect(screen.getByTestId("dialog")).toHaveAttribute("data-open", "false");
-    });
-
-    it("handles empty members list", () => {
-        (useGroupMembers as jest.Mock).mockReturnValue({
-            members: [],
-            loading: false,
-            error: null,
-        });
-
-        render(<GroupMembersDialog {...defaultProps} />);
-        const membersList = screen.queryByRole("list");
-        expect(membersList).toBeEmptyDOMElement();
+        expect(onClose).toHaveBeenCalled();
     });
 });

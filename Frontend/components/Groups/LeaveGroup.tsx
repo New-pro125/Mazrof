@@ -9,32 +9,26 @@ import {
     DialogClose,
 } from "@/shared/ui/dialog";
 import { useState } from "react";
-import { deleteMember } from "@/services/Group";
-import { failResponse, genericResponse } from "@/types/api";
-import { useWhoAmI } from "@/store/user";
+import { useManagedChats } from "@/features/chat";
 
 type LeaveGroupProps = {
-    groupId: number;
+    chatId: string;
     isOpen: boolean;
     onClose: () => void;
 };
 
-export default function LeaveGroup({ groupId, isOpen, onClose }: LeaveGroupProps) {
+export default function LeaveGroup({ chatId, isOpen, onClose }: LeaveGroupProps) {
     const [error, setError] = useState<string | null>(null);
     const [isSubmitting, setIsSubmitting] = useState(false);
-    const me = useWhoAmI();
+    const { leaveChat } = useManagedChats(chatId);
     const handleLeave = async () => {
         setIsSubmitting(true);
         setError(null);
 
         try {
-            const response: genericResponse<object> = await deleteMember(
-                groupId,
-                Number(me.user?.user.id)
-            );
-            if (response?.status === "fail") {
-                const failApiResponse = response as failResponse;
-                setError(failApiResponse.message);
+            const result = await leaveChat(chatId);
+            if ("error" in result) {
+                setError(result.error.message);
             } else {
                 onClose();
             }

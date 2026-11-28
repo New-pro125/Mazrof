@@ -7,27 +7,26 @@ import {
 } from "@/shared/ui/dialog";
 import { Button } from "@/shared/ui/button";
 import { useState } from "react";
-import { deleteGroup } from "@/services/Group";
-import { failResponse, genericResponse } from "@/types/api";
+import { useManagedChats } from "@/features/chat";
 
 type DeleteGroupProps = {
-    groupId: number;
+    chatId: string;
     isOpen: boolean;
     onClose: () => void;
 };
 
-export default function DeleteGroup({ groupId, isOpen, onClose }: DeleteGroupProps) {
+export default function DeleteGroup({ chatId, isOpen, onClose }: DeleteGroupProps) {
     const [error, setError] = useState<string | null>(null);
     const [isSubmitting, setIsSubmitting] = useState(false);
+    const { deleteChat } = useManagedChats(chatId);
     const handleDelete = async () => {
         setIsSubmitting(true);
         setError(null);
 
         try {
-            const response: genericResponse<object> = await deleteGroup(groupId);
-            if (response?.status === "fail") {
-                const failApiResponse = response as failResponse;
-                setError(failApiResponse.message);
+            const result = await deleteChat(chatId);
+            if ("error" in result) {
+                setError(result.error.message);
             } else {
                 onClose();
             }

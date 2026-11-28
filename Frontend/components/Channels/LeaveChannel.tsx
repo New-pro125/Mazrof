@@ -9,32 +9,26 @@ import {
     DialogClose,
 } from "@/shared/ui/dialog";
 import { useState } from "react";
-import { deleteMember } from "@/services/Channel";
-import { failResponse, genericResponse } from "@/types/api";
-import { useWhoAmI } from "@/store/user";
+import { useManagedChats } from "@/features/chat";
 
 type LeaveChannelProps = {
-    channelId: number;
+    chatId: string;
     isOpen: boolean;
     onClose: () => void;
 };
 
-export default function LeaveChannel({ channelId, isOpen, onClose }: LeaveChannelProps) {
+export default function LeaveChannel({ chatId, isOpen, onClose }: LeaveChannelProps) {
     const [error, setError] = useState<string | null>(null);
     const [isSubmitting, setIsSubmitting] = useState(false);
-    const me = useWhoAmI();
+    const { leaveChat } = useManagedChats(chatId);
     const handleLeave = async () => {
         setIsSubmitting(true);
         setError(null);
 
         try {
-            const response: genericResponse<object> = await deleteMember(
-                channelId,
-                Number(me.user?.user.id)
-            );
-            if (response?.status === "fail") {
-                const failApiResponse = response as failResponse;
-                setError(failApiResponse.message);
+            const result = await leaveChat(chatId);
+            if ("error" in result) {
+                setError(result.error.message);
             } else {
                 onClose();
             }

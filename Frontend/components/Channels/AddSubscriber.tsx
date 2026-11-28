@@ -10,69 +10,76 @@ import {
     DialogClose,
 } from "@/shared/ui/dialog";
 import { Button } from "@/shared/ui/button";
-import { addMembersToChannel } from "@/services/Channel";
-import { User } from "@/types/user";
-import { failResponse } from "@/types/api";
-import { useState } from "react";
-import { useUsers } from "@/hooks/useUsers";
+import { Input } from "@/shared/ui/input";
+import { Label } from "@/shared/ui/label";
+import { useManagedChats } from "@/features/chat";
+import { memberRefSchema } from "@/features/chat/contract/managed-chat.inputs";
+
 const memberSchema = z.object({
-    selectedmember: z
-        .object({
-            userId: z.number(),
-            role: z.string().default("member"),
-            hasDownloadPermissions: z.boolean().default(false),
-        })
-        .refine((val) => val !== undefined, { message: "Please select a member." }), // Fix the typo in the error message too
+    members: z.string().trim().min(1, "Enter at least one member reference."),
 });
 
 type memberFormInputs = z.infer<typeof memberSchema>;
+
 type AddSubscriberProps = {
-    channelId: number;
+    chatId: string;
     isOpen: boolean;
     onClose: () => void;
 };
-export default function AddSubscriber({ channelId, isOpen, onClose }: AddSubscriberProps) {
-    const { users, isLoading, error } = useUsers();
-    const [globalError, setError] = useState<string | null>(null);
 
+export default function AddSubscriber({ chatId, isOpen, onClose }: AddSubscriberProps) {
+    const { members, addMembers } = useManagedChats(chatId);
     const {
         handleSubmit,
+        register,
+        setError,
         formState: { errors, isSubmitting },
         reset,
-        setValue,
-        watch,
     } = useForm<memberFormInputs>({
         resolver: zodResolver(memberSchema),
-        defaultValues: {
-            selectedmember: {
-                userId: 0, // Provide a valid number default
-                role: "member",
-                hasDownloadPermissions: false,
-            },
-        },
+        defaultValues: { members: "" },
     });
 
-    const selectedmember = watch("selectedmember");
-
     const onSubmit: SubmitHandler<memberFormInputs> = async (data) => {
-        try {
-            const response = await addMembersToChannel(
-                {
-                    userId: data.selectedmember.userId,
-                    hasDownloadPermissions: data.selectedmember.hasDownloadPermissions,
-                },
-                channelId
-            );
-            if (response.status === "success") {
-                reset();
-                onClose();
-            } else {
-                const failApiResponse = response as failResponse;
-                setError(failApiResponse.message);
+        const parsed = data.members
+            .split(/[\s,]+/)
+            .filter(Boolean)
+            .map((ref) => memberRefSchema.safeParse(ref));
+
+        const refs: string[] = [];
+        for (const result of parsed) {
+            if (!result.success) {
+                setError("members", { type: "manual", message: "Use a UUID or an @username" });
+                return;
             }
-        } catch (err) {
-            console.error("Failed to add member:", err);
+            refs.push(result.data);
         }
+
+        const existing = new Set(
+            members.flatMap((member) => [
+                member.userId.toLowerCase(),
+                ...(member.username ? [member.username.toLowerCase()] : []),
+            ]),
+        );
+        const seen = new Set<string>();
+        const duplicate = refs.find((ref) => {
+            if (existing.has(ref) || seen.has(ref)) return true;
+            seen.add(ref);
+            return false;
+        });
+
+        if (duplicate) {
+            setError("members", { type: "manual", message: `${duplicate} is already a member.` });
+            return;
+        }
+
+        const result = await addMembers(chatId, refs);
+        if ("error" in result) {
+            setError("members", { type: "manual", message: result.error.message });
+            return;
+        }
+        reset();
+        onClose();
     };
 
     return (
@@ -85,51 +92,36 @@ export default function AddSubscriber({ channelId, isOpen, onClose }: AddSubscri
                 </DialogHeader>
                 <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
                     <div>
-                        {isLoading ? (
-                            <p className="text-gray-500">Loading members...</p>
-                        ) : error ? (
-                            <p className="text-red-500">{error}</p>
-                        ) : (
-                            <>
-                                <p className="mb-2 text-gray-600 dark:text-gray-300">
-                                    Select a user to make them member:
-                                </p>
-                                <div className="space-y-2">
-                                    {users?.map((member: User) => (
-                                        <div key={member.id} className="flex items-center">
-                                            <input
-                                                type="radio"
-                                                id={`member-${member.id}`}
-                                                checked={
-                                                    selectedmember?.userId === Number(member.id)
-                                                }
-                                                onChange={() =>
-                                                    setValue("selectedmember", {
-                                                        userId: Number(member.id),
-                                                        role: "member",
-                                                        hasDownloadPermissions: false,
-                                                    })
-                                                }
-                                                className="mr-2"
-                                            />
-                                            <label
-                                                htmlFor={`member-${member.id}`}
-                                                className="text-gray-800 dark:text-gray-200"
-                                            >
-                                                {member.username}
-                                            </label>
-                                        </div>
-                                    ))}
-                                </div>
-                                {errors.selectedmember && (
-                                    <p className="mt-1 text-sm text-red-500">
-                                        {errors.selectedmember.message}
-                                    </p>
-                                )}
-                            </>
+                        <p className="mb-2 text-gray-600 dark:text-gray-300">
+                            Select a user and configure their permissions:
+                        </p>
+                        <Label htmlFor="members">Members</Label>
+                        <Input
+                            {...register("members")}
+                            id="members"
+                            placeholder="@username"
+                            data-test="add-member-refs"
+                        />
+                        {errors.members && (
+                            <p className="mt-1 text-sm text-red-500" data-test="add-member-error">
+                                {errors.members.message}
+                            </p>
                         )}
                     </div>
-                    {globalError && <p className="text-sm text-red-500">{globalError}</p>}
+                    {members.length > 0 && (
+                        <div>
+                            <p className="mb-2 text-gray-600 dark:text-gray-300">
+                                Current members:
+                            </p>
+                            <ul className="space-y-2">
+                                {members.map((member) => (
+                                    <li key={member.userId} className="text-gray-800 dark:text-gray-200">
+                                        {member.displayName}
+                                    </li>
+                                ))}
+                            </ul>
+                        </div>
+                    )}
                     <DialogFooter className="mt-4">
                         <DialogClose asChild>
                             <Button type="button" variant="outline" className="mr-2">
@@ -138,7 +130,7 @@ export default function AddSubscriber({ channelId, isOpen, onClose }: AddSubscri
                         </DialogClose>
                         <Button
                             type="submit"
-                            disabled={isSubmitting || isLoading}
+                            disabled={isSubmitting}
                             className="bg-blue-500 text-white hover:bg-blue-600 dark:bg-blue-700 dark:hover:bg-blue-800"
                         >
                             {isSubmitting ? (

@@ -2,7 +2,6 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
 import { MessageDialog } from "@/components/Chats/Message/MessageDialog";
-import { useUsers } from "@/hooks/useUsers";
 import { useMessageContext } from "@/provider/MessageProvider/MessageProvider";
 
 // Mock child components
@@ -32,7 +31,6 @@ jest.mock("../../../../components/Chats/Message/ForwardMessage", () => {
 
 // Mock hooks
 jest.mock("../../../../provider/MessageProvider/MessageProvider");
-jest.mock("../../../../hooks/useUsers");
 
 // Mock Radix UI context menu components
 jest.mock("@/shared/ui/context-menu", () => ({
@@ -58,15 +56,6 @@ describe("MessageDialog", () => {
             documentUrl: null,
             size: null,
             name: null
-        }));
-
-        // Mock useUsers hook
-        (useUsers as jest.Mock).mockImplementation(() => ({
-            users: [
-                { id: 1, username: "User1" },
-                { id: 2, username: "User2" }
-            ],
-            isLoading: false
         }));
     });
 

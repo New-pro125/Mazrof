@@ -6,64 +6,22 @@ import {
 } from "@/shared/ui/dropdown-menu";
 import { ThreeDotsIcon } from "@/utils/icons";
 import { useState } from "react";
+import type { ManagedChatViewerRole } from "@/features/chat/domain/managed-chat";
 import GroupSettings from "./GroupSettings";
 import GroupMembersList from "./GroupMembersList";
 import MuteNotification from "./MuteNotification";
-import { addMemberToGroup } from "@/services/Group";
-import { failResponse } from "@/types/api";
-import { toast } from "@/shared/ui/use-toast";
 import AddMember from "./AddMember";
 import DeleteMember from "./DeleteMember";
 import DeleteGroup from "./DeleteGroup";
 import EditMember from "./EditMember";
 import LeaveGroup from "./LeaveGroup";
-import { useWhoAmI } from "@/store/user";
 
-type ManagedProps = {
+type groupDropMenuProps = {
     chatId: string;
-    role: "none" | "member" | "admin" | "owner" | "subscriber";
+    role: ManagedChatViewerRole;
 };
 
-type LegacyProps = {
-    myRole: "none" | "admin" | "member";
-    groupId: number;
-    groupSize: number;
-    privacy: boolean;
-    name: string;
-    imageURL: string;
-};
-
-type GroupDropDownMenuProps = ManagedProps | LegacyProps;
-
-function isManagedProps(props: GroupDropDownMenuProps): props is ManagedProps {
-    return "chatId" in props;
-}
-
-function ManagedGroupDropDownMenu({ role }: ManagedProps) {
-    return (
-        <DropdownMenu>
-            <DropdownMenuTrigger>
-                <ThreeDotsIcon />
-            </DropdownMenuTrigger>
-            <DropdownMenuContent className="dark:bg-black dark:text-white">
-                {role === "none" ? (
-                    <DropdownMenuItem>Join Group</DropdownMenuItem>
-                ) : (
-                    <DropdownMenuItem>Group actions</DropdownMenuItem>
-                )}
-            </DropdownMenuContent>
-        </DropdownMenu>
-    );
-}
-
-function LegacyGroupDropDownMenu({
-    name,
-    imageURL,
-    myRole,
-    groupId,
-    groupSize,
-    privacy,
-}: LegacyProps) {
+export default function GroupDropDownMenu({ chatId, role }: groupDropMenuProps) {
     const [isAddMemberOpen, setIsAddMemberOpen] = useState(false);
     const [isSettingsOpen, setIsSettingsOpen] = useState(false);
     const [isDeleteGroupOpen, setIsDeleteGroupOpen] = useState(false);
@@ -72,44 +30,9 @@ function LegacyGroupDropDownMenu({
     const [isLeaveGroupOpen, setIsLeaveGroupOpen] = useState(false);
     const [isMembersListOpen, setIsMembersListOpen] = useState(false);
     const [isMuteNotificationsOpen, setIsMuteNotificationsOpen] = useState(false);
-    const { user } = useWhoAmI();
-    const handleJoiningGroup = async () => {
-        try {
-            const body: {
-                memberId: number;
-                role: "admin" | "member";
-                hasMessagePermissions: boolean;
-                hasDownloadPermissions: boolean;
-            } = {
-                memberId: Number(user?.user.id),
-                role: "member",
-                hasMessagePermissions: false,
-                hasDownloadPermissions: false,
-            };
-            const response = await addMemberToGroup(body, groupId);
 
-            if (response.status === "fail") {
-                const failApiResponse = response as failResponse;
-                toast({
-                    title: "Error Joining Group",
-                    description: failApiResponse.message || "Something went wrong.",
-                    duration: 5000,
-                });
-            } else {
-                toast({
-                    title: "Joined Successfully",
-                    description: "You have successfully joined the group.",
-                    duration: 5000,
-                });
-            }
-        } catch (error) {
-            toast({
-                title: "Unexpected Error",
-                description: `An unexpected error ${error} occurred. Please try again.`,
-                duration: 5000,
-            });
-        }
-    };
+    const canManage = role === "admin" || role === "owner";
+    const isMember = role !== "none";
 
     return (
         <>
@@ -118,105 +41,92 @@ function LegacyGroupDropDownMenu({
                     <ThreeDotsIcon />
                 </DropdownMenuTrigger>
                 <DropdownMenuContent className="dark:bg-black dark:text-white">
-                    {myRole === "none" && (
-                        <DropdownMenuItem onClick={handleJoiningGroup}>Join Group</DropdownMenuItem>
-                    )}
-                    {myRole === "admin" && (
+                    {canManage && (
                         <DropdownMenuItem onClick={() => setIsAddMemberOpen(true)}>
                             Add Member
                         </DropdownMenuItem>
                     )}
-                    {myRole === "admin" && (
+                    {canManage && (
                         <DropdownMenuItem onClick={() => setIsEditMemberOpen(true)}>
                             Edit Member
                         </DropdownMenuItem>
                     )}
-                    {myRole === "admin" && (
+                    {canManage && (
                         <DropdownMenuItem onClick={() => setIsDeleteMemberOpen(true)}>
                             Delete Member
                         </DropdownMenuItem>
                     )}
-                    {myRole !== "none" && (
+                    {isMember && (
                         <DropdownMenuItem onClick={() => setIsMembersListOpen(true)}>
                             List of Group Members
                         </DropdownMenuItem>
                     )}
-
-                    {myRole !== "none" && (
+                    {isMember && (
                         <DropdownMenuItem onClick={() => setIsMuteNotificationsOpen(true)}>
                             Mute Notifications
                         </DropdownMenuItem>
                     )}
-                    {myRole === "admin" && (
+                    {canManage && (
                         <DropdownMenuItem onClick={() => setIsSettingsOpen(true)}>
                             Settings
                         </DropdownMenuItem>
                     )}
-                    {myRole === "admin" && (
+                    {canManage && (
                         <DropdownMenuItem onClick={() => setIsDeleteGroupOpen(true)}>
                             Delete Group
                         </DropdownMenuItem>
                     )}
-                    {myRole !== "none" && (
+                    {isMember && (
                         <DropdownMenuItem onClick={() => setIsLeaveGroupOpen(true)}>
                             Leave Group
                         </DropdownMenuItem>
                     )}
-                    {myRole === "admin" && <DropdownMenuItem>Send Announcement</DropdownMenuItem>}
+                    {canManage && <DropdownMenuItem>Send Announcement</DropdownMenuItem>}
                     <DropdownMenuItem>Forward Message</DropdownMenuItem>
                 </DropdownMenuContent>
             </DropdownMenu>
             <div className="hidden">
                 <AddMember
-                    groupId={groupId}
+                    chatId={chatId}
                     isOpen={isAddMemberOpen}
                     onClose={() => setIsAddMemberOpen(false)}
                 />
                 <GroupSettings
-                    name={name}
-                    imageURL={imageURL}
-                    groupId={groupId}
+                    chatId={chatId}
                     isOpen={isSettingsOpen}
-                    groupSize={groupSize}
-                    privacy={privacy}
                     onClose={() => setIsSettingsOpen(false)}
                 />
                 <GroupMembersList
-                    groupId={groupId}
+                    chatId={chatId}
                     isOpen={isMembersListOpen}
                     onClose={() => setIsMembersListOpen(false)}
                 />
                 <MuteNotification
-                    groupId={groupId}
+                    chatId={chatId}
                     isOpen={isMuteNotificationsOpen}
                     onClose={() => setIsMuteNotificationsOpen(false)}
                 />
                 <DeleteMember
+                    chatId={chatId}
                     isOpen={isDeleteMemberOpen}
                     onClose={() => setIsDeleteMemberOpen(false)}
-                    groupId={groupId}
                 />
                 <DeleteGroup
+                    chatId={chatId}
                     isOpen={isDeleteGroupOpen}
-                    groupId={groupId}
                     onClose={() => setIsDeleteGroupOpen(false)}
                 />
                 <EditMember
-                    groupId={groupId}
+                    chatId={chatId}
                     isOpen={isEditMemberOpen}
                     onClose={() => setIsEditMemberOpen(false)}
                 />
                 <LeaveGroup
-                    groupId={groupId}
+                    chatId={chatId}
                     isOpen={isLeaveGroupOpen}
                     onClose={() => setIsLeaveGroupOpen(false)}
                 />
             </div>
         </>
     );
-}
-
-export default function GroupDropDownMenu(props: GroupDropDownMenuProps) {
-    if (isManagedProps(props)) return <ManagedGroupDropDownMenu {...props} />;
-    return <LegacyGroupDropDownMenu {...props} />;
 }

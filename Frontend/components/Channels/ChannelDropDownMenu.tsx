@@ -15,7 +15,13 @@ import DeleteChannel from "./DeleteChannel";
 import EditMember from "./EditMember";
 import LeaveChannel from "./LeaveChannel";
 import DeleteMember from "./DeleteMember";
-type channelDropDownMenuProps = {
+
+type ManagedProps = {
+    chatId: string;
+    role: "none" | "member" | "admin" | "owner" | "subscriber";
+};
+
+type LegacyProps = {
     myRole: "admin" | "member" | "none";
     name: string;
     imageURL: string;
@@ -24,7 +30,31 @@ type channelDropDownMenuProps = {
     canAddComments: boolean;
     privacy: boolean;
 };
-export default function ChannelDropDownMenu({
+
+type ChannelDropDownMenuProps = ManagedProps | LegacyProps;
+
+function isManagedProps(props: ChannelDropDownMenuProps): props is ManagedProps {
+    return "chatId" in props;
+}
+
+function ManagedChannelDropDownMenu({ role }: ManagedProps) {
+    return (
+        <DropdownMenu>
+            <DropdownMenuTrigger>
+                <ThreeDotsIcon />
+            </DropdownMenuTrigger>
+            <DropdownMenuContent>
+                {role === "none" ? (
+                    <DropdownMenuItem>Join Channel</DropdownMenuItem>
+                ) : (
+                    <DropdownMenuItem>Channel actions</DropdownMenuItem>
+                )}
+            </DropdownMenuContent>
+        </DropdownMenu>
+    );
+}
+
+function LegacyChannelDropDownMenu({
     myRole,
     name,
     imageURL,
@@ -32,7 +62,7 @@ export default function ChannelDropDownMenu({
     inviteLink,
     canAddComments,
     privacy,
-}: channelDropDownMenuProps) {
+}: LegacyProps) {
     const [isAddSubscriberOpen, setIsAddSubscriberOpen] = useState(false);
     const [isSettingsOpen, setIsSettingsOpen] = useState(false);
     const [isDeleteChannelOpen, setIsDeleteChannelOpen] = useState(false);
@@ -156,4 +186,9 @@ export default function ChannelDropDownMenu({
             </div>
         </>
     );
+}
+
+export default function ChannelDropDownMenu(props: ChannelDropDownMenuProps) {
+    if (isManagedProps(props)) return <ManagedChannelDropDownMenu {...props} />;
+    return <LegacyChannelDropDownMenu {...props} />;
 }

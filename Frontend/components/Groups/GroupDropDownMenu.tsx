@@ -18,7 +18,13 @@ import DeleteGroup from "./DeleteGroup";
 import EditMember from "./EditMember";
 import LeaveGroup from "./LeaveGroup";
 import { useWhoAmI } from "@/store/user";
-type groupDropMenuProps = {
+
+type ManagedProps = {
+    chatId: string;
+    role: "none" | "member" | "admin" | "owner" | "subscriber";
+};
+
+type LegacyProps = {
     myRole: "none" | "admin" | "member";
     groupId: number;
     groupSize: number;
@@ -26,14 +32,38 @@ type groupDropMenuProps = {
     name: string;
     imageURL: string;
 };
-export default function GroupDropDownMenu({
+
+type GroupDropDownMenuProps = ManagedProps | LegacyProps;
+
+function isManagedProps(props: GroupDropDownMenuProps): props is ManagedProps {
+    return "chatId" in props;
+}
+
+function ManagedGroupDropDownMenu({ role }: ManagedProps) {
+    return (
+        <DropdownMenu>
+            <DropdownMenuTrigger>
+                <ThreeDotsIcon />
+            </DropdownMenuTrigger>
+            <DropdownMenuContent className="dark:bg-black dark:text-white">
+                {role === "none" ? (
+                    <DropdownMenuItem>Join Group</DropdownMenuItem>
+                ) : (
+                    <DropdownMenuItem>Group actions</DropdownMenuItem>
+                )}
+            </DropdownMenuContent>
+        </DropdownMenu>
+    );
+}
+
+function LegacyGroupDropDownMenu({
     name,
     imageURL,
     myRole,
     groupId,
     groupSize,
     privacy,
-}: groupDropMenuProps) {
+}: LegacyProps) {
     const [isAddMemberOpen, setIsAddMemberOpen] = useState(false);
     const [isSettingsOpen, setIsSettingsOpen] = useState(false);
     const [isDeleteGroupOpen, setIsDeleteGroupOpen] = useState(false);
@@ -184,4 +214,9 @@ export default function GroupDropDownMenu({
             </div>
         </>
     );
+}
+
+export default function GroupDropDownMenu(props: GroupDropDownMenuProps) {
+    if (isManagedProps(props)) return <ManagedGroupDropDownMenu {...props} />;
+    return <LegacyGroupDropDownMenu {...props} />;
 }

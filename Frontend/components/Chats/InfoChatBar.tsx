@@ -6,8 +6,6 @@ import Avatar from "../SideBar/Avatar";
 import { useChatStore } from "@/features/chat";
 import { useState, ReactNode } from "react";
 import Voicecall from "../Voicecalls/Voicecall";
-// import ChannelDropDownMenu from "../Channels/ChannelDropDownMenu";
-// import GroupDropDownMenu from "../Groups/GroupDropDownMenu";
 import PersonalDropDownMenu from "../PersonalChats/PersonalDropDownMenu";
 
 type InfoChatBarProps = {
@@ -102,8 +100,6 @@ function InfoChatBar({
         </>
     );
 }
-// InfoChatBar.ChannelDrop = <ChannelDropDownMenu />;
-// InfoChatBar.GroupDrop = <GroupDropDownMenu />;
 InfoChatBar.PersonalDrop = <PersonalDropDownMenu />;
 
 export default InfoChatBar;

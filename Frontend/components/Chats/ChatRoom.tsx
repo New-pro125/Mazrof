@@ -4,6 +4,7 @@ import { useEffect } from "react";
 
 import PersonalChat from "@/components/PersonalChats/PersonalChat";
 import { useChatActions, useChatStore } from "@/features/chat";
+import ManagedChatRoom from "./ManagedChatRoom";
 
 function ChatRoom() {
   const selected = useChatStore((state) => state.selectedChatRoom);
@@ -22,11 +23,8 @@ function ChatRoom() {
       } min-h-screen flex-1 overflow-hidden md:block`}
     >
       {selected?.type === "direct" && <PersonalChat />}
-      {selected && selected.type !== "direct" && (
-        <div className="p-4 text-center text-gray-500 dark:text-gray-400">
-          This chat type is not available yet.
-        </div>
-      )}
+      {selected?.type === "group" && <ManagedChatRoom chatType="group" />}
+      {selected?.type === "channel" && <ManagedChatRoom chatType="channel" />}
     </div>
   );
 }

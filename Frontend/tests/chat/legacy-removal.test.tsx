@@ -5,6 +5,11 @@ import ContactsList from "@/components/Contacts/ContactsList";
 import GlobalSearchContactsList from "@/components/GlobalSearch/ContactsList";
 import GroupChats from "@/components/Groups/GroupChats/GroupChats";
 
+jest.mock("@/components/Chats/ManagedChatRoom", () => ({
+  __esModule: true,
+  default: ({ chatType }: { chatType: string }) => <div data-testid="managed-chat-room">{chatType}</div>,
+}));
+
 describe("deferred chat views", () => {
   it("renders contacts as an empty state without legacy services", () => {
     render(<ContactsList />);
@@ -22,13 +27,16 @@ describe("deferred chat views", () => {
     expect(screen.getByText("No contacts found.")).toBeInTheDocument();
   });
 
-  it("renders group and channel rooms as unavailable", () => {
+  it("renders group and channel rooms through ManagedChatRoom", () => {
     render(
       <>
         <GroupChats />
         <ChannelChats />
       </>,
     );
-    expect(screen.getAllByText("This chat type is not available yet.")).toHaveLength(2);
+    const rooms = screen.getAllByTestId("managed-chat-room");
+    expect(rooms).toHaveLength(2);
+    expect(rooms[0]).toHaveTextContent("group");
+    expect(rooms[1]).toHaveTextContent("channel");
   });
 });

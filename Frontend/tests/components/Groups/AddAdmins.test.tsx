@@ -7,16 +7,21 @@ const CHAT_ID = "018f4e5a-7c2b-7c3d-8a1b-2c3d4e5f6a7b";
 
 jest.mock("@/features/chat", () => {
     const addMembers = jest.fn();
-    const useManagedChats = jest.fn(() => ({ members: [], addMembers }));
+    const refreshMembers = jest.fn();
+    const useManagedChats = jest.fn(() => ({ members: [], addMembers, refreshMembers }));
     return {
         __mockAddMembers: addMembers,
+        __mockRefreshMembers: refreshMembers,
         __mockUseManagedChats: useManagedChats,
         useManagedChats,
     };
 });
 
-const { __mockAddMembers: mockAddMembers, __mockUseManagedChats: mockUseManagedChats } =
-    jest.requireMock("@/features/chat");
+const {
+    __mockAddMembers: mockAddMembers,
+    __mockRefreshMembers: mockRefreshMembers,
+    __mockUseManagedChats: mockUseManagedChats,
+} = jest.requireMock("@/features/chat");
 
 jest.mock("@/shared/ui/dialog", () => {
     const React = require("react") as typeof import("react");
@@ -107,11 +112,11 @@ describe("AddMember", () => {
     beforeEach(() => {
         jest.clearAllMocks();
         mockAddMembers.mockResolvedValue({ ok: true, data: [] });
-        mockUseManagedChats.mockReturnValue({ members: [], addMembers: mockAddMembers });
+        mockUseManagedChats.mockReturnValue({ members: [], addMembers: mockAddMembers, refreshMembers: mockRefreshMembers });
     });
 
     it("renders existing members from the managed hook", () => {
-        mockUseManagedChats.mockReturnValue({ members: [alice], addMembers: mockAddMembers });
+        mockUseManagedChats.mockReturnValue({ members: [alice], addMembers: mockAddMembers, refreshMembers: mockRefreshMembers });
         render(<AddMember chatId={CHAT_ID} isOpen={true} onClose={onClose} />);
         expect(screen.getByText("Alice")).toBeInTheDocument();
     });
@@ -135,7 +140,7 @@ describe("AddMember", () => {
 
     it("rejects a ref that is already in the chat", async () => {
         const user = userEvent.setup();
-        mockUseManagedChats.mockReturnValue({ members: [alice], addMembers: mockAddMembers });
+        mockUseManagedChats.mockReturnValue({ members: [alice], addMembers: mockAddMembers, refreshMembers: mockRefreshMembers });
         render(<AddMember chatId={CHAT_ID} isOpen={true} onClose={onClose} />);
         await user.type(screen.getByLabelText("Members"), "@alice01");
         await user.click(screen.getByRole("button", { name: "Submit" }));

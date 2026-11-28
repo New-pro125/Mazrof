@@ -11,7 +11,7 @@ import {
     DialogClose,
 } from "@/shared/ui/dialog";
 import { Button } from "@/shared/ui/button";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 const memberSchema = z.object({
     userId: z.string().min(1, "Please select a member to delete."),
@@ -26,8 +26,12 @@ type DeleteMemberProps = {
 };
 
 export default function DeleteMember({ chatId, isOpen, onClose }: DeleteMemberProps) {
-    const { members, removeMember } = useManagedChats(chatId);
+    const { members, removeMember, refreshMembers } = useManagedChats(chatId);
     const [globalError, setError] = useState<string | null>(null);
+
+    useEffect(() => {
+        if (isOpen) void refreshMembers();
+    }, [isOpen, refreshMembers]);
 
     const {
         handleSubmit,

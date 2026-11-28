@@ -27,7 +27,7 @@ type EditMemberProps = {
 };
 
 export default function EditMember({ chatId, isOpen, onClose }: EditMemberProps) {
-    const { members, setMemberRole } = useManagedChats(chatId);
+    const { members, setMemberRole, refreshMembers } = useManagedChats(chatId);
     const [globalError, setError] = useState<string | null>(null);
 
     const {
@@ -50,8 +50,23 @@ export default function EditMember({ chatId, isOpen, onClose }: EditMemberProps)
         }
     }, [selectedUserId, members, setValue]);
 
+    useEffect(() => {
+        if (isOpen) void refreshMembers();
+    }, [isOpen, refreshMembers]);
+
+    const editableMembers = members.filter((member) => member.role !== "owner");
+
     const onSubmit: SubmitHandler<MemberFormInputs> = async ({ role, userId }) => {
         try {
+            const selectedMember = members.find((member) => member.userId === userId);
+            if (!selectedMember) {
+                setError("The selected member is no longer available.");
+                return;
+            }
+            if (selectedMember.role === "owner") {
+                setError("The owner's role cannot be edited.");
+                return;
+            }
             const result = await setMemberRole(chatId, userId, role === "admin");
             if ("error" in result) {
                 setError(result.error.message);
@@ -78,7 +93,7 @@ export default function EditMember({ chatId, isOpen, onClose }: EditMemberProps)
                             Select a user:
                         </p>
                         <div className="space-y-2">
-                            {members.map((member) => (
+                            {editableMembers.map((member) => (
                                 <div key={member.userId} className="flex items-center">
                                     <input
                                         type="radio"

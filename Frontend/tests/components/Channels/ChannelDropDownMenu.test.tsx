@@ -14,6 +14,7 @@ jest.mock("@/features/chat", () => {
         useManagedChats: () => ({
             members: [],
             addMembers,
+            refreshMembers: jest.fn(),
             removeMember: jest.fn(),
             setMemberRole: jest.fn(),
             leaveChat,

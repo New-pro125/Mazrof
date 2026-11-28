@@ -12,6 +12,7 @@ import {
 import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/input";
 import { Label } from "@/shared/ui/label";
+import { useEffect } from "react";
 import { useManagedChats } from "@/features/chat";
 import { memberRefSchema } from "@/features/chat/contract/managed-chat.inputs";
 
@@ -28,7 +29,11 @@ type AddMemberProps = {
 };
 
 export default function AddMember({ chatId, isOpen, onClose }: AddMemberProps) {
-    const { members, addMembers } = useManagedChats(chatId);
+    const { members, addMembers, refreshMembers } = useManagedChats(chatId);
+    useEffect(() => {
+        if (isOpen) void refreshMembers();
+    }, [isOpen, refreshMembers]);
+
     const {
         handleSubmit,
         register,

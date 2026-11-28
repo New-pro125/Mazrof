@@ -7,6 +7,7 @@ import {
     DialogFooter,
 } from "@/shared/ui/dialog";
 import { Button } from "@/shared/ui/button";
+import { useEffect } from "react";
 
 interface GroupMembersDialogProps {
     chatId: string;
@@ -15,7 +16,11 @@ interface GroupMembersDialogProps {
 }
 
 export default function GroupMembersDialog({ chatId, isOpen, onClose }: GroupMembersDialogProps) {
-    const { members } = useManagedChats(chatId);
+    const { members, refreshMembers } = useManagedChats(chatId);
+
+    useEffect(() => {
+        if (isOpen) void refreshMembers();
+    }, [isOpen, refreshMembers]);
 
     return (
         <Dialog open={isOpen} onOpenChange={onClose}>

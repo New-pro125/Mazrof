@@ -6,11 +6,17 @@ import GroupMembersDialog from "@/components/Groups/GroupMembersList";
 const CHAT_ID = "018f4e5a-7c2b-7c3d-8a1b-2c3d4e5f6a7b";
 
 jest.mock("@/features/chat", () => {
-    const useManagedChats = jest.fn(() => ({ members: [] }));
-    return { __mockUseManagedChats: useManagedChats, useManagedChats };
+    const refreshMembers = jest.fn();
+    const useManagedChats = jest.fn(() => ({ members: [], refreshMembers }));
+    return {
+        __mockRefreshMembers: refreshMembers,
+        __mockUseManagedChats: useManagedChats,
+        useManagedChats,
+    };
 });
 
-const { __mockUseManagedChats: mockUseManagedChats } = jest.requireMock("@/features/chat");
+const { __mockRefreshMembers: mockRefreshMembers, __mockUseManagedChats: mockUseManagedChats } =
+    jest.requireMock("@/features/chat");
 
 jest.mock("@/shared/ui/dialog", () => ({
     Dialog: ({
@@ -52,7 +58,7 @@ describe("GroupMembersDialog", () => {
 
     beforeEach(() => {
         jest.clearAllMocks();
-        mockUseManagedChats.mockReturnValue({ members: [alice] });
+        mockUseManagedChats.mockReturnValue({ members: [alice], refreshMembers: mockRefreshMembers });
     });
 
     it("renders managed chat members", () => {
@@ -62,9 +68,19 @@ describe("GroupMembersDialog", () => {
     });
 
     it("renders an empty member list", () => {
-        mockUseManagedChats.mockReturnValue({ members: [] });
+        mockUseManagedChats.mockReturnValue({ members: [], refreshMembers: mockRefreshMembers });
         render(<GroupMembersDialog chatId={CHAT_ID} isOpen={true} onClose={onClose} />);
         expect(screen.getByRole("list")).toBeEmptyDOMElement();
+    });
+
+    it("refreshes members when the dialog opens", () => {
+        const { rerender } = render(
+            <GroupMembersDialog chatId={CHAT_ID} isOpen={false} onClose={onClose} />,
+        );
+        expect(mockRefreshMembers).not.toHaveBeenCalled();
+
+        rerender(<GroupMembersDialog chatId={CHAT_ID} isOpen={true} onClose={onClose} />);
+        expect(mockRefreshMembers).toHaveBeenCalledTimes(1);
     });
 
     it("closes the dialog", async () => {

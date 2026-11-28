@@ -10,7 +10,7 @@ import { useState } from "react";
 import ChannelSettings from "./ChannelSettings";
 import { joinChannel } from "@/services/Channel";
 import { failResponse } from "@/types/api";
-import { toast } from "@/hooks/use-toast";
+import { toast } from "@/shared/ui/use-toast";
 import DeleteChannel from "./DeleteChannel";
 import EditMember from "./EditMember";
 import LeaveChannel from "./LeaveChannel";

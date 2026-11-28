@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { logout } from "@/services/User";
 import { useState } from "react";
 import { useSettingsPageType } from "@/store/settings";
-import { toast } from "@/hooks/use-toast";
+import { toast } from "@/shared/ui/use-toast";
 export function Logout() {
     const [isLoading, setIsLoading] = useState<boolean>(false);
     const { setPageName } = useSettingsPageType();

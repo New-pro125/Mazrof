@@ -2,14 +2,14 @@ import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
 import ForgetPasswordForm from "@/components/Auth/ForgetPasswordForm";
-import { toast } from "@/hooks/use-toast";
 import { resetPassword } from "@/services/User";
+import { toast } from "@/shared/ui/use-toast";
 
 jest.mock("../../../services/User/index", () => ({
     resetPassword: jest.fn(),
 }));
 
-jest.mock("../../../hooks/use-toast", () => ({
+jest.mock("../../../shared/ui/use-toast", () => ({
     toast: jest.fn(),
 }));
 

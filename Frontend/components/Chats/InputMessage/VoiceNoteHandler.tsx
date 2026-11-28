@@ -2,7 +2,7 @@
 
 import React, { useRef, useState } from "react";
 import { useIsRecording } from "@/store/inputMessage";
-import { toast } from "@/hooks/use-toast";
+import { toast } from "@/shared/ui/use-toast";
 import { getSocket } from "@/lib/socket";
 import { DeleteIcon, SendMsIcon, StopRecordingIcon, VoiceIcon } from "@/utils/icons";
 import { Card, CardContent } from "@/components/ui/card";

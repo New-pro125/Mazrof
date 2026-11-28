@@ -5,7 +5,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 
 import { failResponse, genericResponse, successResponse } from "@/types/api";
-import { toast } from "@/hooks/use-toast";
+import { toast } from "@/shared/ui/use-toast";
 import { resetPassword } from "@/services/User";
 export default function EmailInputForm() {
     const emailSchema = z.object({

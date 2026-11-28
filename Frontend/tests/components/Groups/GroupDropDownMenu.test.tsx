@@ -2,13 +2,13 @@ import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
 import GroupDropDownMenu from "@/components/Groups/GroupDropDownMenu";
-import { toast } from "@/hooks/use-toast";
 import { addMemberToGroup } from "@/services/Group";
+import { toast } from "@/shared/ui/use-toast";
 import { useWhoAmI } from "@/store/user";
 
 // Mock the services and hooks
 jest.mock("../../../services/Group");
-jest.mock("../../../hooks/use-toast");
+jest.mock("../../../shared/ui/use-toast");
 jest.mock("../../../store/user", () => ({
     useWhoAmI: jest.fn(),
 }));

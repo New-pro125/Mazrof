@@ -6,7 +6,7 @@ import { z } from "zod";
 import { useRouter, useSearchParams } from "next/navigation";
 import { changePassword } from "@/services/User";
 import { failResponse, genericResponse, successResponse } from "@/types/api";
-import { toast } from "@/hooks/use-toast";
+import { toast } from "@/shared/ui/use-toast";
 
 export default function ResetPasswordForm() {
     const passwordSchema = z

@@ -9,7 +9,7 @@ jest.mock("../../../services/Channel", () => ({
     updateChannelSettings: jest.fn(),
 }));
 
-jest.mock("../../../hooks/use-toast", () => ({
+jest.mock("../../../shared/ui/use-toast", () => ({
     toast: jest.fn(),
 }));
 

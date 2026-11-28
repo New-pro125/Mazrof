@@ -14,10 +14,10 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { failResponse, genericResponse } from "@/types/api";
 import { Keys } from "@/types/user";
 import { parsePhoneNumberFromString } from "libphonenumber-js";
-import { toast } from "@/hooks/use-toast";
+import { toast } from "@/shared/ui/use-toast";
 import { useOTPContext } from "@/store/OTPContext";
 // import ReCAPTCHA from "react-google-recaptcha";
-import { generateKeyPair } from "@/lib/encryption";
+import { generateKeyPair } from "@/shared/client/keys";
 
 // Zod schema for form validation
 const signUpSchema = z

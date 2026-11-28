@@ -1,6 +1,6 @@
 import { TextEncoder, TextDecoder } from "node:util";
 
-import { generateKeyPair, encryptMessage, decryptMessage } from "@/lib/encryption";
+import { generateKeyPair, encryptMessage, decryptMessage } from "@/shared/client/keys";
 
 // Add TextEncoder and TextDecoder to global scope for Node.js environment
 global.TextEncoder = TextEncoder;

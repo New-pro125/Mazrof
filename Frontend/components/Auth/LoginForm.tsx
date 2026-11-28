@@ -10,7 +10,7 @@ import Image from "next/image";
 // import { WhoAmI } from "@/types/user";
 import logo from "../../public/images/logo.jpg";
 import { failResponse, genericResponse, successResponse } from "@/types/api";
-import { toast } from "@/hooks/use-toast";
+import { toast } from "@/shared/ui/use-toast";
 import { LoginResponse } from "@/types/settings";
 const LoginSchema = z.object({
     email: z.string().email(),

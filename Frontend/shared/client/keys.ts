@@ -1,15 +1,17 @@
-import { Keys } from "@/types/user";
+export type KeyPair = { publicKey: string; privateKey: string };
 
 function toBase64(buffer: ArrayBuffer): string {
     return Buffer.from(buffer).toString("base64");
 }
 
-function fromBase64(base64: string): Uint8Array {
+function fromBase64(base64: string) {
     const decodedBuffer = Buffer.from(base64, "base64");
-    return new Uint8Array(decodedBuffer.buffer, decodedBuffer.byteOffset, decodedBuffer.byteLength);
+    const bytes = new Uint8Array(decodedBuffer.byteLength);
+    bytes.set(decodedBuffer);
+    return bytes;
 }
 
-export async function generateKeyPair(): Promise<Keys> {
+export async function generateKeyPair(): Promise<KeyPair> {
     try {
         const keyPair = await window.crypto.subtle.generateKey(
             {

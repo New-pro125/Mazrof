@@ -11,7 +11,7 @@ import GroupMembersList from "./GroupMembersList";
 import MuteNotification from "./MuteNotification";
 import { addMemberToGroup } from "@/services/Group";
 import { failResponse } from "@/types/api";
-import { toast } from "@/hooks/use-toast";
+import { toast } from "@/shared/ui/use-toast";
 import AddMember from "./AddMember";
 import DeleteMember from "./DeleteMember";
 import DeleteGroup from "./DeleteGroup";

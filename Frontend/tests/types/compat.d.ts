@@ -40,7 +40,7 @@ declare module "@/hooks/useUsers" {
     };
 }
 
-declare module "@/lib/encryption" {
+declare module "@/shared/client/keys" {
     export function generateKeyPair(...args: unknown[]): unknown;
     export function encryptMessage(...args: unknown[]): unknown;
     export function decryptMessage(...args: unknown[]): unknown;

@@ -18,10 +18,10 @@ jest.mock("../../services/User/index", () => ({
   resetPassword: jest.fn(),
   changePassword: jest.fn(),
 }));
-jest.mock("../../lib/encryption", () => ({
+jest.mock("../../shared/client/keys", () => ({
   generateKeyPair: jest.fn(async () => ({ publicKey: "pub", privateKey: "priv" })),
 }));
-jest.mock("../../hooks/use-toast", () => ({ toast: jest.fn() }));
+jest.mock("../../shared/ui/use-toast", () => ({ toast: jest.fn() }));
 
 describe("auth UI characterization (DOM must not change)", () => {
   it("login exposes the same controls, labels and oauth children", () => {

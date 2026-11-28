@@ -2,15 +2,15 @@ import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
 import ChannelDropDownMenu from "../../../components/Channels/ChannelDropDownMenu";
-import { toast } from "../../../hooks/use-toast";
 import { joinChannel } from "../../../services/Channel";
+import { toast } from "../../../shared/ui/use-toast";
 
 // Mock the dependencies
 jest.mock("../../../services/Channel", () => ({
     joinChannel: jest.fn(),
 }));
 
-jest.mock("../../../hooks/use-toast", () => ({
+jest.mock("../../../shared/ui/use-toast", () => ({
     toast: jest.fn(),
 }));
 

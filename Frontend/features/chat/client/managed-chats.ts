@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import type { ActionResult } from "@/shared/lib/action-result";
 
@@ -48,16 +48,19 @@ export function useManagedChats(chatId?: string) {
   const [members, setMembers] = useState<Member[]>([]);
   const [invite, setInvite] = useState<InviteMeta | InviteIssue | null>(null);
   const [pending, setPending] = useState(false);
+  const inFlightCount = useRef(0);
 
   const run = useCallback(
     async <T,>(work: () => Promise<ActionResult<T>>): Promise<ActionResult<T>> => {
+      inFlightCount.current += 1;
       setPending(true);
       try {
         const result = await work();
         if (isUnauthorizedResult(result)) void handleChatUnauthorized();
         return result;
       } finally {
-        setPending(false);
+        inFlightCount.current -= 1;
+        setPending(inFlightCount.current > 0);
       }
     },
     [],

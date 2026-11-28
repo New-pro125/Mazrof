@@ -84,4 +84,38 @@ describe("useManagedChats", () => {
     expect(listMembersAction).toHaveBeenCalledWith({ chatId: ID });
     expect(result.current.members).toEqual([]);
   });
+
+  it("keeps pending true until the last overlapping action settles", async () => {
+    let releaseFirst: (value: unknown) => void = () => {};
+    let releaseSecond: (value: unknown) => void = () => {};
+    const first = new Promise<unknown>((resolve) => {
+      releaseFirst = resolve;
+    });
+    const second = new Promise<unknown>((resolve) => {
+      releaseSecond = resolve;
+    });
+    (createGroupAction as jest.Mock).mockReturnValue(first);
+    (deleteChatAction as jest.Mock).mockReturnValue(second);
+    const { result } = renderHook(() => useManagedChats());
+
+    let firstRun: Promise<unknown> = Promise.resolve();
+    let secondRun: Promise<unknown> = Promise.resolve();
+    act(() => {
+      firstRun = result.current.createGroup({ title: "Team", members: [] });
+      secondRun = result.current.deleteChat(ID);
+    });
+    expect(result.current.pending).toBe(true);
+
+    await act(async () => {
+      releaseFirst({ ok: true, data: chat });
+      await firstRun;
+    });
+    expect(result.current.pending).toBe(true);
+
+    await act(async () => {
+      releaseSecond({ ok: true, data: null });
+      await secondRun;
+    });
+    expect(result.current.pending).toBe(false);
+  });
 });

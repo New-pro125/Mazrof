@@ -67,6 +67,30 @@ describe("chat domain", () => {
     expect(isTombstone(tombstone)).toBe(true);
   });
 
+  it("does not classify a live media message with a null body as a tombstone", () => {
+    const liveMediaMessage = {
+      ...baseMessage,
+      id: "018f4e5a-7c2b-7c3d-8a1b-2c3d4e5f6a82",
+      type: "media" as const,
+      body: null,
+      deletedAt: null,
+      media: {
+        mediaId: "018f4e5a-7c2b-7c3d-8a1b-2c3d4e5f6a83",
+        kind: "image",
+        contentType: "image/png",
+        sizeBytes: 1024,
+        caption: null,
+        durationMs: null,
+        width: 640,
+        height: 480,
+        downloadUrl: "/api/media/018f4e5a-7c2b-7c3d-8a1b-2c3d4e5f6a83",
+        expiresAt: "2026-12-28T10:05:00.000Z",
+      },
+    };
+
+    expect(isTombstone(liveMediaMessage)).toBe(false);
+  });
+
   it("reads the next cursor from pagination metadata", () => {
     expect(nextCursorFrom({ pagination: { nextCursor: "cursor-2" } })).toBe("cursor-2");
     expect(nextCursorFrom({ pagination: { nextCursor: null } })).toBeNull();

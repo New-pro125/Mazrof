@@ -79,7 +79,7 @@ export function displayNameFor(chat: Chat, viewerId: string): string {
 }
 
 export function isTombstone(message: Message): boolean {
-  return message.deletedAt !== null || message.body === null;
+  return message.deletedAt !== null;
 }
 
 export function nextCursorFrom(meta: PaginationMetaLike | undefined): string | null {

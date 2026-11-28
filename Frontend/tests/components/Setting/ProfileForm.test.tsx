@@ -81,4 +81,38 @@ describe("ProfileForm", () => {
       });
     });
   });
+
+  it("keeps a corrected field while a failed save is retried", async () => {
+    let resolveRetry: (() => void) | undefined;
+    const retry = new Promise<void>((resolve) => {
+      resolveRetry = resolve;
+    });
+    (updateProfile as jest.Mock)
+      .mockResolvedValueOnce({
+        status: "fail",
+        error: { statusCode: 500, message: "conflict" },
+      })
+      .mockImplementationOnce(() =>
+        retry.then(() => ({
+          status: "success",
+          data: { updatedUser: { email: "fixed@example.com" } },
+        })),
+      );
+
+    render(<ProfileForm />);
+    const emailInput = screen.getByDisplayValue("test@example.com");
+    const saveButton = screen.getAllByTitle("save")[0];
+
+    await userEvent.clear(emailInput);
+    await userEvent.type(emailInput, "broken@example.com");
+    await userEvent.click(saveButton);
+    expect(await screen.findByText("username and email must be unique")).toBeInTheDocument();
+
+    await userEvent.clear(emailInput);
+    await userEvent.type(emailInput, "fixed@example.com");
+    await userEvent.click(saveButton);
+
+    expect(screen.getByDisplayValue("fixed@example.com")).toBeInTheDocument();
+    resolveRetry?.();
+  });
 });

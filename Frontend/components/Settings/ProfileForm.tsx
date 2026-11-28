@@ -60,6 +60,7 @@ function ProfileForm() {
   const { user } = useWhoAmI();
   const fileInputRef = useRef<HTMLInputElement | null>(null); // Create a ref for the file input
   const [isError, setIsError] = useState(false);
+  const isErrorRef = useRef(isError);
   const { settings, setSettings } = useSettings();
   const {
     control,
@@ -156,7 +157,10 @@ function ProfileForm() {
     });
   };
   useEffect(() => {
-    if (settings && !isError) {
+    isErrorRef.current = isError;
+  }, [isError]);
+  useEffect(() => {
+    if (settings && !isErrorRef.current) {
       reset({
         email: settings.email,
         phone: settings.phone,
@@ -166,7 +170,7 @@ function ProfileForm() {
         bio: settings.bio,
       });
     }
-  }, [settings, reset, isError]);
+  }, [settings, reset]);
   return (
     <form className="flex h-full w-full flex-col gap-4">
       <div className="w-full">

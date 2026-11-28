@@ -21,6 +21,8 @@ export const chatViewDtoSchema = z
     description: z.string().nullable(),
     title: z.string().nullable(),
     unreadCount: z.number().int().nonnegative(),
+    muted: z.boolean().optional(),
+    muteExpiresAt: z.string().nullable().optional(),
     participants: z.array(chatParticipantDtoSchema),
     createdAt: z.string(),
     updatedAt: z.string(),

@@ -18,6 +18,8 @@ export type Chat = {
   participants: ChatParticipant[];
   createdAt: string;
   updatedAt: string;
+  muted?: boolean;
+  muteExpiresAt?: string | null;
 };
 
 export type MessageMedia = {

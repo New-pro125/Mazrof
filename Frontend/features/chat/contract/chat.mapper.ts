@@ -21,6 +21,8 @@ export function toChat(dto: ChatDto): Chat {
     })),
     createdAt: dto.createdAt,
     updatedAt: dto.updatedAt,
+    ...(dto.muted !== undefined ? { muted: dto.muted } : {}),
+    ...(dto.muteExpiresAt !== undefined ? { muteExpiresAt: dto.muteExpiresAt } : {}),
   };
 }
 

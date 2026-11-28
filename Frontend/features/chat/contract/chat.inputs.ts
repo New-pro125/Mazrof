@@ -27,6 +27,11 @@ export const markReadInputSchema = z.object({
   messageId: uuid.optional(),
 });
 export const listMessagesInputSchema = z.object({ chatId: uuid, cursor: uuid.optional() });
+export const searchMessagesInputSchema = z.object({
+  chatId: uuid,
+  q: z.string().trim().min(1).max(200),
+  cursor: uuid.optional(),
+});
 
 export type OpenDirectInput = z.infer<typeof openDirectInputSchema>;
 export type SendMessageInput = z.infer<typeof sendMessageInputSchema>;
@@ -35,6 +40,7 @@ export type DeleteMessageInput = z.infer<typeof deleteMessageInputSchema>;
 export type ForwardMessageInput = z.infer<typeof forwardMessageInputSchema>;
 export type MarkReadInput = z.infer<typeof markReadInputSchema>;
 export type ListMessagesInput = z.infer<typeof listMessagesInputSchema>;
+export type SearchMessagesInput = z.infer<typeof searchMessagesInputSchema>;
 
 const mediaKind = z.enum(["image", "video", "document", "voice_note"]);
 

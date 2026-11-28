@@ -5,6 +5,7 @@ import {
 } from "@/features/chat/contract/chat.dto";
 import {
   mediaInputFromFormData,
+  searchMessagesInputSchema,
   sendMediaInputSchema,
 } from "@/features/chat/contract/chat.inputs";
 import { toChat, toMessage } from "@/features/chat/contract/chat.mapper";
@@ -112,5 +113,29 @@ describe("chat media input contract", () => {
     expect(() => sendMediaInputSchema.parse({ ...mediaInputFromFormData(form), chatId: CHAT_ID })).toThrow();
     form.set("file", new File(["x"], "x.pdf", { type: "application/pdf" }));
     expect(() => sendMediaInputSchema.parse({ ...mediaInputFromFormData(form), chatId: "not-a-uuid" })).toThrow();
+  });
+});
+
+describe("chat search input contract", () => {
+  const CHAT_ID = "018f4e5a-7c2b-7c3d-8a1b-2c3d4e5f6a7b";
+  const CURSOR = "018f4e5a-7c2b-7c3d-8a1b-2c3d4e5f6a81";
+
+  it("trims the query and accepts an optional cursor", () => {
+    expect(
+      searchMessagesInputSchema.parse({ chatId: CHAT_ID, q: "  hello world  ", cursor: CURSOR }),
+    ).toEqual({ chatId: CHAT_ID, q: "hello world", cursor: CURSOR });
+    expect(searchMessagesInputSchema.parse({ chatId: CHAT_ID, q: "hello" })).toEqual({
+      chatId: CHAT_ID,
+      q: "hello",
+    });
+  });
+
+  it.each([
+    ["blank query", { chatId: CHAT_ID, q: "   " }],
+    ["overlong query", { chatId: CHAT_ID, q: "x".repeat(201) }],
+    ["invalid chat id", { chatId: "not-a-uuid", q: "hello" }],
+    ["invalid cursor", { chatId: CHAT_ID, q: "hello", cursor: "cursor-1" }],
+  ])("rejects %s", (_label, input) => {
+    expect(() => searchMessagesInputSchema.parse(input)).toThrow();
   });
 });

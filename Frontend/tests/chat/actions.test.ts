@@ -1,0 +1,92 @@
+import {
+  deleteMessageAction,
+  listMessagesAction,
+  markReadAction,
+  sendMessageAction,
+} from "@/features/chat/actions/chats";
+import { deleteText, markChatRead, sendText } from "@/features/chat/server/commands";
+import { listMessagesPage } from "@/features/chat/server/queries";
+import { AppError } from "@/shared/lib/errors";
+
+jest.mock("server-only", () => ({}), { virtual: true });
+jest.mock("@/features/chat/server/queries", () => ({ listMessagesPage: jest.fn() }));
+jest.mock("@/features/chat/server/commands", () => ({
+  deleteText: jest.fn(),
+  markChatRead: jest.fn(),
+  sendText: jest.fn(),
+}));
+
+const CHAT_ID = "018f4e5a-7c2b-7c3d-8a1b-2c3d4e5f6a7b";
+const MESSAGE_ID = "018f4e5a-7c2b-7c3d-8a1b-2c3d4e5f6a80";
+const message = {
+  id: MESSAGE_ID,
+  chatId: CHAT_ID,
+  senderId: "018f4e5a-7c2b-7c3d-8a1b-2c3d4e5f6a7c",
+  type: "text" as const,
+  body: "Hello",
+  replyToMessageId: null,
+  forwardedFromChatId: null,
+  forwardedFromMessageId: null,
+  forwardedFromTitle: null,
+  editedAt: null,
+  deletedAt: null,
+  createdAt: "2026-11-28T10:05:00.000Z",
+  readAt: null,
+  pinnedAt: null,
+  pinExpiresAt: null,
+  media: null,
+  mentions: [],
+};
+
+describe("chat actions", () => {
+  beforeEach(() => jest.clearAllMocks());
+
+  it("validates input and returns domain messages without tokens", async () => {
+    (sendText as jest.Mock).mockResolvedValue(message);
+
+    const result = await sendMessageAction({ chatId: CHAT_ID, body: "Hello" });
+
+    expect(result).toEqual({ ok: true, data: message });
+    expect(JSON.stringify(result)).not.toContain("accessToken");
+    expect(JSON.stringify(result)).not.toContain("refreshToken");
+  });
+
+  it("returns a validation error for empty bodies without calling the command", async () => {
+    const result = await sendMessageAction({ chatId: CHAT_ID, body: "   " });
+
+    expect(result.ok).toBe(false);
+    if ("error" in result) expect(result.error.code).toBe("VALIDATION");
+    expect(sendText).not.toHaveBeenCalled();
+  });
+
+  it("surfaces unauthorized errors without token details", async () => {
+    (listMessagesPage as jest.Mock).mockRejectedValue(
+      new AppError("UNAUTHORIZED", "Authentication required", 401),
+    );
+
+    const result = await listMessagesAction({ chatId: CHAT_ID });
+
+    expect(result.ok).toBe(false);
+    if ("error" in result) {
+      expect(result.error.code).toBe("UNAUTHORIZED");
+      expect(JSON.stringify(result)).not.toContain("token");
+    }
+  });
+
+  it("returns null for delete and the watermark for markRead", async () => {
+    (deleteText as jest.Mock).mockResolvedValue(null);
+    (markChatRead as jest.Mock).mockResolvedValue({
+      chatId: CHAT_ID,
+      lastReadMessageId: MESSAGE_ID,
+      lastReadAt: null,
+    });
+
+    await expect(deleteMessageAction({ chatId: CHAT_ID, messageId: MESSAGE_ID })).resolves.toEqual({
+      ok: true,
+      data: null,
+    });
+    await expect(
+      markReadAction({ chatId: CHAT_ID, messageId: MESSAGE_ID }),
+    ).resolves.toMatchObject({ ok: true, data: { chatId: CHAT_ID } });
+  });
+});

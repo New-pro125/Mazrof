@@ -1,0 +1,122 @@
+"use client";
+
+import { getSocket, type ChatSocketEvents, type SocketTransport } from "@/shared/client/socket";
+
+import { listChatsAction, listMessagesAction, sendMessageAction } from "../actions/chats";
+import { mergeMessages, type Message } from "../domain/chat";
+
+import { useChatStore } from "./chat-store";
+
+export type PollingTransport = SocketTransport & {
+  pollNow: () => Promise<void>;
+  pollChatNow: () => Promise<void>;
+  pollListNow: () => Promise<void>;
+};
+
+export function createPollingTransport(options: {
+  chatIntervalMs?: number;
+  listIntervalMs?: number;
+} = {}): PollingTransport {
+  const listeners = new Map<"message:receive", Set<(payload: Message) => void>>();
+  const chatTimer = options.chatIntervalMs ?? 5000;
+  const listTimer = options.listIntervalMs ?? 15000;
+  let chatHandle: ReturnType<typeof setInterval> | null = null;
+  let listHandle: ReturnType<typeof setInterval> | null = null;
+  let chatPolling = false;
+  let listPolling = false;
+
+  const notify = (message: Message) => {
+    for (const handler of listeners.get("message:receive") ?? []) handler(message);
+  };
+
+  const pollChatNow = async () => {
+    if (chatPolling) return;
+    chatPolling = true;
+    try {
+      const chatId = useChatStore.getState().selectedChatRoom?.id;
+      if (!chatId) return;
+      const result = await listMessagesAction({ chatId });
+      if (!result.ok) return;
+      const previous = useChatStore.getState().getMessages(chatId);
+      const hadHistory = previous.length > 0;
+      const merged = mergeMessages(previous, result.data.items);
+      useChatStore.getState().setMessages(chatId, merged);
+      useChatStore.getState().setCursor(chatId, result.data.nextCursor);
+      if (!hadHistory) return;
+      const before = new Map(previous.map((message) => [message.id, message]));
+      for (const message of merged) {
+        const old = before.get(message.id);
+        if (
+          !old ||
+          old.editedAt !== message.editedAt ||
+          old.deletedAt !== message.deletedAt ||
+          old.readAt !== message.readAt
+        ) {
+          notify(message);
+        }
+      }
+    } finally {
+      chatPolling = false;
+    }
+  };
+
+  const pollListNow = async () => {
+    if (listPolling) return;
+    listPolling = true;
+    try {
+      const result = await listChatsAction();
+      if (result.ok) useChatStore.getState().setChats(result.data);
+    } finally {
+      listPolling = false;
+    }
+  };
+
+  const pollNow = async () => {
+    await Promise.all([pollChatNow(), pollListNow()]);
+  };
+
+  return {
+    connect: () => {
+      if (!chatHandle) chatHandle = setInterval(() => void pollChatNow(), chatTimer);
+      if (!listHandle) listHandle = setInterval(() => void pollListNow(), listTimer);
+    },
+    disconnect: () => {
+      if (chatHandle) clearInterval(chatHandle);
+      if (listHandle) clearInterval(listHandle);
+      chatHandle = null;
+      listHandle = null;
+    },
+    emit: (event, payload) => {
+      if (event !== "message:sent") return;
+      const sent = payload as ChatSocketEvents["message:sent"];
+      void sendMessageAction({ chatId: sent.chatId, body: sent.body }).then((result) => {
+        if (!result.ok) {
+          for (const message of useChatStore.getState().getMessages(sent.chatId)) {
+            if (message.clientId === sent.clientId) {
+              useChatStore.getState().removeMessage(sent.chatId, message.id);
+            }
+          }
+          return;
+        }
+        const message: Message = { ...result.data, clientId: sent.clientId };
+        useChatStore.getState().upsertMessage(sent.chatId, message);
+        notify(message);
+      });
+    },
+    on: (event, handler) => {
+      if (event !== "message:receive") return () => undefined;
+      const set = listeners.get(event) ?? new Set();
+      const listener = handler as (payload: Message) => void;
+      set.add(listener);
+      listeners.set(event, set);
+      return () => set.delete(listener);
+    },
+    pollNow,
+    pollChatNow,
+    pollListNow,
+  };
+}
+
+export function getChatSocket(): PollingTransport {
+  return getSocket() as PollingTransport;
+}

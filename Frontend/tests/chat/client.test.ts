@@ -1,0 +1,116 @@
+import { act, renderHook } from "@testing-library/react";
+
+import { listChatsAction, listMessagesAction, sendMessageAction } from "@/features/chat/actions/chats";
+import { useChatStore } from "@/features/chat/client/chat-store";
+import { createPollingTransport } from "@/features/chat/client/polling-transport";
+
+jest.mock("@/features/chat/actions/chats", () => ({
+  listChatsAction: jest.fn(),
+  listMessagesAction: jest.fn(),
+  sendMessageAction: jest.fn(),
+}));
+
+const CHAT_ID = "018f4e5a-7c2b-7c3d-8a1b-2c3d4e5f6a7b";
+const MESSAGE_ID = "018f4e5a-7c2b-7c3d-8a1b-2c3d4e5f6a80";
+const makeMessage = (id: string, body: string) => ({
+  id,
+  chatId: CHAT_ID,
+  senderId: "018f4e5a-7c2b-7c3d-8a1b-2c3d4e5f6a7c",
+  type: "text" as const,
+  body,
+  replyToMessageId: null,
+  forwardedFromChatId: null,
+  forwardedFromMessageId: null,
+  forwardedFromTitle: null,
+  editedAt: null,
+  deletedAt: null,
+  createdAt: "2026-11-28T10:05:00.000Z",
+  readAt: null,
+  pinnedAt: null,
+  pinExpiresAt: null,
+  media: null,
+  mentions: [],
+});
+
+describe("chat client", () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    useChatStore.setState({
+      chats: [],
+      messagesByChat: {},
+      cursorByChat: {},
+      selectedChatRoom: null,
+      previousChatRoom: null,
+      watermarkByChat: {},
+    });
+  });
+
+  it("replaces an optimistic message when the transport receives the server copy", async () => {
+    (sendMessageAction as jest.Mock).mockResolvedValue({
+      ok: true,
+      data: { ...makeMessage(MESSAGE_ID, "Hello"), clientId: "client-1" },
+    });
+    act(() => {
+      useChatStore.getState().upsertMessage(CHAT_ID, {
+        ...makeMessage("client-1", "Hello"),
+        clientId: "client-1",
+      });
+    });
+
+    const transport = createPollingTransport({ chatIntervalMs: 100000, listIntervalMs: 100000 });
+    transport.emit("message:sent", {
+      chatId: CHAT_ID,
+      body: "Hello",
+      senderId: "018f4e5a-7c2b-7c3d-8a1b-2c3d4e5f6a7c",
+      clientId: "client-1",
+    });
+    await Promise.resolve();
+    await Promise.resolve();
+
+    expect(useChatStore.getState().messagesByChat[CHAT_ID].map((m) => m.id)).toEqual([MESSAGE_ID]);
+    transport.disconnect();
+  });
+
+  it("keeps last-good history when polling fails", async () => {
+    (listMessagesAction as jest.Mock).mockResolvedValue({ ok: false, error: { code: "UNAUTHORIZED", message: "Login again" } });
+    (listChatsAction as jest.Mock).mockResolvedValue({ ok: false, error: { code: "UNAUTHORIZED", message: "Login again" } });
+    act(() => {
+      useChatStore.getState().upsertMessage(CHAT_ID, makeMessage(MESSAGE_ID, "Hello"));
+    });
+
+    const transport = createPollingTransport({ chatIntervalMs: 100000, listIntervalMs: 100000 });
+    await transport.pollNow();
+
+    expect(useChatStore.getState().messagesByChat[CHAT_ID]).toHaveLength(1);
+    transport.disconnect();
+  });
+
+  it("stores chats and cursor from successful polls", async () => {
+    const chat = {
+      id: CHAT_ID,
+      type: "direct" as const,
+      visibility: null,
+      description: null,
+      title: null,
+      unreadCount: 1,
+      participants: [],
+      createdAt: "2026-11-28T10:00:00.000Z",
+      updatedAt: "2026-11-28T10:05:00.000Z",
+    };
+    (listChatsAction as jest.Mock).mockResolvedValue({ ok: true, data: [chat] });
+    (listMessagesAction as jest.Mock).mockResolvedValue({
+      ok: true,
+      data: { items: [makeMessage(MESSAGE_ID, "Hello")], nextCursor: "cursor-2" },
+    });
+    act(() => useChatStore.getState().setSelectedChat(chat));
+
+    const transport = createPollingTransport({ chatIntervalMs: 100000, listIntervalMs: 100000 });
+    await transport.pollNow();
+
+    expect(useChatStore.getState().chats).toEqual([chat]);
+    expect(useChatStore.getState().cursorByChat[CHAT_ID]).toBe("cursor-2");
+    const { result } = renderHook(() => useChatStore((s) => s.chats));
+    expect(result.current).toEqual([chat]);
+    transport.disconnect();
+  });
+});

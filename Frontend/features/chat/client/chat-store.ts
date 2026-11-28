@@ -1,0 +1,67 @@
+"use client";
+
+import { create } from "zustand";
+
+import { mergeMessages, type Chat, type Message, type ReadWatermark } from "../domain/chat";
+
+type ChatStore = {
+  chats: Chat[];
+  selectedChatRoom: Chat | null;
+  previousChatRoom: Chat | null;
+  messagesByChat: Record<string, Message[]>;
+  cursorByChat: Record<string, string | null>;
+  watermarkByChat: Record<string, ReadWatermark>;
+  setChats: (chats: Chat[]) => void;
+  setSelectedChat: (chat: Chat | null) => void;
+  setMessages: (chatId: string, messages: Message[]) => void;
+  prependMessages: (chatId: string, older: Message[]) => void;
+  upsertMessage: (chatId: string, message: Message) => void;
+  removeMessage: (chatId: string, messageId: string) => void;
+  setCursor: (chatId: string, cursor: string | null) => void;
+  setWatermark: (watermark: ReadWatermark) => void;
+  getChat: (chatId: string) => Chat | undefined;
+  getMessages: (chatId: string) => Message[];
+};
+
+export const useChatStore = create<ChatStore>((set, get) => ({
+  chats: [],
+  selectedChatRoom: null,
+  previousChatRoom: null,
+  messagesByChat: {},
+  cursorByChat: {},
+  watermarkByChat: {},
+  setChats: (chats) => set({ chats }),
+  setSelectedChat: (chat) =>
+    set((state) => ({ previousChatRoom: state.selectedChatRoom, selectedChatRoom: chat })),
+  setMessages: (chatId, messages) =>
+    set((state) => ({
+      messagesByChat: { ...state.messagesByChat, [chatId]: mergeMessages([], messages) },
+    })),
+  prependMessages: (chatId, older) =>
+    set((state) => ({
+      messagesByChat: {
+        ...state.messagesByChat,
+        [chatId]: mergeMessages(state.messagesByChat[chatId] ?? [], older),
+      },
+    })),
+  upsertMessage: (chatId, message) =>
+    set((state) => ({
+      messagesByChat: {
+        ...state.messagesByChat,
+        [chatId]: mergeMessages(state.messagesByChat[chatId] ?? [], [message]),
+      },
+    })),
+  removeMessage: (chatId, messageId) =>
+    set((state) => ({
+      messagesByChat: {
+        ...state.messagesByChat,
+        [chatId]: (state.messagesByChat[chatId] ?? []).filter((m) => m.id !== messageId),
+      },
+    })),
+  setCursor: (chatId, cursor) =>
+    set((state) => ({ cursorByChat: { ...state.cursorByChat, [chatId]: cursor } })),
+  setWatermark: (watermark) =>
+    set((state) => ({ watermarkByChat: { ...state.watermarkByChat, [watermark.chatId]: watermark } })),
+  getChat: (chatId) => get().chats.find((chat) => chat.id === chatId),
+  getMessages: (chatId) => get().messagesByChat[chatId] ?? [],
+}));

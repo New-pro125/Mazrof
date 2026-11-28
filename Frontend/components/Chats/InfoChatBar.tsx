@@ -8,12 +8,23 @@ import { useState, ReactNode } from "react";
 import Voicecall from "../Voicecalls/Voicecall";
 import PersonalDropDownMenu from "../PersonalChats/PersonalDropDownMenu";
 
+type InfoChatBarSearchProps = {
+    value: string;
+    onChange: (value: string) => void;
+    onSubmit: () => void;
+    onClose: () => void;
+    busy: boolean;
+    disabled?: boolean;
+    disabledReason?: string;
+};
+
 type InfoChatBarProps = {
     name: string;
     chatType: "personalChat" | "group" | "channel";
 
     imageURL?: string;
     lastSeen?: string;
+    search?: InfoChatBarSearchProps;
     children?: ReactNode; // Combine both InfoChatBarProps and InfoProps
 };
 
@@ -22,6 +33,7 @@ function InfoChatBar({
     imageURL,
     lastSeen,
     chatType = "personalChat",
+    search,
     children,
 }: InfoChatBarProps) {
     const clearSelectedChat = useChatStore((state) => state.setSelectedChat);
@@ -80,6 +92,48 @@ function InfoChatBar({
                     </div>
                 </div>
                 <div className="flex items-center gap-2">
+                    {search && (
+                        <form
+                            className="flex items-center gap-1"
+                            onSubmit={(event) => {
+                                event.preventDefault();
+                                search.onSubmit();
+                            }}
+                        >
+                            <input
+                                aria-label="Search messages"
+                                title={search.disabledReason}
+                                type="text"
+                                placeholder="Search messages"
+                                value={search.value}
+                                disabled={search.disabled}
+                                onChange={(event) => search.onChange(event.target.value)}
+                                className="w-40 rounded-full bg-[#f3f2f2] px-3 py-1 text-sm text-black focus:outline-none dark:bg-[#3E4146] dark:text-white"
+                                data-test="chat-search-input"
+                            />
+                            <button
+                                type="submit"
+                                aria-label="Submit search"
+                                disabled={search.disabled || search.busy}
+                                className="text-gray-400 hover:text-blue-500 disabled:opacity-50"
+                                data-test="chat-search-submit"
+                            >
+                                🔍
+                            </button>
+                            <button
+                                type="button"
+                                aria-label="Close search"
+                                onClick={search.onClose}
+                                className="text-gray-400 hover:text-blue-500"
+                                data-test="chat-search-close"
+                            >
+                                ✕
+                            </button>
+                            {search.disabled && search.disabledReason && (
+                                <span className="sr-only">{search.disabledReason}</span>
+                            )}
+                        </form>
+                    )}
                     <div className="call-bar" onClick={handleVideoCallClick}>
                         <a>
                             <span>

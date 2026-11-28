@@ -19,6 +19,7 @@ jest.mock("@/features/chat", () => ({
 jest.mock("@/shared/client/session", () => ({ useSession: jest.fn(() => ({ id: "viewer-1" })) }));
 
 const CHAT_ID = "018f4e5a-7c2b-7c3d-8a1b-2c3d4e5f6a7b";
+const MESSAGE_ID = "018f4e5a-7c2b-7c3d-8a1b-2c3d4e5f6a80";
 const chat = {
   id: CHAT_ID,
   type: "direct" as const,
@@ -34,6 +35,7 @@ const chat = {
 describe("ChatLayout", () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    Element.prototype.scrollIntoView = jest.fn();
     useChatStore.setState({ selectedChatRoom: chat });
   });
 
@@ -76,5 +78,36 @@ describe("ChatLayout", () => {
 
     expect(screen.getByText("notes.pdf")).toBeInTheDocument();
     expect(screen.getByText("Load older messages")).toBeInTheDocument();
+  });
+
+  it("marks and scrolls to a highlighted message", () => {
+    const { useMessages } = jest.requireMock("@/features/chat") as { useMessages: jest.Mock };
+    useMessages.mockReturnValue([
+      {
+        id: MESSAGE_ID,
+        chatId: CHAT_ID,
+        senderId: "viewer-1",
+        type: "text",
+        body: "Jump target",
+        replyToMessageId: null,
+        forwardedFromChatId: null,
+        forwardedFromMessageId: null,
+        forwardedFromTitle: null,
+        editedAt: null,
+        deletedAt: null,
+        createdAt: "2026-11-28T10:05:00.000Z",
+        readAt: null,
+        pinnedAt: null,
+        pinExpiresAt: null,
+        media: null,
+        mentions: [],
+      },
+    ]);
+
+    render(<ChatLayout highlightedMessageId={MESSAGE_ID} />);
+
+    const row = document.getElementById(`message-${MESSAGE_ID}`);
+    expect(row).toHaveClass("ring-2");
+    expect(Element.prototype.scrollIntoView).toHaveBeenCalled();
   });
 });

@@ -138,7 +138,7 @@ describe("auth client hooks", () => {
     expect(verifyMfaAction).not.toHaveBeenCalled();
   });
 
-  it("forwards resend messages for verifyAccount and returns a null no-op otherwise", async () => {
+  it("forwards resend to the right action for verifyAccount and resetPassword", async () => {
     const message = "A new verification code has been sent.";
     (resendVerificationAction as jest.Mock).mockResolvedValue({ ok: true, data: message });
     useOtpStore.getState().setOTPContext("verifyAccount", "a@b.test");
@@ -150,8 +150,20 @@ describe("auth client hooks", () => {
     expect(resendVerificationAction).toHaveBeenCalledTimes(1);
     expect(forwarded).toEqual({ ok: true, data: message });
 
+    const resetMessage = "If the email is registered, a reset code has been sent.";
+    (forgotPasswordAction as jest.Mock).mockResolvedValue({ ok: true, data: resetMessage });
     act(() => {
       useOtpStore.getState().setOTPContext("resetPassword", "a@b.test");
+    });
+    let resentReset: Awaited<ReturnType<ReturnType<typeof useVerification>["resend"]>> | undefined;
+    await act(async () => {
+      resentReset = await result.current.resend();
+    });
+    expect(forgotPasswordAction).toHaveBeenCalledWith({ email: "a@b.test" });
+    expect(resentReset).toEqual({ ok: true, data: resetMessage });
+
+    act(() => {
+      useOtpStore.getState().setOTPContext("", "");
     });
     let noop: Awaited<ReturnType<ReturnType<typeof useVerification>["resend"]>> | undefined;
     await act(async () => {
@@ -159,6 +171,7 @@ describe("auth client hooks", () => {
     });
     expect(noop).toEqual({ ok: true, data: null });
     expect(resendVerificationAction).toHaveBeenCalledTimes(1);
+    expect(forgotPasswordAction).toHaveBeenCalledTimes(1);
   });
 
   it("generates keys in the browser and sends them with signup values", async () => {

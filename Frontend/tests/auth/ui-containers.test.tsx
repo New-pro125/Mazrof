@@ -145,4 +145,23 @@ describe("auth containers", () => {
     expect(await screen.findByTestId("root-error")).toHaveTextContent("Invalid or expired code");
     expect(push).not.toHaveBeenCalled();
   });
+
+  it("surfaces a failed reset-code resend in the existing root-error element", async () => {
+    const resend = jest.fn(async () => ({
+      ok: false,
+      error: { code: "HTTP_ERROR", message: "Unable to resend code" },
+    }));
+    (useVerification as jest.Mock).mockReturnValue({
+      submit: jest.fn(async () => ({ ok: true, data: null })),
+      submitResetOtp,
+      resend,
+    });
+    useOtpStore.getState().setOTPContext("resetPassword", "a@b.test");
+    render(<VerificationContainer />);
+
+    await userEvent.click(screen.getByRole("button", { name: "Resend OTP" }));
+
+    expect(await screen.findByTestId("root-error")).toHaveTextContent("Unable to resend code");
+    expect(resend).toHaveBeenCalledTimes(1);
+  });
 });

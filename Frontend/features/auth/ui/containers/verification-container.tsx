@@ -57,7 +57,11 @@ export function VerificationContainer() {
         router.push("/");
       }}
       onResend={() => {
-        void verification.resend();
+        void verification.resend().then((result) => {
+          if ("error" in result) {
+            setError("root", { type: "manual", message: result.error.message });
+          }
+        });
       }}
     />
   );

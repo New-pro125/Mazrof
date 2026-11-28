@@ -2,7 +2,7 @@
 
 import type { ActionResult } from "@/shared/lib/action-result";
 
-import { verifyPasswordOtpAction } from "../actions/password";
+import { forgotPasswordAction, verifyPasswordOtpAction } from "../actions/password";
 import {
   resendVerificationAction,
   verifyEmailAction,
@@ -33,6 +33,7 @@ export function useVerification(): VerificationApi {
     },
     async resend() {
       if (OTPContext === "verifyAccount") return resendVerificationAction();
+      if (OTPContext === "resetPassword") return forgotPasswordAction({ email });
       return { ok: true, data: null };
     },
   };

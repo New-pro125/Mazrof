@@ -18,12 +18,14 @@ import {
 import type { Chat, Message, Paged, ReadWatermark } from "../domain/chat";
 
 import { useChatStore } from "./chat-store";
+import { handleChatUnauthorized, isUnauthorizedResult } from "./session-expiry";
 
 export function useChats(): Chat[] {
   const chats = useChatStore((state) => state.chats);
   useEffect(() => {
     void listChatsAction().then((result) => {
       if (result.ok) useChatStore.getState().setChats(result.data);
+      else if (isUnauthorizedResult(result)) void handleChatUnauthorized();
     });
   }, []);
   return chats;
@@ -86,12 +88,13 @@ export function useChatActions(session?: SessionUser | null) {
     if (result.ok && result.data) {
       useChatStore.getState().prependMessages(chatId, result.data.items);
       useChatStore.getState().setCursor(chatId, result.data.nextCursor);
-    }
+    } else if (isUnauthorizedResult(result)) void handleChatUnauthorized();
   }, []);
 
   const markRead = useCallback(async (chatId: string, messageId?: string): Promise<ActionResult<ReadWatermark>> => {
     const result = await markReadAction({ chatId, messageId });
     if (result.ok) useChatStore.getState().setWatermark(result.data);
+    else if (isUnauthorizedResult(result)) void handleChatUnauthorized();
     return result;
   }, []);
 
@@ -99,6 +102,7 @@ export function useChatActions(session?: SessionUser | null) {
     async (chatId: string, messageId: string, body: string): Promise<ActionResult<Message>> => {
       const result = await editMessageAction({ chatId, messageId, body });
       if (result.ok) useChatStore.getState().upsertMessage(chatId, result.data);
+      else if (isUnauthorizedResult(result)) void handleChatUnauthorized();
       return result;
     },
     [],
@@ -113,7 +117,7 @@ export function useChatActions(session?: SessionUser | null) {
           .getState()
           .upsertMessage(chatId, { ...message, body: null, deletedAt: new Date().toISOString() });
       }
-    }
+    } else if (isUnauthorizedResult(result)) void handleChatUnauthorized();
     return result;
   }, []);
 
@@ -121,6 +125,7 @@ export function useChatActions(session?: SessionUser | null) {
     async (chatId: string, messageId: string, targetChatId: string): Promise<ActionResult<Message>> => {
       const result = await forwardMessageAction({ chatId, messageId, targetChatId });
       if (result.ok) useChatStore.getState().upsertMessage(result.data.chatId, result.data);
+      else if (isUnauthorizedResult(result)) void handleChatUnauthorized();
       return result;
     },
     [],

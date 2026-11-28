@@ -2,6 +2,7 @@ import { createElement } from "react";
 
 import { act, render, renderHook, waitFor } from "@testing-library/react";
 
+import { logoutAction } from "@/features/auth";
 import { listChatsAction, listMessagesAction, markReadAction, sendMessageAction } from "@/features/chat/actions/chats";
 import { useChatStore } from "@/features/chat/client/chat-store";
 import { ChatSyncProvider } from "@/features/chat/client/chat-sync-provider";
@@ -9,6 +10,7 @@ import { useMessages } from "@/features/chat/client/hooks";
 import { createPollingTransport, getChatSocket } from "@/features/chat/client/polling-transport";
 import { createDisconnectedTransport, getSocket, setSocketTransport } from "@/shared/client/socket";
 
+jest.mock("@/features/auth", () => ({ logoutAction: jest.fn() }));
 jest.mock("@/features/chat/actions/chats", () => ({
   listChatsAction: jest.fn(),
   listMessagesAction: jest.fn(),
@@ -55,6 +57,11 @@ describe("chat client", () => {
 
   beforeEach(() => {
     jest.clearAllMocks();
+    (listChatsAction as jest.Mock).mockResolvedValue({ ok: true, data: [] });
+    (markReadAction as jest.Mock).mockResolvedValue({
+      ok: true,
+      data: { chatId: CHAT_ID, lastReadMessageId: MESSAGE_ID, lastReadAt: null },
+    });
     useChatStore.setState({
       chats: [],
       messagesByChat: {},
@@ -110,6 +117,62 @@ describe("chat client", () => {
 
     expect(useChatStore.getState().messagesByChat[CHAT_ID]).toHaveLength(1);
     transport.disconnect();
+  });
+
+  it("marks the latest visible message read and refreshes the chat list after a successful poll", async () => {
+    const watermark = {
+      chatId: CHAT_ID,
+      lastReadMessageId: MESSAGE_ID,
+      lastReadAt: "2026-11-28T10:06:00.000Z",
+    };
+    (listChatsAction as jest.Mock).mockResolvedValue({ ok: true, data: [CHAT] });
+    (listMessagesAction as jest.Mock).mockResolvedValue({
+      ok: true,
+      data: { items: [makeMessage(MESSAGE_ID, "Hello")], nextCursor: "cursor-2" },
+    });
+    (markReadAction as jest.Mock).mockResolvedValue({ ok: true, data: watermark });
+    act(() => useChatStore.getState().setSelectedChat(CHAT));
+
+    const transport = createPollingTransport({ chatIntervalMs: 100000, listIntervalMs: 100000 });
+    await transport.pollChatNow();
+
+    expect(markReadAction).toHaveBeenCalledWith({ chatId: CHAT_ID, messageId: MESSAGE_ID });
+    expect(useChatStore.getState().watermarkByChat[CHAT_ID]).toEqual(watermark);
+    await waitFor(() => expect(useChatStore.getState().chats).toEqual([CHAT]));
+    transport.disconnect();
+  });
+
+  it("logs out and redirects on unauthorized polling while keeping last-good history", async () => {
+    const originalLocation = Object.getOwnPropertyDescriptor(window, "location");
+    Object.defineProperty(window, "location", {
+      configurable: true,
+      value: { assign: jest.fn() },
+    });
+    const assignSpy = jest.spyOn(window.location, "assign");
+    try {
+      (logoutAction as jest.Mock).mockResolvedValue({ ok: true, data: null });
+      (listMessagesAction as jest.Mock).mockResolvedValue({
+        ok: false,
+        error: { code: "UNAUTHORIZED", message: "Login again" },
+      });
+      (listChatsAction as jest.Mock).mockResolvedValue({
+        ok: false,
+        error: { code: "UNAUTHORIZED", message: "Login again" },
+      });
+      act(() => useChatStore.getState().upsertMessage(CHAT_ID, makeMessage(MESSAGE_ID, "Hello")));
+      act(() => useChatStore.getState().setSelectedChat(CHAT));
+
+      const transport = createPollingTransport({ chatIntervalMs: 100000, listIntervalMs: 100000 });
+      await transport.pollNow();
+
+      await waitFor(() => expect(logoutAction).toHaveBeenCalled());
+      expect(assignSpy).toHaveBeenCalledWith("/login");
+      expect(useChatStore.getState().messagesByChat[CHAT_ID]).toHaveLength(1);
+      transport.disconnect();
+    } finally {
+      assignSpy.mockRestore();
+      if (originalLocation) Object.defineProperty(window, "location", originalLocation);
+    }
   });
 
   it("stores chats and cursor from successful polls", async () => {

@@ -1,5 +1,6 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
 
+import { logoutAction } from "@/features/auth";
 import {
   deleteMessageAction,
   editMessageAction,
@@ -15,6 +16,7 @@ import {
   setSocketTransport,
 } from "@/shared/client/socket";
 
+jest.mock("@/features/auth", () => ({ logoutAction: jest.fn() }));
 jest.mock("@/shared/client/session", () => ({ useSession: jest.fn(() => ({ id: "viewer-1" })) }));
 jest.mock("@/features/chat/actions/chats", () => ({
   listChatsAction: jest.fn(),
@@ -85,6 +87,33 @@ describe("chat write flows", () => {
     });
 
     emitSpy.mockRestore();
+  });
+
+  it("returns an unauthorized write error and logs out with a redirect to /login", async () => {
+    const originalLocation = Object.getOwnPropertyDescriptor(window, "location");
+    Object.defineProperty(window, "location", {
+      configurable: true,
+      value: { assign: jest.fn() },
+    });
+    const assignSpy = jest.spyOn(window.location, "assign");
+    try {
+      (logoutAction as jest.Mock).mockResolvedValue({ ok: true, data: null });
+      const error = { code: "UNAUTHORIZED" as const, message: "Login again" };
+      (editMessageAction as jest.Mock).mockResolvedValue({ ok: false, error });
+      const { result } = renderHook(() => useChatActions(null));
+
+      let returned: { ok: boolean; error?: unknown } | undefined;
+      await act(async () => {
+        returned = await result.current.editMessage(CHAT_ID, MESSAGE_ID, "Edited");
+      });
+
+      expect(returned).toEqual({ ok: false, error });
+      await waitFor(() => expect(logoutAction).toHaveBeenCalled());
+      expect(assignSpy).toHaveBeenCalledWith("/login");
+    } finally {
+      assignSpy.mockRestore();
+      if (originalLocation) Object.defineProperty(window, "location", originalLocation);
+    }
   });
 
   it("replaces an edited message from the action result", async () => {

@@ -2,10 +2,11 @@
 
 import { getSocket, type ChatSocketEvents, type SocketTransport } from "@/shared/client/socket";
 
-import { listChatsAction, listMessagesAction, sendMessageAction } from "../actions/chats";
+import { listChatsAction, listMessagesAction, markReadAction, sendMessageAction } from "../actions/chats";
 import { mergeMessages, type Message } from "../domain/chat";
 
 import { useChatStore } from "./chat-store";
+import { handleChatUnauthorized, isUnauthorizedResult } from "./session-expiry";
 
 export type PollingTransport = SocketTransport & {
   pollNow: () => Promise<void>;
@@ -36,7 +37,10 @@ export function createPollingTransport(options: {
       const chatId = useChatStore.getState().selectedChatRoom?.id;
       if (!chatId) return;
       const result = await listMessagesAction({ chatId });
-      if (!result.ok) return;
+      if (!result.ok) {
+        if (isUnauthorizedResult(result)) void handleChatUnauthorized();
+        return;
+      }
       const previous = useChatStore.getState().getMessages(chatId);
       const hadHistory = previous.length > 0;
       const merged = mergeMessages(previous, result.data.items);
@@ -44,6 +48,16 @@ export function createPollingTransport(options: {
       // Keep an older-page cursor established by loadOlder; a poll only refreshes page 1.
       if (useChatStore.getState().cursorByChat[chatId] == null) {
         useChatStore.getState().setCursor(chatId, result.data.nextCursor);
+      }
+      const lastMessageId = merged.at(-1)?.id;
+      const markResult = await markReadAction(
+        lastMessageId ? { chatId, messageId: lastMessageId } : { chatId },
+      );
+      if (markResult.ok) {
+        useChatStore.getState().setWatermark(markResult.data);
+        void pollListNow();
+      } else if (isUnauthorizedResult(markResult)) {
+        void handleChatUnauthorized();
       }
       if (!hadHistory) return;
       const before = new Map(previous.map((message) => [message.id, message]));
@@ -69,13 +83,15 @@ export function createPollingTransport(options: {
     try {
       const result = await listChatsAction();
       if (result.ok) useChatStore.getState().setChats(result.data);
+      else if (isUnauthorizedResult(result)) void handleChatUnauthorized();
     } finally {
       listPolling = false;
     }
   };
 
   const pollNow = async () => {
-    await Promise.all([pollChatNow(), pollListNow()]);
+    await pollChatNow();
+    await pollListNow();
   };
 
   return {
@@ -99,6 +115,7 @@ export function createPollingTransport(options: {
               useChatStore.getState().removeMessage(sent.chatId, message.id);
             }
           }
+          if (isUnauthorizedResult(result)) void handleChatUnauthorized();
           return;
         }
         const message: Message = { ...result.data, clientId: sent.clientId };

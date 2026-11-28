@@ -144,14 +144,14 @@ export const sendMessageBE = (
         replyTo: undefined, // or null (the message id to which this message is a reply)
         receiverId: selectedChatRoom?.id ? undefined : selectedChatRoom?.secondUser?.id,
         inputMessageMentions: undefined,
-        senderId: user?.user.id,
+        senderId: user?.user.id as unknown as number,
     };
     console.log("send message",message);
     // untill return
     setMessage(
         { ...message, id: -1, createdAt: getTimeWithAddedHours(2) },
         selectedChatRoom?.id as number,
-        user?.user?.id as number
+        user?.user?.id as unknown as number
     );
     socket?.emit("message:sent", message);
 };

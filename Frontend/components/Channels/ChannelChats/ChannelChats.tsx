@@ -33,7 +33,7 @@ function ChannelChats() {
             </div>
         );
     if (!loading && members.length > 0) {
-        const myMemberData = members.find((member: ChannelMember) => member.userId === myId);
+        const myMemberData = members.find((member: ChannelMember) => String(member.userId) === String(myId));
         if (myMemberData) {
             role = myMemberData.role === "admin" ? "admin" : "member";
         }

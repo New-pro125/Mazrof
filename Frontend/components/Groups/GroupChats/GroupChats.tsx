@@ -35,7 +35,7 @@ function GroupChats() {
             </div>
         );
     if (!loading && members.length > 0) {
-        const myMemberData = members.find((member: GroupMember) => member.userId === myId);
+        const myMemberData = members.find((member: GroupMember) => String(member.userId) === String(myId));
         if (myMemberData) {
             role = myMemberData.role === "admin" ? "admin" : "member";
             hasMessagePermissions = myMemberData.hasMessagePermissions;

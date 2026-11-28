@@ -13,6 +13,8 @@ import "@testing-library/jest-dom";
 
 // Mock message data
 const mockMessage = {
+    id: "018f4e5a-7c2b-7c3d-8a1b-2c3d4e5f6a01",
+    chatId: "018f4e5a-7c2b-7c3d-8a1b-2c3d4e5f6a02",
     text: "Hello, world!",
     createdAt: new Date().toISOString(),
     imageUrl: ["https://example.com/image1.jpg", "https://example.com/image2.jpg"],

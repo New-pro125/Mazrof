@@ -1,5 +1,10 @@
-import { VerificationContainer } from "@/features/auth";
+import { FormLoading, VerificationContainer } from "@/features/auth";
+import { Suspense } from "react";
 
 export default function VerificationPage() {
-  return <VerificationContainer />;
+  return (
+    <Suspense fallback={<FormLoading />}>
+      <VerificationContainer />
+    </Suspense>
+  );
 }

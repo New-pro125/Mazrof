@@ -28,6 +28,7 @@ export {
   listChatsAction,
   listMessagesAction,
   markReadAction,
+  searchMessagesAction,
   openDirectAction,
   sendMessageAction,
 } from "./actions/chats";

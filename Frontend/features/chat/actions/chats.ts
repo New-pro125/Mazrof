@@ -12,6 +12,7 @@ import {
   markReadInputSchema,
   mediaInputFromFormData,
   openDirectInputSchema,
+  searchMessagesInputSchema,
   sendMediaInputSchema,
   sendMessageInputSchema,
 } from "../contract/chat.inputs";
@@ -25,7 +26,7 @@ import {
   sendText,
   sendUploadedMedia,
 } from "../server/commands";
-import { listChats, listMessagesPage } from "../server/queries";
+import { listChats, listMessagesPage, searchMessagesPage } from "../server/queries";
 
 function toActionFailure(error: unknown): ActionError {
   if (error instanceof ZodError) {
@@ -129,6 +130,22 @@ export async function markReadAction(input: {
   try {
     const parsed = markReadInputSchema.parse(input);
     return { ok: true, data: await markChatRead(parsed.chatId, parsed.messageId) };
+  } catch (error) {
+    return { ok: false, error: toActionFailure(error) };
+  }
+}
+
+export async function searchMessagesAction(input: {
+  chatId: string;
+  q: string;
+  cursor?: string;
+}): Promise<ActionResult<Paged<Message>>> {
+  try {
+    const parsed = searchMessagesInputSchema.parse(input);
+    return {
+      ok: true,
+      data: await searchMessagesPage(parsed.chatId, parsed.q, parsed.cursor),
+    };
   } catch (error) {
     return { ok: false, error: toActionFailure(error) };
   }

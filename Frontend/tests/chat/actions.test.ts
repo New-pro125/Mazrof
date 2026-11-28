@@ -2,6 +2,7 @@ import {
   deleteMessageAction,
   listMessagesAction,
   markReadAction,
+  searchMessagesAction,
   sendMediaMessageAction,
   sendMessageAction,
 } from "@/features/chat/actions/chats";
@@ -11,11 +12,14 @@ import {
   sendText,
   sendUploadedMedia,
 } from "@/features/chat/server/commands";
-import { listMessagesPage } from "@/features/chat/server/queries";
+import { listMessagesPage, searchMessagesPage } from "@/features/chat/server/queries";
 import { AppError } from "@/shared/lib/errors";
 
 jest.mock("server-only", () => ({}), { virtual: true });
-jest.mock("@/features/chat/server/queries", () => ({ listMessagesPage: jest.fn() }));
+jest.mock("@/features/chat/server/queries", () => ({
+  listMessagesPage: jest.fn(),
+  searchMessagesPage: jest.fn(),
+}));
 jest.mock("@/features/chat/server/commands", () => ({
   deleteText: jest.fn(),
   markChatRead: jest.fn(),
@@ -126,5 +130,46 @@ describe("chat actions", () => {
     expect(result.ok).toBe(false);
     if ("error" in result) expect(result.error.code).toBe("VALIDATION");
     expect(sendUploadedMedia).not.toHaveBeenCalled();
+  });
+
+  it("searches messages with trimmed query and returns token-free domain data", async () => {
+    const page = { items: [message], nextCursor: "018f4e5a-7c2b-7c3d-8a1b-2c3d4e5f6a81" };
+    (searchMessagesPage as jest.Mock).mockResolvedValue(page);
+
+    const result = await searchMessagesAction({
+      chatId: CHAT_ID,
+      q: "  hello  ",
+      cursor: "018f4e5a-7c2b-7c3d-8a1b-2c3d4e5f6a81",
+    });
+
+    expect(result).toEqual({ ok: true, data: page });
+    expect(searchMessagesPage).toHaveBeenCalledWith(
+      CHAT_ID,
+      "hello",
+      "018f4e5a-7c2b-7c3d-8a1b-2c3d4e5f6a81",
+    );
+    expect(JSON.stringify(result)).not.toContain("token");
+  });
+
+  it("rejects blank search queries before calling the query", async () => {
+    const result = await searchMessagesAction({ chatId: CHAT_ID, q: "   " });
+
+    expect(result.ok).toBe(false);
+    if ("error" in result) expect(result.error.code).toBe("VALIDATION");
+    expect(searchMessagesPage).not.toHaveBeenCalled();
+  });
+
+  it("surfaces unauthorized search errors without token details", async () => {
+    (searchMessagesPage as jest.Mock).mockRejectedValue(
+      new AppError("UNAUTHORIZED", "Authentication required", 401),
+    );
+
+    const result = await searchMessagesAction({ chatId: CHAT_ID, q: "hello" });
+
+    expect(result.ok).toBe(false);
+    if ("error" in result) {
+      expect(result.error.code).toBe("UNAUTHORIZED");
+      expect(JSON.stringify(result)).not.toContain("token");
+    }
   });
 });

@@ -16,7 +16,7 @@ import {
   getSocket,
   setSocketTransport,
 } from "@/shared/client/socket";
-import { toast } from "@/shared/ui/use-toast";
+import { toast } from "@/shared/client/use-toast";
 
 jest.mock("@/features/auth", () => ({ logoutAction: jest.fn() }));
 jest.mock("@/shared/client/session", () => ({ useSession: jest.fn(() => ({ id: "viewer-1" })) }));
@@ -30,7 +30,7 @@ jest.mock("@/features/chat/actions/chats", () => ({
   editMessageAction: jest.fn(),
   forwardMessageAction: jest.fn(),
 }));
-jest.mock("@/shared/ui/use-toast", () => ({ toast: jest.fn() }));
+jest.mock("@/shared/client/use-toast", () => ({ toast: jest.fn() }));
 
 const CHAT_ID = "018f4e5a-7c2b-7c3d-8a1b-2c3d4e5f6a7b";
 const MESSAGE_ID = "018f4e5a-7c2b-7c3d-8a1b-2c3d4e5f6a80";

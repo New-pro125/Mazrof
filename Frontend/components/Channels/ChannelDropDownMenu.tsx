@@ -2,7 +2,7 @@ import { useState } from "react";
 
 import GroupMembersList from "@/components/Groups/GroupMembersList";
 import MuteNotification from "@/components/Groups/MuteNotification";
-import type { ManagedChatViewerRole } from "@/features/chat/domain/managed-chat";
+import type { ManagedChatViewerRole } from "@/features/chat";
 import {
     DropdownMenu,
     DropdownMenuContent,

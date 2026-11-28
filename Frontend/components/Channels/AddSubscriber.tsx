@@ -5,8 +5,7 @@ import { Loader2 } from "lucide-react";
 import { useForm, SubmitHandler } from "react-hook-form";
 import { z } from "zod";
 
-import { useManagedChats } from "@/features/chat";
-import { memberRefSchema } from "@/features/chat/contract/managed-chat.inputs";
+import { memberRefSchema, useManagedChats } from "@/features/chat";
 import { Button } from "@/shared/ui/button";
 import {
     Dialog,

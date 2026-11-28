@@ -5,9 +5,11 @@ import { useParams, useRouter } from "next/navigation";
 import InvitePage from "@/app/invite/[token]/page";
 
 jest.mock("@/features/chat", () => {
+  const { tokenInputSchema } = jest.requireActual("@/features/chat/contract/managed-chat.inputs");
   const joinByInvite = jest.fn();
   return {
     __mockJoinByInvite: joinByInvite,
+    tokenInputSchema,
     useManagedChats: () => ({ joinByInvite }),
   };
 });

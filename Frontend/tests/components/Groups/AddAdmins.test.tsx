@@ -6,6 +6,7 @@ import AddMember from "@/components/Groups/AddMember";
 const CHAT_ID = "018f4e5a-7c2b-7c3d-8a1b-2c3d4e5f6a7b";
 
 jest.mock("@/features/chat", () => {
+    const { memberRefSchema } = jest.requireActual("@/features/chat/contract/managed-chat.inputs");
     const addMembers = jest.fn();
     const refreshMembers = jest.fn();
     const useManagedChats = jest.fn(() => ({ members: [], addMembers, refreshMembers }));
@@ -13,6 +14,7 @@ jest.mock("@/features/chat", () => {
         __mockAddMembers: addMembers,
         __mockRefreshMembers: refreshMembers,
         __mockUseManagedChats: useManagedChats,
+        memberRefSchema,
         useManagedChats,
     };
 });

@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 
-import { toast } from "@/shared/ui/use-toast";
+import { toast } from "@/shared/client/use-toast";
 
 import { searchMessagesAction } from "../actions/chats";
 import type { Message } from "../domain/chat";

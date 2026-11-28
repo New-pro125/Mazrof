@@ -3,9 +3,11 @@
 import { useState } from "react";
 
 import InputMessage from "@/components/Chats/InputMessage/InputMessage";
-import { sendMessageAction } from "@/features/chat";
-import { chatIdDtoSchema } from "@/features/chat/contract/chat.dto";
-import type { ManagedChatViewerRole } from "@/features/chat/domain/managed-chat";
+import {
+  chatIdDtoSchema,
+  sendMessageAction,
+  type ManagedChatViewerRole,
+} from "@/features/chat";
 
 type Props = {
   chatId: string;

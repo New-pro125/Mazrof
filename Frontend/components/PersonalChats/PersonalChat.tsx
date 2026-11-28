@@ -7,8 +7,7 @@ import ChatSearchResults from "@/components/Chats/ChatSearchResults";
 import InfoChatBar from "@/components/Chats/InfoChatBar";
 import InputMessage from "@/components/Chats/InputMessage/InputMessage";
 import { UploadingAlert } from "@/components/Chats/InputMessage/UploadingAlert";
-import { displayNameFor, useChatStore } from "@/features/chat";
-import { useChatSearch } from "@/features/chat/client/use-chat-search";
+import { displayNameFor, useChatSearch, useChatStore } from "@/features/chat";
 import { useSession } from "@/shared/client/session";
 
 

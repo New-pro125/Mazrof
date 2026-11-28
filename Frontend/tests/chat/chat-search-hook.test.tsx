@@ -7,14 +7,14 @@ import {
   isUnauthorizedResult,
 } from "@/features/chat/client/session-expiry";
 import { useChatSearch } from "@/features/chat/client/use-chat-search";
-import { toast } from "@/shared/ui/use-toast";
+import { toast } from "@/shared/client/use-toast";
 
 jest.mock("@/features/chat/actions/chats", () => ({ searchMessagesAction: jest.fn() }));
 jest.mock("@/features/chat/client/session-expiry", () => ({
   isUnauthorizedResult: jest.fn(() => false),
   handleChatUnauthorized: jest.fn(),
 }));
-jest.mock("@/shared/ui/use-toast", () => ({ toast: jest.fn() }));
+jest.mock("@/shared/client/use-toast", () => ({ toast: jest.fn() }));
 
 const CHAT_ID = "018f4e5a-7c2b-7c3d-8a1b-2c3d4e5f6a7b";
 const OTHER_CHAT_ID = "018f4e5a-7c2b-7c3d-8a1b-2c3d4e5f6a7c";

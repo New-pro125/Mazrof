@@ -3,9 +3,9 @@
 import { useCallback, useEffect } from "react";
 
 import { useSession } from "@/shared/client/session";
+import { toast } from "@/shared/client/use-toast";
 import type { ActionResult } from "@/shared/lib/action-result";
 import type { SessionUser } from "@/shared/lib/session";
-import { toast } from "@/shared/ui/use-toast";
 
 import {
   deleteMessageAction,

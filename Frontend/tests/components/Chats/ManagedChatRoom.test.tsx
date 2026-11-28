@@ -11,9 +11,11 @@ jest.mock("@/components/Chats/InputMessage/InputMessage", () => ({
   default: ({ placeHolder }: { placeHolder: string }) => <input placeholder={placeHolder} />,
 }));
 jest.mock("@/features/chat", () => {
+  const { chatIdDtoSchema } = jest.requireActual("@/features/chat/contract/chat.dto");
   const sendMessageAction = jest.fn();
   return {
     __mockSendMessageAction: sendMessageAction,
+    chatIdDtoSchema,
     useChatStore: (selector: (state: unknown) => unknown) =>
       selector({ selectedChatRoom: null, messagesByChat: {} }),
     useManagedChats: () => ({ members: [] }),

@@ -4,8 +4,7 @@ import { useState } from "react";
 
 import { useParams, useRouter } from "next/navigation";
 
-import { useManagedChats } from "@/features/chat";
-import { tokenInputSchema } from "@/features/chat/contract/managed-chat.inputs";
+import { tokenInputSchema, useManagedChats } from "@/features/chat";
 import { Button } from "@/shared/ui/button";
 
 export default function InvitePage() {

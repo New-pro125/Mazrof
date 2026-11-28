@@ -1,7 +1,6 @@
 "use client";
 
-import type { ChatParticipant, Message } from "@/features/chat";
-import type { ChatSearchStatus } from "@/features/chat/client/use-chat-search";
+import type { ChatParticipant, ChatSearchStatus, Message } from "@/features/chat";
 
 import { presentationalFields } from "./message-presentation";
 

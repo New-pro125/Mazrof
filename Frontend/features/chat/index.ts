@@ -32,3 +32,8 @@ export {
   openDirectAction,
   sendMessageAction,
 } from "./actions/chats";
+export { useChatSearch } from "./client/use-chat-search";
+export type { ChatSearchStatus } from "./client/use-chat-search";
+export type { ManagedChatViewerRole } from "./domain/managed-chat";
+export { chatIdDtoSchema } from "./contract/chat.dto";
+export { memberRefSchema, tokenInputSchema } from "./contract/managed-chat.inputs";

@@ -1,8 +1,8 @@
 "use client";
 
 import { getSocket, type ChatSocketEvents, type SocketTransport } from "@/shared/client/socket";
+import { toast } from "@/shared/client/use-toast";
 import type { ActionResult } from "@/shared/lib/action-result";
-import { toast } from "@/shared/ui/use-toast";
 
 import {
   listChatsAction,

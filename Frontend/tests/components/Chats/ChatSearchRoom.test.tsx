@@ -2,7 +2,7 @@ import { render, screen } from "@testing-library/react";
 
 import ManagedChatRoom from "@/components/Chats/ManagedChatRoom";
 import PersonalChat from "@/components/PersonalChats/PersonalChat";
-import { useChatSearch } from "@/features/chat/client/use-chat-search";
+import { useChatSearch } from "@/features/chat";
 
 jest.mock("@/components/Chats/InfoChatBar", () => {
   const MockInfoChatBar = ({
@@ -52,9 +52,9 @@ jest.mock("@/components/Channels/ChannelDropDownMenu", () => ({
   __esModule: true,
   default: () => <div />,
 }));
-jest.mock("@/features/chat/client/use-chat-search", () => ({ useChatSearch: jest.fn() }));
 jest.mock("@/features/chat", () => ({
   displayNameFor: jest.fn(() => "Bob"),
+  useChatSearch: jest.fn(),
   useChatStore: jest.fn((selector: (state: unknown) => unknown) =>
     selector({ selectedChatRoom: null }),
   ),

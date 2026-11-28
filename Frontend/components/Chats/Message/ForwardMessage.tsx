@@ -1,7 +1,15 @@
 import { useState } from "react";
+
+import { zodResolver } from "@hookform/resolvers/zod";
+import { Loader2 } from "lucide-react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
-import { zodResolver } from "@hookform/resolvers/zod";
+
+import { displayNameFor, useChatActions, useChatStore } from "@/features/chat";
+import { useMessageContext } from "@/provider/MessageProvider/MessageProvider";
+import { useSession } from "@/shared/client/session";
+import { Button } from "@/shared/ui/button";
+import { Checkbox } from "@/shared/ui/checkbox";
 import {
     Dialog,
     DialogClose,
@@ -10,13 +18,8 @@ import {
     DialogHeader,
     DialogTrigger,
 } from "@/shared/ui/dialog";
-import { Button } from "@/shared/ui/button";
 import { Label } from "@/shared/ui/label";
-import { Checkbox } from "@/shared/ui/checkbox";
-import { Loader2 } from "lucide-react";
-import { displayNameFor, useChatActions, useChatStore } from "@/features/chat";
-import { useSession } from "@/shared/client/session";
-import { useMessageContext } from "@/provider/MessageProvider/MessageProvider";
+
 const forwardSchema = z.object({
     recipients: z
         .array(z.string())
@@ -45,7 +48,7 @@ function ForwardMessage() {
     const setErrorRoot = (message: string) => {
         setError("root", {
             type: "manual",
-            message: message,
+            message,
         });
     };
 

@@ -1,19 +1,26 @@
-import { useSettingsPageType } from "@/store/settings";
+import { useEffect } from "react";
+
+import { useRouter } from "next/navigation";
+
+import { getProfile } from "@/services/Settings";
+import { useSettingsPageType , useSettings } from "@/store/settings";
+import { useWhoAmI } from "@/store/user";
+import { failResponse, genericResponse, successResponse } from "@/types/api";
+import { SettingsObject, SettingResponse } from "@/types/settings";
+import { WhoAmI } from "@/types/user";
+
 import Block from "./Block";
 import Devices from "./Devices";
 import PersonalSettings from "./PersonalSettings";
 import Privacy from "./Privacy";
 import PrivacySecurity from "./PrivacySecurity";
-import ProfileUpdate from "./UpdateProfile";
-import { getProfile } from "@/services/Settings";
-import { useSettings } from "@/store/settings";
-import { SettingsObject, SettingResponse } from "@/types/settings";
-import { failResponse, genericResponse, successResponse } from "@/types/api";
-import { useEffect } from "react";
-import { useRouter } from "next/navigation";
 import Storage from "./Storage";
-import { useWhoAmI } from "@/store/user";
-import { WhoAmI } from "@/types/user";
+import ProfileUpdate from "./UpdateProfile";
+
+
+
+
+
 function Settings() {
     const { settingPageName } = useSettingsPageType();
     const {user}=useWhoAmI()

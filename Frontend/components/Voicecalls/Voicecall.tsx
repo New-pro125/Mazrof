@@ -1,3 +1,5 @@
+import { useState } from "react";
+
 import {
     ScreenShareIcon,
     HangUpIcon,
@@ -6,7 +8,7 @@ import {
     QuitFullScreenIcon,
     VideoCallIcon,
 } from "@/utils/icons";
-import { useState } from "react";
+
 type VoicecallProps = {
     setIsOpen: (arg: boolean) => void;
     name: string;

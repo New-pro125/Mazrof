@@ -1,11 +1,13 @@
 /* eslint-disable react-hooks/exhaustive-deps */
 "use client";
-import { useStickersGifs } from "@/store/inputMessage";
 import { useEffect } from "react";
+
 import Image from "next/image";
+
 import { Stickers, Gifs } from "@/data";
-import { StickerGif } from "@/types/inputMessage";
 import { toast } from "@/shared/ui/use-toast";
+import { useStickersGifs } from "@/store/inputMessage";
+import { StickerGif } from "@/types/inputMessage";
 
 function StickersGifs({ option }: { option: string }) {
     function onSendStickers() {
@@ -19,10 +21,10 @@ function StickersGifs({ option }: { option: string }) {
         setGifs(Gifs as StickerGif[]);
     };
     useEffect(() => {
-        if (option === "Stickers" && stickers.length == 0) {
+        if (option === "Stickers" && stickers.length === 0) {
             fetchStickers();
         }
-        if (option === "Gifs" && gifs.length == 0) {
+        if (option === "Gifs" && gifs.length === 0) {
             fetchGifs();
         }
     }, [option]);

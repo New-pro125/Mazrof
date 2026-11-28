@@ -2,6 +2,7 @@
 
 import type { ChatParticipant, Message } from "@/features/chat";
 import type { ChatSearchStatus } from "@/features/chat/client/use-chat-search";
+
 import { presentationalFields } from "./message-presentation";
 
 type ChatSearchResultsProps = {

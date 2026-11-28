@@ -1,9 +1,12 @@
 import React, { useState } from "react";
-import { useForm } from "react-hook-form";
-import { z } from "zod";
+
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Loader2 } from "lucide-react";
+import { useForm } from "react-hook-form";
+import { z } from "zod";
+
 import { useManagedChats } from "@/features/chat";
+import { Button } from "@/shared/ui/button";
 import {
     Dialog,
     DialogClose,
@@ -12,7 +15,6 @@ import {
     DialogHeader,
     DialogTrigger,
 } from "@/shared/ui/dialog";
-import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/input";
 import { Label } from "@/shared/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/shared/ui/radio-group";
@@ -41,7 +43,7 @@ function ChannelDialog() {
     const setErrorRoot = (message: string) => {
         setError("root", {
             type: "manual",
-            message: message,
+            message,
         });
     };
     const onSubmit = async (data: z.infer<typeof channelSchema>) => {

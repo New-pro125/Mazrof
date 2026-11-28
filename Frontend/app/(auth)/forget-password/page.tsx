@@ -1,6 +1,8 @@
-import { ForgetPasswordContainer } from "@/features/auth";
 import Image from "next/image";
+
+import { ForgetPasswordContainer } from "@/features/auth";
 import logo from "@/public/images/logo.jpg";
+
 export default function ForgetPasswordPage() {
   return (
     <main className="w-full pt-3 text-blue-900 lg:w-2/3">

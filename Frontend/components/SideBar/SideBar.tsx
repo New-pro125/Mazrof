@@ -1,4 +1,6 @@
 "use client";
+import React from "react";
+
 import { useChatStore } from "@/features/chat";
 import { useSettingsPageType } from "@/store/settings";
 import {
@@ -9,10 +11,11 @@ import {
     ShowContacts,
     ShowGlobalSearch,
 } from "@/types/SideBar";
-import React from "react";
+
 import ChatList from "./ChatsList";
 import ChatsSearchBar from "./ChatsSearchBar";
 import NewChatButton from "./NewChatButton";
+
 type SideBarProp = {
     darkMode: DarkMode;
     setDarkMode: SetDarkMode;

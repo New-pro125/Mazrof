@@ -1,4 +1,5 @@
 import { ApiRequest } from "@/types/request";
+
 async function apiHandler({
     endpoint,
     method,

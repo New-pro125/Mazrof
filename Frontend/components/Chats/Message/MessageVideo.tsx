@@ -1,11 +1,13 @@
 "use client";
 import { useState } from "react";
-import Image from "next/image";
-import { Dialog, DialogContent } from "@/shared/ui/dialog";
+
 import { MoveLeftIcon, MoveRightIcon } from "lucide-react";
-import { Button } from "@/shared/ui/button";
+import Image from "next/image";
 import ReactPlayer from "react-player";
+
 import { useMessageContext } from "@/provider/MessageProvider/MessageProvider";
+import { Button } from "@/shared/ui/button";
+import { Dialog, DialogContent } from "@/shared/ui/dialog";
 
 export function MessageVideo() {
     const [selectedVideo, setSelectedVideo] = useState<number>(-1);

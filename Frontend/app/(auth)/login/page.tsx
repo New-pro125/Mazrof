@@ -1,5 +1,6 @@
-import { FormLoading, LoginFormContainer, Oauth } from "@/features/auth";
 import { Suspense } from "react";
+
+import { FormLoading, LoginFormContainer, Oauth } from "@/features/auth";
 
 export default function Login() {
   return (

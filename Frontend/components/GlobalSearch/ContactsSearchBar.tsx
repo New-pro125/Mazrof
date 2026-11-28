@@ -1,5 +1,8 @@
-/* eslint-disable @typescript-eslint/no-unused-vars */
 "use client";
+import { useEffect, useState } from "react";
+
+import Image from "next/image";
+
 import { ChannelData } from "@/types/channel";
 import { GroupData } from "@/types/group";
 import {
@@ -11,8 +14,7 @@ import {
     User,
 } from "@/types/SideBar";
 import { SecondUser } from "@/types/user";
-import Image from "next/image";
-import { useEffect, useState } from "react";
+
 export default function ContactsSearchBar({
     showGlobalSearch,
     setShowGlobalSearch,
@@ -49,7 +51,7 @@ export default function ContactsSearchBar({
                         height={50}
                         alt="back arrow"
                         className="rounded-full"
-                    ></Image>
+                     />
                 </button>
                 <input
                     type="text"

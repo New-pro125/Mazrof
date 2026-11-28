@@ -1,11 +1,13 @@
 /* eslint-disable react-hooks/exhaustive-deps */
 "use client";
-import React from "react";
-import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useRef, useState } from "react";
-import { getStories } from "@/services/Stories/Stories";
-import Avatar from "@/components/SideBar/Avatar";
+import React, { useCallback, useEffect, useRef, useState } from "react";
+
 import Image from "next/image";
+import { useRouter } from "next/navigation";
+
+import Avatar from "@/components/SideBar/Avatar";
+import { getStories } from "@/services/Stories/Stories";
+
 
 interface Story {
     content: string;
@@ -193,7 +195,7 @@ export default function ViewStories() {
                 <div
                     style={{ width: `${progress}%` }}
                     className="h-1 bg-blue-500 transition-all"
-                ></div>
+                 />
             </div>
 
             {/* Username and Avatar */}
@@ -218,7 +220,7 @@ export default function ViewStories() {
                     onClick={handlePrevStory}
                     aria-label="previous"
                     className="absolute left-0 top-0 z-20 h-full w-1/3 border-none bg-transparent shadow-none"
-                ></button>
+                 />
 
                 {/* Story Content */}
                 {currentStory.mediaType === "photo" && currentStory.content && (
@@ -235,7 +237,7 @@ export default function ViewStories() {
                         src={currentStory.storyMedia}
                         className="h-full w-full object-cover"
                         playsInline
-                    ></video>
+                     />
                 )}
 
                 {/* Next Button */}
@@ -243,7 +245,7 @@ export default function ViewStories() {
                     onClick={handleNextStory}
                     aria-label="Next"
                     className="absolute right-0 top-0 h-full w-1/3 border-none bg-transparent shadow-none"
-                ></button>
+                 />
             </div>
 
             {/* Back Home Button */}

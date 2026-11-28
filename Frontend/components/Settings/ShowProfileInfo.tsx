@@ -1,6 +1,7 @@
 "use client";
-import  AvatarPhoto  from "./Avatar";
 import { useSettings } from "@/store/settings";
+
+import  AvatarPhoto  from "./Avatar";
 import DisplayInfoList from "./DisplayInfoList";
 
 function ShowProfileInfo() {

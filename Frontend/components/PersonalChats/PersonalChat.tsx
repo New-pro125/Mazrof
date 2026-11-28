@@ -1,14 +1,16 @@
 "use client";
 
-import InfoChatBar from "@/components/Chats/InfoChatBar";
+import { useEffect } from "react";
+
 import ChatLayout from "@/components/Chats/ChatLayout";
 import ChatSearchResults from "@/components/Chats/ChatSearchResults";
-import { UploadingAlert } from "@/components/Chats/InputMessage/UploadingAlert";
+import InfoChatBar from "@/components/Chats/InfoChatBar";
 import InputMessage from "@/components/Chats/InputMessage/InputMessage";
+import { UploadingAlert } from "@/components/Chats/InputMessage/UploadingAlert";
 import { displayNameFor, useChatStore } from "@/features/chat";
 import { useChatSearch } from "@/features/chat/client/use-chat-search";
 import { useSession } from "@/shared/client/session";
-import { useEffect } from "react";
+
 
 function PersonalChat() {
   const selectedChatRoom = useChatStore((state) => state.selectedChatRoom);

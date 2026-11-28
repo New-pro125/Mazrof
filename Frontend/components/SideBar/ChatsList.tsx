@@ -2,6 +2,7 @@
 
 import { displayNameFor, isTombstone, useChatStore, useChats } from "@/features/chat";
 import { useSession } from "@/shared/client/session";
+
 import Avatar from "./Avatar";
 
 const ChatList = () => {

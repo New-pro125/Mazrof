@@ -1,12 +1,15 @@
 "use client";
 
-import { LeftArrowIcon, VoiceCallIcon, VideoCallIcon } from "@/utils/icons";
-import Image from "next/image";
-import Avatar from "../SideBar/Avatar";
-import { useChatStore } from "@/features/chat";
 import { useState, ReactNode } from "react";
-import Voicecall from "../Voicecalls/Voicecall";
+
+import Image from "next/image";
+
+import { useChatStore } from "@/features/chat";
+import { LeftArrowIcon, VoiceCallIcon, VideoCallIcon } from "@/utils/icons";
+
 import PersonalDropDownMenu from "../PersonalChats/PersonalDropDownMenu";
+import Avatar from "../SideBar/Avatar";
+import Voicecall from "../Voicecalls/Voicecall";
 
 type InfoChatBarSearchProps = {
     value: string;

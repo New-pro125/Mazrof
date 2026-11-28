@@ -1,3 +1,7 @@
+import { useState } from "react";
+
+import { useManagedChats } from "@/features/chat";
+import { Button } from "@/shared/ui/button";
 import {
     Dialog,
     DialogContent,
@@ -5,9 +9,6 @@ import {
     DialogHeader,
     DialogClose,
 } from "@/shared/ui/dialog";
-import { Button } from "@/shared/ui/button";
-import { useState } from "react";
-import { useManagedChats } from "@/features/chat";
 
 type DeleteGroupProps = {
     chatId: string;

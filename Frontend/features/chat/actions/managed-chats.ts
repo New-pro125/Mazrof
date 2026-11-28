@@ -4,8 +4,6 @@ import { ZodError } from "zod";
 
 import { toActionError, type ActionError, type ActionResult } from "@/shared/lib/action-result";
 
-import type { Chat } from "../domain/chat";
-import type { InviteIssue, InviteMeta, Member, MuteSetting } from "../domain/managed-chat";
 import {
   addMembersInputSchema,
   chatIdInputSchema,
@@ -18,6 +16,8 @@ import {
   tokenInputSchema,
   visibilityInputSchema,
 } from "../contract/managed-chat.inputs";
+import type { Chat } from "../domain/chat";
+import type { InviteIssue, InviteMeta, Member, MuteSetting } from "../domain/managed-chat";
 import {
   deleteAdmin,
   deleteInvite,

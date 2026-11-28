@@ -1,4 +1,5 @@
 import React from "react";
+
 import { genAvatar } from "../../utils/genAvatar";
 
 const Avatar = ({ name }: { name: string }) => {

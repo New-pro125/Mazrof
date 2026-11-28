@@ -1,4 +1,7 @@
+import { useEffect } from "react";
+
 import { useManagedChats } from "@/features/chat";
+import { Button } from "@/shared/ui/button";
 import {
     Dialog,
     DialogContent,
@@ -6,8 +9,6 @@ import {
     DialogTitle,
     DialogFooter,
 } from "@/shared/ui/dialog";
-import { Button } from "@/shared/ui/button";
-import { useEffect } from "react";
 
 interface GroupMembersDialogProps {
     chatId: string;

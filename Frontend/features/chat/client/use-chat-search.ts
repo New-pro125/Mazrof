@@ -2,9 +2,10 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 
+import { toast } from "@/shared/ui/use-toast";
+
 import { searchMessagesAction } from "../actions/chats";
 import type { Message } from "../domain/chat";
-import { toast } from "@/shared/ui/use-toast";
 
 import { useChatStore } from "./chat-store";
 import { handleChatUnauthorized, isUnauthorizedResult } from "./session-expiry";

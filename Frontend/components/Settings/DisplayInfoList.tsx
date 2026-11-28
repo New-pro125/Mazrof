@@ -1,7 +1,10 @@
 "use client";
-import DisplayInfo from "./DisplayInfo";
-import { useSettings } from "@/store/settings";
 import { AtSign, Info, Mail, Phone } from "lucide-react";
+
+import { useSettings } from "@/store/settings";
+
+import DisplayInfo from "./DisplayInfo";
+
 function DisplayInfoList() {
     const { settings } = useSettings();
 

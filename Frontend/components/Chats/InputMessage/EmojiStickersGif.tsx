@@ -1,9 +1,11 @@
-import { Suspense } from 'react';
+import { Suspense , useEffect, useRef, useState } from 'react';
+
 import { SmileFaceIcon, StickersIcon, GifIcon } from "@/utils/icons"
 import { checkClickOutside } from "@/utils/inputMessage";
-import { useEffect, useRef, useState } from "react";
+
 import Emoji from "./Emoji";
 import StickersGif from "./StickersGifs";
+
 function EmojiStickersGif() {
     const [isShowEmojiStickers, setIsShowEmojiStickers] = useState<boolean>(false)
     const [selectedOption, setselectedOption] = useState<string>("Emoji")

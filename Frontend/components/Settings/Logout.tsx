@@ -1,12 +1,15 @@
 "use client";
-import { Button } from "@/shared/ui/button";
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/shared/ui/tooltip";
+import { useState } from "react";
+
 import { MoreVertical } from "lucide-react";
 import { useRouter } from "next/navigation";
+
 import { logoutAction } from "@/features/auth";
-import { useState } from "react";
-import { useSettingsPageType } from "@/store/settings";
+import { Button } from "@/shared/ui/button";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/shared/ui/tooltip";
 import { toast } from "@/shared/ui/use-toast";
+import { useSettingsPageType } from "@/store/settings";
+
 export function Logout() {
     const [isLoading, setIsLoading] = useState<boolean>(false);
     const { setPageName } = useSettingsPageType();

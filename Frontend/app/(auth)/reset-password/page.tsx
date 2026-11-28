@@ -1,6 +1,9 @@
-import { FormLoading, ResetPasswordContainer } from "@/features/auth";
-import Image from "next/image";
 import { Suspense } from "react";
+
+import Image from "next/image";
+
+import { FormLoading, ResetPasswordContainer } from "@/features/auth";
+
 export default function ResetPasswordPage() {
   return (
     <main className="flex items-center justify-center">

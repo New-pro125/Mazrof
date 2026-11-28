@@ -1,8 +1,9 @@
 "use client";
 
-import { Button } from "@/shared/ui/button";
-import { useMessageContext } from "@/provider/MessageProvider/MessageProvider";
 import { Download, FileIcon } from "lucide-react";
+
+import { useMessageContext } from "@/provider/MessageProvider/MessageProvider";
+import { Button } from "@/shared/ui/button";
 
 export default function MessageFile() {
     const message = useMessageContext();

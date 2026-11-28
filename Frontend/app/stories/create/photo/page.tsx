@@ -1,9 +1,12 @@
 "use client";
 
+import { useRef, useState } from "react";
+
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { useRef, useState } from "react";
-import { sendStory } from "@/services/Stories/Stories"; 
+
+import { sendStory } from "@/services/Stories/Stories";
+
 export default function CreateStoryWithPhoto() {
     const [photo, setPhoto] = useState<string | null>(null); // Base64 string of the captured photo
     const videoRef = useRef<HTMLVideoElement>(null); // Reference for the video element
@@ -97,7 +100,7 @@ export default function CreateStoryWithPhoto() {
                         playsInline
                         aria-label="Camera Preview"
                     />
-                    <canvas ref={canvasRef} className="hidden"></canvas>
+                    <canvas ref={canvasRef} className="hidden" />
                     <button
                         onClick={takePhoto}
                         className="absolute bottom-4 left-1/2 -translate-x-1/2 transform rounded-full bg-green-500 px-6 py-3 text-white shadow-lg hover:scale-105 hover:bg-green-600"

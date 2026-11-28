@@ -1,3 +1,8 @@
+import { useState } from "react";
+
+import GroupMembersList from "@/components/Groups/GroupMembersList";
+import MuteNotification from "@/components/Groups/MuteNotification";
+import type { ManagedChatViewerRole } from "@/features/chat/domain/managed-chat";
 import {
     DropdownMenu,
     DropdownMenuContent,
@@ -5,17 +10,14 @@ import {
     DropdownMenuTrigger,
 } from "@/shared/ui/dropdown-menu";
 import { ThreeDotsIcon } from "@/utils/icons";
+
 import AddSubscriber from "./AddSubscriber";
-import { useState } from "react";
-import type { ManagedChatViewerRole } from "@/features/chat/domain/managed-chat";
 import ChannelSettings from "./ChannelSettings";
-import GroupMembersList from "@/components/Groups/GroupMembersList";
-import MuteNotification from "@/components/Groups/MuteNotification";
 import DeleteChannel from "./DeleteChannel";
-import EditMember from "./EditMember";
-import LeaveChannel from "./LeaveChannel";
 import DeleteMember from "./DeleteMember";
+import EditMember from "./EditMember";
 import InviteLink from "./InviteLink";
+import LeaveChannel from "./LeaveChannel";
 
 type channelDropMenuProps = {
     chatId: string;

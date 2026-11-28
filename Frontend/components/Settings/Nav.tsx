@@ -1,8 +1,12 @@
 "use client";
-import { LeftArrowIcon } from "@/utils/icons";
-import { useSettingsPageType } from "@/store/settings";
-import { Logout } from "./Logout";
 import { Pencil } from "lucide-react";
+
+import { useSettingsPageType } from "@/store/settings";
+import { LeftArrowIcon } from "@/utils/icons";
+
+import { Logout } from "./Logout";
+
+
 type NavProps = {
     children?: React.ReactNode;
 };

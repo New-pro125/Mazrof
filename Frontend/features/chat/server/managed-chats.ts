@@ -12,14 +12,14 @@ import {
   memberListDtoSchema,
   muteSettingDtoSchema,
 } from "../contract/managed-chat.dto";
-import { toInviteIssue, toInviteMeta, toMember, toMuteSetting } from "../contract/managed-chat.mapper";
 import type {
   CreateChannelInput,
   CreateGroupInput,
   MuteInput,
 } from "../contract/managed-chat.inputs";
-import type { InviteIssue, InviteMeta, Member, MuteSetting } from "../domain/managed-chat";
+import { toInviteIssue, toInviteMeta, toMember, toMuteSetting } from "../contract/managed-chat.mapper";
 import type { Chat as ChatView } from "../domain/chat";
+import type { InviteIssue, InviteMeta, Member, MuteSetting } from "../domain/managed-chat";
 
 function parse<T>(schema: { parse: (value: unknown) => T }, value: unknown): T {
   try {

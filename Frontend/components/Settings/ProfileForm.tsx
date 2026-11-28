@@ -1,20 +1,23 @@
 "use client";
-import { useRouter } from "next/navigation";
-import { useSettings } from "@/store/settings";
-import { Controller, useForm } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
-import { z } from "zod";
-import AvatarPhoto from "./Avatar";
-import { Check, Edit, Trash } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { updateProfile } from "@/services/Settings";
-import { convertToBase64 } from "@/utils/inputMessage";
-import { SettingsObject, UpdatedSettingResponse } from "@/types/settings";
-import { failResponse, genericResponse, successResponse } from "@/types/api";
-import { PhoneInput } from "@/features/auth";
+
+import { zodResolver } from "@hookform/resolvers/zod";
 import { parsePhoneNumberFromString } from "libphonenumber-js";
-import { WhoAmI } from "@/types/user";
+import { Check, Edit, Trash } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { Controller, useForm } from "react-hook-form";
+import { z } from "zod";
+
+import { PhoneInput } from "@/features/auth";
+import { updateProfile } from "@/services/Settings";
+import { useSettings } from "@/store/settings";
 import { useWhoAmI } from "@/store/user";
+import { failResponse, genericResponse, successResponse } from "@/types/api";
+import { SettingsObject, UpdatedSettingResponse } from "@/types/settings";
+import { WhoAmI } from "@/types/user";
+import { convertToBase64 } from "@/utils/inputMessage";
+
+import AvatarPhoto from "./Avatar";
 
 const ProfileSchema = z.object({
   email: z.string().email(),

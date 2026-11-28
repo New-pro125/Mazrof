@@ -1,8 +1,10 @@
 
 "use client"
 import { useSettingsPageType, useWhoCanAttributes } from "@/store/settings";
+
 import Nav from "./Nav";
 import { RadioGroupDemo } from "./RadioComponent";
+
 function Privacy() {
     const { settingPageName } = useSettingsPageType();
    const {attribute}=useWhoCanAttributes()

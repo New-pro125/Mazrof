@@ -1,8 +1,11 @@
 "use client";
-import Image from "next/image";
 import { useState } from "react";
+
+import Image from "next/image";
+
 import ChannelDialog from "../Channels/ChannelDialog";
 import GroupDialog from "../Groups/GroupDialog";
+
 export default function NewChatButton() {
     const [isMenuOpen, setIsMenuOpen] = useState(false);
 

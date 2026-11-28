@@ -1,8 +1,12 @@
-import { useManagedChats } from "@/features/chat";
-import { useForm, SubmitHandler } from "react-hook-form";
-import { z } from "zod";
+import { useEffect, useState } from "react";
+
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Loader2 } from "lucide-react";
+import { useForm, SubmitHandler } from "react-hook-form";
+import { z } from "zod";
+
+import { useManagedChats } from "@/features/chat";
+import { Button } from "@/shared/ui/button";
 import {
     Dialog,
     DialogContent,
@@ -10,8 +14,7 @@ import {
     DialogHeader,
     DialogClose,
 } from "@/shared/ui/dialog";
-import { Button } from "@/shared/ui/button";
-import { useEffect, useState } from "react";
+
 
 const memberSchema = z.object({
     userId: z.string().min(1, "Please select a member to edit."),

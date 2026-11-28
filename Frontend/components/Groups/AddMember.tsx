@@ -1,7 +1,13 @@
-import { useForm, SubmitHandler } from "react-hook-form";
-import { z } from "zod";
+import { useEffect } from "react";
+
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Loader2 } from "lucide-react";
+import { useForm, SubmitHandler } from "react-hook-form";
+import { z } from "zod";
+
+import { useManagedChats } from "@/features/chat";
+import { memberRefSchema } from "@/features/chat/contract/managed-chat.inputs";
+import { Button } from "@/shared/ui/button";
 import {
     Dialog,
     DialogContent,
@@ -9,12 +15,10 @@ import {
     DialogHeader,
     DialogClose,
 } from "@/shared/ui/dialog";
-import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/input";
 import { Label } from "@/shared/ui/label";
-import { useEffect } from "react";
-import { useManagedChats } from "@/features/chat";
-import { memberRefSchema } from "@/features/chat/contract/managed-chat.inputs";
+
+
 
 const memberSchema = z.object({
     members: z.string().trim().min(1, "Enter at least one member reference."),

@@ -1,13 +1,15 @@
 "use client";
 import { useRouter } from "next/navigation";
+
+import { updateProfile } from "@/services/Settings";
 import { Label } from "@/shared/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/shared/ui/radio-group";
-import { updateProfile } from "@/services/Settings";
 import { useSettings, useWhoCanAttributes } from "@/store/settings";
-import { PrivacyOptionsEnum, SettingsObject, UpdatedSettingResponse } from "@/types/settings";
-import { failResponse, genericResponse, successResponse } from "@/types/api";
 import { useWhoAmI } from "@/store/user";
+import { failResponse, genericResponse, successResponse } from "@/types/api";
+import { PrivacyOptionsEnum, SettingsObject, UpdatedSettingResponse } from "@/types/settings";
 import { WhoAmI } from "@/types/user";
+
 export function RadioGroupDemo() {
     const router = useRouter();
     const { attribute, setWhoCanAttributes } = useWhoCanAttributes();

@@ -1,5 +1,7 @@
-import { useMessageContext } from "@/provider/MessageProvider/MessageProvider";
 import Image from "next/image";
+
+import { useMessageContext } from "@/provider/MessageProvider/MessageProvider";
+
 export default function PinnedMessage() {
     const message = useMessageContext();
      return (

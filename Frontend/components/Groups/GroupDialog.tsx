@@ -1,8 +1,11 @@
 import React, { useState } from "react";
+
+import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
-import { zodResolver } from "@hookform/resolvers/zod";
+
 import { useManagedChats } from "@/features/chat";
+import { Button } from "@/shared/ui/button";
 import {
     Dialog,
     DialogClose,
@@ -11,7 +14,6 @@ import {
     DialogHeader,
     DialogTrigger,
 } from "@/shared/ui/dialog";
-import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/input";
 import { Label } from "@/shared/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/shared/ui/radio-group";

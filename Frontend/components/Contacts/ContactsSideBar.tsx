@@ -1,6 +1,8 @@
+import { DarkMode, SetDarkMode, SetShowContacts, ShowContacts } from "@/types/SideBar";
+
 import ContactsList from "./ContactsList";
 import ContactsSearchBar from "./ContactsSearchBar";
-import { DarkMode, SetDarkMode, SetShowContacts, ShowContacts } from "@/types/SideBar";
+
 type SideBarProp = {
     darkMode: DarkMode;
     setDarkMode: SetDarkMode;

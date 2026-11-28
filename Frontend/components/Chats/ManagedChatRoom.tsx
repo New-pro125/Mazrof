@@ -1,16 +1,19 @@
 "use client";
 
+import { useEffect } from "react";
+
+import ChannelDropDownMenu from "@/components/Channels/ChannelDropDownMenu";
 import ChatLayout from "@/components/Chats/ChatLayout";
 import ChatSearchResults from "@/components/Chats/ChatSearchResults";
-import { UploadingAlert } from "@/components/Chats/InputMessage/UploadingAlert";
 import InfoChatBar from "@/components/Chats/InfoChatBar";
-import ChannelDropDownMenu from "@/components/Channels/ChannelDropDownMenu";
+import { UploadingAlert } from "@/components/Chats/InputMessage/UploadingAlert";
 import GroupDropDownMenu from "@/components/Groups/GroupDropDownMenu";
 import { displayNameFor, useChatStore, useManagedChats, type Chat } from "@/features/chat";
 import { useChatSearch } from "@/features/chat/client/use-chat-search";
 import type { ManagedChatViewerRole } from "@/features/chat/domain/managed-chat";
 import { useSession } from "@/shared/client/session";
-import { useEffect } from "react";
+
+
 import ManagedComposer from "./ManagedComposer";
 
 export default function ManagedChatRoom({ chatType }: { chatType: "group" | "channel" }) {

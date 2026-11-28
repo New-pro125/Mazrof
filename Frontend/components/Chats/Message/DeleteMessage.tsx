@@ -1,5 +1,11 @@
 "use client";
 import { useState } from "react";
+
+import { Loader2 } from "lucide-react";
+
+import { useChatActions } from "@/features/chat";
+import { useMessageContext } from "@/provider/MessageProvider/MessageProvider";
+import { Button } from "@/shared/ui/button";
 import {
     Dialog,
     DialogClose,
@@ -9,10 +15,6 @@ import {
     DialogTitle,
     DialogTrigger,
 } from "@/shared/ui/dialog";
-import { Button } from "@/shared/ui/button";
-import { Loader2 } from "lucide-react";
-import { useMessageContext } from "@/provider/MessageProvider/MessageProvider";
-import { useChatActions } from "@/features/chat";
 
 function DeleteMessage() {
     const [isOpen, setIsOpen] = useState<boolean>(false);

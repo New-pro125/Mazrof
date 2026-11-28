@@ -1,7 +1,9 @@
 "use client";
-import { AttachFileIcon } from "@/utils/icons";
-import UploadFilesOption from "./UploadFileOptions";
 import { useShowFileOptions } from "@/store/inputMessage";
+import { AttachFileIcon } from "@/utils/icons";
+
+import UploadFilesOption from "./UploadFileOptions";
+
 function AttachFiles() {
     const { isShow, setIsShow } = useShowFileOptions();
     function handleOnClick(event: React.MouseEvent<HTMLButtonElement>) {

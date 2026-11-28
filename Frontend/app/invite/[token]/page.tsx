@@ -1,7 +1,8 @@
 "use client";
 
-import { useParams, useRouter } from "next/navigation";
 import { useState } from "react";
+
+import { useParams, useRouter } from "next/navigation";
 
 import { useManagedChats } from "@/features/chat";
 import { tokenInputSchema } from "@/features/chat/contract/managed-chat.inputs";

@@ -1,19 +1,20 @@
-/* eslint-disable @typescript-eslint/no-unused-vars */
 "use client";
+import { useEffect, useState } from "react";
+
+import { useRouter } from "next/navigation";
+
 import ChatRoom from "@/components/Chats/ChatRoom";
 import MessageLoading from "@/components/Chats/Message/MessageLoading";
 import ContactsSideBar from "@/components/Contacts/ContactsSideBar";
 import GlobalSearchSideBar from "@/components/GlobalSearch/GlobalSearchSideBar";
 import Settings from "@/components/Settings/Settings";
 import SideBar from "@/components/SideBar/SideBar";
-import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
-
 import { getViewerAction } from "@/features/auth";
 import { ChatSyncProvider } from "@/features/chat";
 import { SessionContext } from "@/shared/client/session";
 import type { SessionUser } from "@/shared/lib/session";
 import { useWhoAmI } from "@/store/user";
+
 export default function Home() {
   const [showContacts, setShowContacts] = useState(false);
   const [showGlobalSearch, setShowGlobalSearch] = useState(false);
@@ -23,12 +24,12 @@ export default function Home() {
   const router = useRouter();
   const { setWhoAmI } = useWhoAmI();
   const sideBarProp = {
-    darkMode: darkMode,
-    setDarkMode: setDarkMode,
-    showContacts: showContacts,
-    setShowContacts: setShowContacts,
-    showGlobalSearch: showGlobalSearch,
-    setShowGlobalSearch: setShowGlobalSearch,
+    darkMode,
+    setDarkMode,
+    showContacts,
+    setShowContacts,
+    showGlobalSearch,
+    setShowGlobalSearch,
   };
   const getUser = async () => {
     const result = await getViewerAction();

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+
 import { Copy } from "lucide-react";
 
 import { useManagedChats } from "@/features/chat";

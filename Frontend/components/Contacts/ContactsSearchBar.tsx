@@ -1,6 +1,7 @@
 "use client";
-import { ShowContacts, SetShowContacts } from "@/types/SideBar";
 import Image from "next/image";
+
+import { ShowContacts, SetShowContacts } from "@/types/SideBar";
 
 export default function ContactsSearchBar({ showContacts, setShowContacts }: { showContacts: ShowContacts, setShowContacts: SetShowContacts }) {
     function toggleContacts() {

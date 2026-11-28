@@ -1,6 +1,10 @@
 /* eslint-disable react-hooks/exhaustive-deps */
 "use client";
+import { useEffect, useRef } from "react";
+
 import { useRouter } from "next/navigation";
+
+import { getProfile } from "@/services/Settings";
 import {
     useShowFileOptions,
     useFileInput,
@@ -8,21 +12,19 @@ import {
     useOpenAlert,
     useIsMaxSizeError,
 } from "@/store/inputMessage";
-import { UploadImageIcon, UploadFileIcon, CompressIcon } from "@/utils/icons";
+import { useSettings } from "@/store/settings";
+import { useWhoAmI } from "@/store/user";
 import { failResponse, genericResponse, successResponse } from "@/types/api";
-
-import { useEffect, useRef } from "react";
+import { SettingsObject, SettingResponse } from "@/types/settings";
+import { WhoAmI } from "@/types/user";
+import { UploadImageIcon, UploadFileIcon, CompressIcon } from "@/utils/icons";
 import {
     checkClickOutside,
     convertFileToImageVideo,
     isAllowedFileSize,
     compressMedia,
 } from "@/utils/inputMessage";
-import { useSettings } from "@/store/settings";
-import { getProfile } from "@/services/Settings";
-import { SettingsObject, SettingResponse } from "@/types/settings";
-import { useWhoAmI } from "@/store/user";
-import { WhoAmI } from "@/types/user";
+
 function UploadFilesOption() {
     const optionRef = useRef<HTMLDivElement | null>(null);
     const { settings, setSettings } = useSettings();

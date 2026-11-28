@@ -1,11 +1,12 @@
 "use client";
 
 import * as React from "react";
+import { useEffect } from "react";
+
 import { OTPInput, OTPInputContext } from "input-otp";
 import { Dot } from "lucide-react";
 
 import { cn } from "@/shared/lib/utils";
-import { useEffect } from "react";
 
 const InputOTP = React.forwardRef<
     React.ElementRef<typeof OTPInput>,

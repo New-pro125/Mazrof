@@ -1,16 +1,19 @@
 "use client";
 
+import { useEffect } from "react";
+
 import { Message } from "@/components/Chats/Message/Message";
+import { VoiceMessage } from "@/components/Chats/Message/VoiceMessage";
 import { isTombstone, useChatActions, useChatStore, useMessages } from "@/features/chat";
 import { useSession } from "@/shared/client/session";
-import { useEffect } from "react";
-import { presentationalFields } from "./message-presentation";
+
 import { MessageCreatedAt } from "./Message/MessageCreatedAt";
 import MessageFile from "./Message/MessageFile";
 import { MessageImage } from "./Message/MessageImage";
 import { MessageText } from "./Message/MessageText";
 import { MessageVideo } from "./Message/MessageVideo";
-import { VoiceMessage } from "@/components/Chats/Message/VoiceMessage";
+import { presentationalFields } from "./message-presentation";
+
 
 type ChatLayoutProps = {
   highlightedMessageId?: string | null;

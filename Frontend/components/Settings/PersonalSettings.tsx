@@ -1,10 +1,14 @@
 "use client";
 import React, { useEffect } from "react";
-import ShowProfileInfo from "./ShowProfileInfo";
-import SettingsOptions from "./SettingsOptions";
-import Nav from "./Nav";
-import { useSettingsPageType } from "@/store/settings";
+
 import { useChatStore } from "@/features/chat";
+import { useSettingsPageType } from "@/store/settings";
+
+import Nav from "./Nav";
+import SettingsOptions from "./SettingsOptions";
+import ShowProfileInfo from "./ShowProfileInfo";
+
+
 function PersonalSettings() {
     const { settingPageName } = useSettingsPageType();
     const selectedChatRoom = useChatStore((state) => state.selectedChatRoom);

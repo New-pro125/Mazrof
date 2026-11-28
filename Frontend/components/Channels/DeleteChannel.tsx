@@ -1,3 +1,6 @@
+import { useState } from "react";
+
+import { useManagedChats } from "@/features/chat";
 import { Button } from "@/shared/ui/button";
 import {
     Dialog,
@@ -8,8 +11,6 @@ import {
     DialogFooter,
     DialogClose,
 } from "@/shared/ui/dialog";
-import { useState } from "react";
-import { useManagedChats } from "@/features/chat";
 
 type DeleteChannelProps = {
     chatId: string;

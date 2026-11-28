@@ -1,4 +1,5 @@
 import type { Chat, Message, ReadWatermark } from "../domain/chat";
+
 import type { chatViewDtoSchema, messageViewDtoSchema, readWatermarkDtoSchema } from "./chat.dto";
 
 type ChatDto = ReturnType<typeof chatViewDtoSchema.parse>;

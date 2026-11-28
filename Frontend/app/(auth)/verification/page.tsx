@@ -1,5 +1,6 @@
-import { FormLoading, VerificationContainer } from "@/features/auth";
 import { Suspense } from "react";
+
+import { FormLoading, VerificationContainer } from "@/features/auth";
 
 export default function VerificationPage() {
   return (

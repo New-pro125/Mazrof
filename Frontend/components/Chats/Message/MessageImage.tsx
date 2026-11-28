@@ -1,10 +1,13 @@
 "use client";
 import { useState } from "react";
-import Image from "next/image";
-import { Dialog, DialogContent } from "@/shared/ui/dialog";
-import { useMessageContext } from "@/provider/MessageProvider/MessageProvider";
+
 import { MoveLeftIcon, MoveRightIcon } from "lucide-react";
+import Image from "next/image";
+
+import { useMessageContext } from "@/provider/MessageProvider/MessageProvider";
 import { Button } from "@/shared/ui/button";
+import { Dialog, DialogContent } from "@/shared/ui/dialog";
+
 export function MessageImage() {
     let { imageUrl } = useMessageContext();
     imageUrl = imageUrl || [];
@@ -27,7 +30,7 @@ export function MessageImage() {
                         width={1000}
                         height={1000}
                         alt={`photo ${index}`}
-                        className={`-z-1 h-full w-full object-cover ${index <= 1 && "rounded-lg rounded-b-none"} ${imageUrl.length > 1 && index % 2 == 1 && "rounded-l-none"} ${imageUrl.length > 1 && index % 2 == 0 && "rounded-r-none"}`}
+                        className={`-z-1 h-full w-full object-cover ${index <= 1 && "rounded-lg rounded-b-none"} ${imageUrl.length > 1 && index % 2 === 1 && "rounded-l-none"} ${imageUrl.length > 1 && index % 2 === 0 && "rounded-r-none"}`}
                     />
                     {index === 3 && (imageUrl ? imageUrl.length : 0) > 3 && (
                         <div className="absolute inset-0 flex items-center justify-center rounded-md bg-black bg-opacity-50 text-lg font-bold text-white">

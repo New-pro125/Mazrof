@@ -1,14 +1,16 @@
 "use client";
+import { MouseEvent } from "react";
+
 import {
     ContextMenu,
     ContextMenuContent,
     ContextMenuItem,
     ContextMenuTrigger,
 } from "@/shared/ui/context-menu";
-import ForwardMessage from "./ForwardMessage";
+
 import DeleteMessage from "./DeleteMessage";
 import EditMessage from "./EditMessage";
-import { MouseEvent } from "react";
+import ForwardMessage from "./ForwardMessage";
 
 export function MessageDialog() {
     const handleContextMenuItemClick = (e: MouseEvent) => {
@@ -18,7 +20,7 @@ export function MessageDialog() {
 
     return (
         <ContextMenu>
-            <ContextMenuTrigger className="flex h-full w-full cursor-default items-center"></ContextMenuTrigger>
+            <ContextMenuTrigger className="flex h-full w-full cursor-default items-center" />
             <ContextMenuContent>
                 <ContextMenuItem inset onClick={handleContextMenuItemClick}>
                     <EditMessage />

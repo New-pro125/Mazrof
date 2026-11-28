@@ -1,7 +1,9 @@
 "use client";
 
 import React, { useState, useRef, useEffect } from "react";
+
 import { Play, Pause } from "lucide-react";
+
 import { useMessageContext } from "@/provider/MessageProvider/MessageProvider";
 
 export function VoiceMessage() {
@@ -59,7 +61,7 @@ export function VoiceMessage() {
                             <div
                                 className="absolute left-0 top-0 h-full rounded-full bg-blue-500"
                                 style={{ width: `${(currentTime / duration) * 100}%` }}
-                            ></div>
+                             />
                         </div>
                         <div className="mt-1 flex justify-between text-xs text-gray-500 dark:text-gray-400">
                             <span>{formatTime(currentTime)}</span>

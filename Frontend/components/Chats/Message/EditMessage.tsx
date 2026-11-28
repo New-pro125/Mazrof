@@ -1,7 +1,13 @@
 import { useState } from "react";
+
+import { zodResolver } from "@hookform/resolvers/zod";
+import { Loader2 } from "lucide-react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
-import { zodResolver } from "@hookform/resolvers/zod";
+
+import { useChatActions } from "@/features/chat";
+import { useMessageContext } from "@/provider/MessageProvider/MessageProvider";
+import { Button } from "@/shared/ui/button";
 import {
     Dialog,
     DialogClose,
@@ -10,12 +16,9 @@ import {
     DialogHeader,
     DialogTrigger,
 } from "@/shared/ui/dialog";
-import { Button } from "@/shared/ui/button";
-import { Label } from "@/shared/ui/label";
 import { Input } from "@/shared/ui/input";
-import { Loader2 } from "lucide-react";
-import { useMessageContext } from "@/provider/MessageProvider/MessageProvider";
-import { useChatActions } from "@/features/chat";
+import { Label } from "@/shared/ui/label";
+
 import { MessageImage } from "./MessageImage";
 
 const editSchema = z.object({
@@ -63,9 +66,7 @@ function EditMessage() {
                         Edit Message
                     </h2>
                 </DialogHeader>
-                <>
-                    <MessageImage />
-                </>
+                <MessageImage />
 
                 <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
                     <div className="space-y-2">

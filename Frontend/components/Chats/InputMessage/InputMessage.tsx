@@ -1,8 +1,10 @@
 "use client";
-import EmojiStickersGif from "./EmojiStickersGif";
-import AttachFiles from "./AttachFiles";
 import { useInputTextMessage, useIsRecording } from "@/store/inputMessage";
+
+import AttachFiles from "./AttachFiles";
+import EmojiStickersGif from "./EmojiStickersGif";
 import InputMessageButtons from "./InputMessageButtons";
+
 function InputMessage({ placeHolder }: { placeHolder: string }) {
     const { textMessage, setTextMessage } = useInputTextMessage();
     const {setIsRecording}=useIsRecording()
@@ -16,8 +18,7 @@ function InputMessage({ placeHolder }: { placeHolder: string }) {
             className={`absolute bottom-5 mx-auto mt-auto flex w-[100%] max-w-screen-lg items-center justify-between`}
         >
             <div className="relative flex w-full min-w-full items-center justify-center">
-                <>
-                    <EmojiStickersGif />
+                <EmojiStickersGif />
                     <div className={`bottom-4 w-[78%]`}>
                         <input
                             type="text"
@@ -30,7 +31,6 @@ function InputMessage({ placeHolder }: { placeHolder: string }) {
                         />
                     </div>
                     <AttachFiles />
-                </>
                 <InputMessageButtons />
             </div>
         </form>

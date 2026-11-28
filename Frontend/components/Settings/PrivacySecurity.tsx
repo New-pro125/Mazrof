@@ -1,9 +1,13 @@
 "use client";
-import { useSettings, useSettingsPageType, useWhoCanAttributes } from "@/store/settings";
-import Nav from "./Nav";
 import { Ban } from "lucide-react";
-import { handleOnClick } from "@/utils/settings";
+
+import { useSettings, useSettingsPageType, useWhoCanAttributes } from "@/store/settings";
 import { PrivacyOptionsEnum, PrivacyTitleEnum } from "@/types/settings";
+import { handleOnClick } from "@/utils/settings";
+
+import Nav from "./Nav";
+
+
 function PrivacySecurity() {
     const { settingPageName, setPageName } = useSettingsPageType();
     const { setWhoCanAttributes } = useWhoCanAttributes();

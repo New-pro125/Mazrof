@@ -1,9 +1,12 @@
 "use client";
 
-import { MessageContext, type MessageViewContext } from "@/provider/MessageProvider/MessageProvider";
 import { PropsWithChildren } from "react";
+
+import { MessageContext, type MessageViewContext } from "@/provider/MessageProvider/MessageProvider";
 import { ContextMenu, ContextMenuContent, ContextMenuTrigger } from "@/shared/ui/context-menu";
+
 import { MessageDialog } from "./MessageDialog";
+
 type MessageProps = PropsWithChildren & {
     message: MessageViewContext;
 };

@@ -1,7 +1,9 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { useState } from "react";
+
+import { useRouter } from "next/navigation";
+
 import { sendStory } from "@/services/Stories/Stories";
 
 export default function CreateStoryWithText() {
@@ -84,7 +86,7 @@ export default function CreateStoryWithText() {
               onClick={() => handleColorChange(clr)}
               style={{ backgroundColor: clr }}
               className="w-12 h-12 rounded-full transform hover:scale-105"
-            ></button>
+             />
           ))}
         </div>
         <div className="mb-6 text-center">

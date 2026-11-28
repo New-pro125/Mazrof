@@ -1,12 +1,13 @@
 "use client";
 
 import React, { useRef, useState } from "react";
-import { useIsRecording } from "@/store/inputMessage";
-import { toast } from "@/shared/ui/use-toast";
-import { DeleteIcon, SendMsIcon, StopRecordingIcon, VoiceIcon } from "@/utils/icons";
+
+import { useChatActions, useChatStore } from "@/features/chat";
 import { Card, CardContent } from "@/shared/ui/card";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/shared/ui/tooltip";
-import { useChatActions, useChatStore } from "@/features/chat";
+import { toast } from "@/shared/ui/use-toast";
+import { useIsRecording } from "@/store/inputMessage";
+import { DeleteIcon, SendMsIcon, StopRecordingIcon, VoiceIcon } from "@/utils/icons";
 
 const VoiceNoteHandler = () => {
     const { isRecording, setIsRecording } = useIsRecording();
@@ -110,7 +111,7 @@ const VoiceNoteHandler = () => {
         <Card className="mx-auto w-full max-w-xs shadow-md dark:border-gray-700 dark:bg-gray-800">
             <CardContent className="flex flex-col items-center space-y-4 p-4">
                 <div className="flex items-center space-x-2">
-                    <div className="h-3 w-3 animate-pulse rounded-full bg-red-500"></div>
+                    <div className="h-3 w-3 animate-pulse rounded-full bg-red-500" />
                     <span className="text-lg font-semibold dark:text-white">
                         {formatTime(recordingTime)}
                     </span>

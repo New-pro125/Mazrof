@@ -5,10 +5,10 @@ import {
     DropdownMenuTrigger,
 } from "@/shared/ui/dropdown-menu";
 import { ThreeDotsIcon } from "@/utils/icons";
+
 export default function PersonalDropDownMenu() {
     return (
-        <>
-            <DropdownMenu>
+        <DropdownMenu>
                 <DropdownMenuTrigger>
                     <ThreeDotsIcon />
                 </DropdownMenuTrigger>
@@ -18,6 +18,5 @@ export default function PersonalDropDownMenu() {
                     <DropdownMenuItem>Forward Message</DropdownMenuItem>
                 </DropdownMenuContent>
             </DropdownMenu>
-        </>
     );
 }

@@ -1,15 +1,19 @@
 "use client";
-import { useSettings, useSettingsPageType } from "@/store/settings";
-import Nav from "./Nav";
-import { Slider } from "@/shared/ui/slider";
 import { useState, useEffect } from "react";
+
+import { useRouter } from "next/navigation";
+
 import { updateProfile } from "@/services/Settings";
 import { Button } from "@/shared/ui/button";
-import { SettingsObject, UpdatedSettingResponse } from "@/types/settings";
-import { useRouter } from "next/navigation";
-import { failResponse, genericResponse, successResponse } from "@/types/api";
+import { Slider } from "@/shared/ui/slider";
+import { useSettings, useSettingsPageType } from "@/store/settings";
 import { useWhoAmI } from "@/store/user";
+import { failResponse, genericResponse, successResponse } from "@/types/api";
+import { SettingsObject, UpdatedSettingResponse } from "@/types/settings";
 import { WhoAmI } from "@/types/user";
+
+import Nav from "./Nav";
+
 function Storage() {
     const { settingPageName } = useSettingsPageType();
     const isShowStorage = settingPageName === "Storage";

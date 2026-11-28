@@ -1,10 +1,13 @@
-import { DarkMode, SetDarkMode, SetShowGlobalSearch, ShowGlobalSearch } from "@/types/SideBar";
 import { useState } from "react";
+
+import { ChannelData } from "@/types/channel";
+import { GroupData } from "@/types/group";
+import { DarkMode, SetDarkMode, SetShowGlobalSearch, ShowGlobalSearch } from "@/types/SideBar";
+import { SecondUser } from "@/types/user";
+
 import ContactsList from "./ContactsList";
 import ContactsSearchBar from "./ContactsSearchBar";
-import { SecondUser } from "@/types/user";
-import { GroupData } from "@/types/group";
-import { ChannelData } from "@/types/channel";
+
 
 type SideBarProp = {
     darkMode: DarkMode;

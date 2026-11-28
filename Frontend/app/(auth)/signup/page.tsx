@@ -1,9 +1,9 @@
-import SignUpForm from "@/components/Auth/SignUpForm";
-import Oauth from "@/components/Auth/Oauth";
-export default async function signup() {
-    return (
-        <SignUpForm>
-            <Oauth operation="Sign up" />
-        </SignUpForm>
-    );
+import { Oauth, SignUpFormContainer } from "@/features/auth";
+
+export default function signup() {
+  return (
+    <SignUpFormContainer>
+      <Oauth operation="Sign up" />
+    </SignUpFormContainer>
+  );
 }

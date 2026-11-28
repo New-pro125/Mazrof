@@ -1,54 +1,60 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { useRouter } from "next/navigation";
 
-import ForgetPasswordForm from "@/components/Auth/ForgetPasswordForm";
-import { resetPassword } from "@/services/User";
+import { usePasswordReset } from "@/features/auth/client/use-password-reset";
+import { ForgetPasswordContainer } from "@/features/auth/ui/containers/forget-password-container";
 import { toast } from "@/shared/ui/use-toast";
 
-jest.mock("../../../services/User/index", () => ({
-    resetPassword: jest.fn(),
+jest.mock("@/features/auth/client/use-password-reset", () => ({
+  usePasswordReset: jest.fn(),
+}));
+jest.mock("next/navigation", () => ({
+  useRouter: jest.fn(),
+}));
+jest.mock("@/shared/ui/use-toast", () => ({
+  toast: jest.fn(),
 }));
 
-jest.mock("../../../shared/ui/use-toast", () => ({
-    toast: jest.fn(),
-}));
+describe("ForgetPasswordForm", () => {
+  const forgot = jest.fn();
 
-describe("EmailInputForm", () => {
-    beforeEach(() => {
-        jest.clearAllMocks();
+  beforeEach(() => {
+    jest.clearAllMocks();
+    (useRouter as jest.Mock).mockReturnValue({ push: jest.fn() });
+    (usePasswordReset as jest.Mock).mockReturnValue({ forgot, reset: jest.fn() });
+  });
+
+  it("renders the form and submits valid email", async () => {
+    forgot.mockResolvedValue({ ok: true, data: "Check your email" });
+    render(<ForgetPasswordContainer />);
+
+    const emailInput = screen.getByLabelText("Email");
+    const submitButton = screen.getByRole("button", { name: "Reset password" });
+
+    await userEvent.type(emailInput, "test@example.com");
+    await userEvent.click(submitButton);
+
+    await waitFor(() => {
+      expect(forgot).toHaveBeenCalledWith("test@example.com");
     });
+    expect(toast).toHaveBeenCalledWith(
+      expect.objectContaining({ title: "Reset Password", description: "Check your email" }),
+    );
+  });
 
-    it("renders the form and submits valid email", async () => {
-        (resetPassword as jest.Mock).mockResolvedValue({
-            status: "success",
-            data: { message: "Check your email" },
-        });
-        render(<ForgetPasswordForm />);
+  it("does not submit the form when email is invalid", async () => {
+    render(<ForgetPasswordContainer />);
 
-        const emailInput = screen.getByLabelText("Email");
-        const submitButton = screen.getByRole("button", { name: "Reset password" });
+    const emailInput = screen.getByLabelText("Email");
+    const submitButton = screen.getByRole("button", { name: "Reset password" });
 
-        await userEvent.type(emailInput, "test@example.com");
-        await userEvent.click(submitButton);
+    await userEvent.type(emailInput, "invalid-email");
+    await userEvent.click(submitButton);
 
-        await waitFor(() => {
-            expect(resetPassword).toHaveBeenCalledWith("test@example.com");
-        });
-        expect(toast).toHaveBeenCalledWith(
-            expect.objectContaining({ title: "Reset Password", description: "Check your email" })
-        );
+    await waitFor(() => {
+      expect(forgot).not.toHaveBeenCalled();
     });
-
-    it("does not submit the form when email is invalid", async () => {
-        render(<ForgetPasswordForm />);
-
-        const emailInput = screen.getByLabelText("Email");
-        const submitButton = screen.getByRole("button", { name: "Reset password" });
-
-        await userEvent.type(emailInput, "invalid-email");
-        await userEvent.click(submitButton);
-
-        expect(resetPassword).not.toHaveBeenCalled();
-        expect(toast).not.toHaveBeenCalled();
-    });
+    expect(toast).not.toHaveBeenCalled();
+  });
 });

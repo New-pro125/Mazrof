@@ -51,6 +51,6 @@ export function logout(token: string, refreshToken: string): Promise<void> {
   return logoutUser(token, refreshToken);
 }
 
-export function oauthExchange(code: string): Promise<AuthResult> {
+export function oauthExchange(code: string): Promise<AuthResult | MfaChallenge> {
   return exchangeOAuthCode(code);
 }

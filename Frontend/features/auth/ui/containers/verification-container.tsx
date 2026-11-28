@@ -1,0 +1,54 @@
+"use client";
+
+import { useEffect, useState } from "react";
+
+import { useRouter, useSearchParams } from "next/navigation";
+import { useForm } from "react-hook-form";
+
+import { useOtpStore } from "../../client/otp-store";
+import { useVerification } from "../../client/use-verification";
+import { VerificationPage } from "../components/verification-page";
+
+export function VerificationContainer() {
+  const [otp, setOtp] = useState("");
+  const challenge = useSearchParams().get("challenge");
+  const { setOTPContext, cleanOTPContext, email } = useOtpStore();
+  const verification = useVerification();
+  const router = useRouter();
+  const {
+    setError,
+    formState: { errors, isSubmitting },
+  } = useForm();
+
+  useEffect(() => {
+    if (challenge) setOTPContext("mfa", "", challenge);
+  }, [challenge, setOTPContext]);
+
+  const rootError = typeof errors.root?.message === "string" ? errors.root.message : undefined;
+
+  return (
+    <VerificationPage
+      otp={otp}
+      email={email}
+      isSubmitting={isSubmitting}
+      rootError={rootError}
+      onOtpChange={setOtp}
+      onVerify={async () => {
+        if (otp.length !== 6) {
+          setError("root", { type: "manual", message: "OTP must be 6 digits." });
+          return;
+        }
+        const result = await verification.submit(otp);
+        if ("error" in result) {
+          setError("root", { type: "manual", message: result.error.message });
+          return;
+        }
+        cleanOTPContext();
+        router.push("/");
+      }}
+      onResend={() => {
+        void verification.resend();
+      }}
+    />
+  );
+}

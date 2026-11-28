@@ -118,18 +118,13 @@ describe("auth actions", () => {
 
   it("surfaces backend field validation for register (Review Focus #3)", async () => {
     (register as jest.Mock).mockRejectedValueOnce(
-      new HttpError(
-        "VALIDATION_ERROR",
-        "Invalid request",
-        400,
-        [
-          {
-            path: "username",
-            message:
-              "Username must be 5-32 lowercase letters, numbers or underscores and start with a letter",
-          },
-        ]
-      )
+      new HttpError("VALIDATION_ERROR", "Invalid request", 400, [
+        {
+          path: "username",
+          message:
+            "Username must be 5-32 lowercase letters, numbers or underscores and start with a letter",
+        },
+      ]),
     );
     const result = await registerAction(validRegister);
     expect(result.ok).toBe(false);
@@ -142,7 +137,7 @@ describe("auth actions", () => {
 
   it("returns a typed error result for failed login", async () => {
     (login as jest.Mock).mockRejectedValueOnce(
-      new HttpError("INVALID_CREDENTIALS", "Email or password is incorrect", 401)
+      new HttpError("INVALID_CREDENTIALS", "Email or password is incorrect", 401),
     );
     const result = await loginAction(validLogin);
     expect(result.ok).toBe(false);
@@ -155,6 +150,16 @@ describe("auth actions", () => {
     await expect(loginAction(validLogin)).resolves.toEqual({ ok: true, data: challenge });
     expect(setSessionCookies).not.toHaveBeenCalled();
     expect(invalidateAuth).not.toHaveBeenCalled();
+  });
+
+  it("returns an OAuth MFA challenge without cookies or tokens (Review Focus #2)", async () => {
+    (oauthExchange as jest.Mock).mockResolvedValueOnce(challenge);
+    const result = await exchangeOAuthCodeAction("oauth-code-1234567890");
+    expect(result).toEqual({ ok: true, data: challenge });
+    expect(setSessionCookies).not.toHaveBeenCalled();
+    expect(invalidateAuth).not.toHaveBeenCalled();
+    expect(JSON.stringify(result)).not.toContain(tokens.accessToken);
+    expect(JSON.stringify(result)).not.toContain(tokens.refreshToken);
   });
 
   it("never exposes auth tokens in successful action results", async () => {

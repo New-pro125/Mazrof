@@ -35,13 +35,13 @@ function toIssuedTokens(tokens: ReturnType<typeof issuedTokensDtoSchema.parse>):
 }
 
 function toDomainResult(
-  result: ReturnType<typeof authenticationResultDtoSchema.parse>
+  result: ReturnType<typeof authenticationResultDtoSchema.parse>,
 ): AuthResult {
   return { user: toDomainUser(result.user), tokens: toIssuedTokens(result.tokens) };
 }
 
 function toDomainChallenge(
-  challenge: ReturnType<typeof mfaChallengeDtoSchema.parse>
+  challenge: ReturnType<typeof mfaChallengeDtoSchema.parse>,
 ): MfaChallenge {
   return {
     mfaRequired: challenge.mfaRequired,
@@ -65,7 +65,7 @@ export async function registerUser(input: RegisterInput): Promise<AuthResult> {
       method: "PATCH",
       token: parsed.tokens.accessToken,
       body: JSON.stringify(toProfilePatchBody(input)),
-    })
+    }),
   );
   return {
     user: toDomainUser(profile),
@@ -138,11 +138,14 @@ export async function logoutUser(token: string, refreshToken: string): Promise<v
   });
 }
 
-export async function exchangeOAuthCode(code: string): Promise<AuthResult> {
+export async function exchangeOAuthCode(code: string): Promise<AuthResult | MfaChallenge> {
   const raw = await backendFetch<unknown>("/api/auth/token/grant", {
     cache: "no-store",
     method: "POST",
     body: JSON.stringify({ code }),
   });
+  if (typeof raw === "object" && raw !== null && "mfaRequired" in raw && raw.mfaRequired === true) {
+    return toDomainChallenge(parse(mfaChallengeDtoSchema, raw));
+  }
   return toDomainResult(parse(authenticationResultDtoSchema, raw));
 }

@@ -1,5 +1,6 @@
 import { invalidateAuth } from "@/features/auth/server/cache";
 import {
+  exchangeOAuthCode,
   forgotPassword,
   loginWithPassword,
   logoutUser,
@@ -104,11 +105,38 @@ describe("auth gateway", () => {
     expect("mfaRequired" in result && result.mfaRequired).toBe(true);
   });
 
+  it("maps an OAuth MFA challenge without tokens (Review Focus #2)", async () => {
+    const challenge = {
+      mfaRequired: true,
+      challengeToken: "challenge-token-1234567890",
+      expiresAt: "2026-01-01T00:30:00.000Z",
+    };
+    (backendFetch as jest.Mock).mockResolvedValue(challenge);
+
+    const result = await exchangeOAuthCode("oauth-code-1234567890");
+
+    expect(result).toEqual(challenge);
+    expect(backendFetch).toHaveBeenCalledWith("/api/auth/token/grant", {
+      cache: "no-store",
+      method: "POST",
+      body: JSON.stringify({ code: "oauth-code-1234567890" }),
+    });
+  });
+
+  it("rejects a malformed OAuth MFA challenge with ContractError", async () => {
+    (backendFetch as jest.Mock).mockResolvedValue({
+      mfaRequired: true,
+      challengeToken: "short",
+      expiresAt: "2026-01-01T00:30:00.000Z",
+    });
+    await expect(exchangeOAuthCode("oauth-code-1234567890")).rejects.toBeInstanceOf(ContractError);
+  });
+
   it("throws ContractError for malformed responses", async () => {
     (backendFetch as jest.Mock).mockResolvedValue({ user: { id: 1 }, tokens });
-    await expect(loginWithPassword({ email: "a@b.test", password: "Valid@123456" })).rejects.toBeInstanceOf(
-      ContractError
-    );
+    await expect(
+      loginWithPassword({ email: "a@b.test", password: "Valid@123456" }),
+    ).rejects.toBeInstanceOf(ContractError);
   });
 
   it("invalidates the current-user tag with the user id", async () => {
@@ -136,7 +164,7 @@ describe("auth gateway", () => {
       message: "If the email is registered, a reset code has been sent.",
     });
     await expect(forgotPassword("a@b.test")).resolves.toBe(
-      "If the email is registered, a reset code has been sent."
+      "If the email is registered, a reset code has been sent.",
     );
   });
 
@@ -147,7 +175,7 @@ describe("auth gateway", () => {
     });
 
     await expect(resendVerificationEmail("access")).resolves.toBe(
-      "A new verification code has been sent."
+      "A new verification code has been sent.",
     );
     expect(backendFetchEnvelope).toHaveBeenCalledWith("/api/auth/email/resend", {
       cache: "no-store",

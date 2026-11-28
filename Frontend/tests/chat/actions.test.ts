@@ -124,7 +124,7 @@ describe("chat actions", () => {
     const result = await sendMediaMessageAction(CHAT_ID, form);
 
     expect(result.ok).toBe(false);
-    if (!result.ok) expect(result.error.code).toBe("VALIDATION");
+    if ("error" in result) expect(result.error.code).toBe("VALIDATION");
     expect(sendUploadedMedia).not.toHaveBeenCalled();
   });
 });

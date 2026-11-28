@@ -54,7 +54,7 @@ export function createPollingTransport(options: {
     result: ActionResult<Message>,
     toastOnFailure = false,
   ) => {
-    if (!result.ok) {
+    if ("error" in result) {
       for (const message of useChatStore.getState().getMessages(chatId)) {
         if (message.clientId === clientId) {
           useChatStore.getState().removeMessage(chatId, message.id);

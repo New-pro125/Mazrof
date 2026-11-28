@@ -57,7 +57,7 @@ describe("VoiceNoteHandler", () => {
     await waitFor(() => expect(MockMediaRecorder.instances).toHaveLength(1));
     act(() => jest.advanceTimersByTime(2000));
     await user.click(screen.getByTestId("stop-recording"));
-    await waitFor(() => expect(screen.getByTestId("send-voice-note")).toBeInTheDocument());
+    expect(await screen.findByTestId("send-voice-note")).toBeInTheDocument();
     await user.click(screen.getByTestId("send-voice-note"));
 
     await waitFor(() => expect(sendMediaMessage).toHaveBeenCalledTimes(1));
@@ -66,6 +66,6 @@ describe("VoiceNoteHandler", () => {
     expect(file).toBeInstanceOf(File);
     expect(file.name).toBe("voice-note.ogg");
     expect(metadata).toEqual({ durationMs: 2000 });
-    await waitFor(() => expect(screen.getByTestId("start-recording")).toBeInTheDocument());
+    expect(await screen.findByTestId("start-recording")).toBeInTheDocument();
   });
 });

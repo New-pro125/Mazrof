@@ -20,7 +20,11 @@ jest.mock("@/features/chat", () => ({
   useChatStore: (selector: (state: unknown) => unknown) =>
     selector({ selectedChatRoom: { id: "018f4e5a-7c2b-7c3d-8a1b-2c3d4e5f6a7b" } }),
 }));
-jest.mock("@/components/Chats/InputMessage/ShowUploadedFiles", () => () => <div>preview</div>);
+jest.mock("@/components/Chats/InputMessage/ShowUploadedFiles", () =>
+  function MockShowUploadedFiles() {
+    return <div>preview</div>;
+  },
+);
 
 describe("UploadingAlert", () => {
   beforeEach(() => {

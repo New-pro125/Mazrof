@@ -13,6 +13,7 @@ type ChatStore = {
   watermarkByChat: Record<string, ReadWatermark>;
   setChats: (chats: Chat[]) => void;
   setSelectedChat: (chat: Chat | null) => void;
+  removeChat: (chatId: string) => void;
   setMessages: (chatId: string, messages: Message[]) => void;
   prependMessages: (chatId: string, older: Message[]) => void;
   upsertMessage: (chatId: string, message: Message) => void;
@@ -33,6 +34,23 @@ export const useChatStore = create<ChatStore>((set, get) => ({
   setChats: (chats) => set({ chats }),
   setSelectedChat: (chat) =>
     set((state) => ({ previousChatRoom: state.selectedChatRoom, selectedChatRoom: chat })),
+  removeChat: (chatId) =>
+    set((state) => {
+      const messagesByChat = { ...state.messagesByChat };
+      const cursorByChat = { ...state.cursorByChat };
+      const watermarkByChat = { ...state.watermarkByChat };
+      delete messagesByChat[chatId];
+      delete cursorByChat[chatId];
+      delete watermarkByChat[chatId];
+      return {
+        chats: state.chats.filter((chat) => chat.id !== chatId),
+        selectedChatRoom: state.selectedChatRoom?.id === chatId ? null : state.selectedChatRoom,
+        previousChatRoom: state.previousChatRoom?.id === chatId ? null : state.previousChatRoom,
+        messagesByChat,
+        cursorByChat,
+        watermarkByChat,
+      };
+    }),
   setMessages: (chatId, messages) =>
     set((state) => ({
       messagesByChat: { ...state.messagesByChat, [chatId]: mergeMessages([], messages) },

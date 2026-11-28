@@ -167,6 +167,7 @@ const VoiceNoteHandler = () => {
                         <Tooltip>
                             <TooltipTrigger asChild>
                                 <button
+                                    disabled={isSending}
                                     className="rounded-full bg-gray-500 p-2 text-white transition-colors duration-200 hover:bg-gray-600"
                                     onClick={() => {
                                         setAudioBlob(null);

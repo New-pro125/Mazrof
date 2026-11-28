@@ -68,4 +68,30 @@ describe("VoiceNoteHandler", () => {
     expect(metadata).toEqual({ durationMs: 2000 });
     expect(await screen.findByTestId("start-recording")).toBeInTheDocument();
   });
+
+  it("locks the voice preview while the send is in flight", async () => {
+    let resolveSend!: () => void;
+    sendMediaMessage.mockImplementationOnce(
+      () =>
+        new Promise<void>((resolve) => {
+          resolveSend = resolve;
+        }),
+    );
+    const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
+    render(<VoiceNoteHandler />);
+
+    await user.click(screen.getByTestId("start-recording"));
+    await waitFor(() => expect(MockMediaRecorder.instances).toHaveLength(1));
+    await user.click(screen.getByTestId("stop-recording"));
+    const sendButton = await screen.findByTestId("send-voice-note");
+    await user.click(sendButton);
+    await waitFor(() => expect(sendMediaMessage).toHaveBeenCalledTimes(1));
+
+    const deleteButton = screen.getAllByRole("button")[1];
+    expect(deleteButton).toBeDisabled();
+    expect(screen.queryByTestId("start-recording")).not.toBeInTheDocument();
+
+    await act(async () => resolveSend());
+    expect(await screen.findByTestId("start-recording")).toBeInTheDocument();
+  });
 });

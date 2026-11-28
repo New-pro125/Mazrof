@@ -10,14 +10,21 @@ type BackendFetchOptions = Omit<RequestInit, "cache" | "next"> & {
   token?: string;
 };
 
+type EnvelopeMeta = {
+  requestId?: string;
+  pagination?: { nextCursor?: string | null; [key: string]: unknown };
+  [key: string]: unknown;
+};
+
 type Envelope<T> = {
   success: boolean;
   data?: T;
   message?: string;
+  meta?: EnvelopeMeta;
   error?: { code: string; message: string; details?: unknown };
 };
 
-export type BackendResponse<T> = { data: T | null; message?: string };
+export type BackendResponse<T> = { data: T | null; message?: string; meta?: EnvelopeMeta };
 
 export async function backendFetchEnvelope<T>(
   path: string,
@@ -53,7 +60,11 @@ export async function backendFetchEnvelope<T>(
     );
   }
 
-  return { data: (payload.data ?? null) as T | null, message: payload.message };
+  return {
+    data: (payload.data ?? null) as T | null,
+    message: payload.message,
+    ...(payload.meta ? { meta: payload.meta } : {}),
+  };
 }
 
 export async function backendFetch<T>(path: string, options: BackendFetchOptions): Promise<T> {

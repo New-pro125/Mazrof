@@ -83,4 +83,23 @@ describe("backendFetch", () => {
     });
     expect(HttpError).toBeDefined();
   });
+
+  it("exposes pagination metadata from the envelope", async () => {
+    (fetch as jest.Mock).mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () => ({
+        success: true,
+        data: [],
+        meta: {
+          requestId: "r1",
+          pagination: { limit: 30, nextCursor: "018f4e5a-7c2b-7c3d-8a1b-2c3d4e5f6a7b" },
+        },
+      }),
+    });
+
+    const result = await backendFetchEnvelope("/api/chats/abc/messages", { cache: "no-store" });
+
+    expect(result.meta?.pagination?.nextCursor).toBe("018f4e5a-7c2b-7c3d-8a1b-2c3d4e5f6a7b");
+  });
 });

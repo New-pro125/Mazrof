@@ -1,7 +1,7 @@
 /* eslint-disable react-hooks/exhaustive-deps */
 "use client";
 import { CloseIcon } from "@/utils/icons";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import {
     useOpenAlert,
     useFileInfo,
@@ -13,6 +13,7 @@ import { capitalizeFirstLetter } from "@/utils/inputMessage";
 import ShowUploadedFiles from "@/components/Chats/InputMessage/ShowUploadedFiles";
 import { getFileType } from "@/utils/inputMessage";
 import { toast } from "@/shared/ui/use-toast";
+import { useChatActions, useChatStore } from "@/features/chat";
 
 import {
     AlertDialog,
@@ -33,6 +34,9 @@ export function UploadingAlert() {
     const { textMessage, setTextMessage } = useInputTextMessage();
     const { setIsMaxSize, isMaxSize } = useIsMaxSizeError();
     const { settings } = useSettings();
+    const { sendMediaMessage } = useChatActions();
+    const selectedChatRoom = useChatStore((state) => state.selectedChatRoom);
+    const [isSending, setIsSending] = useState(false);
     const type = getFileType(fileType);
     function handleChangeCaption(event: React.ChangeEvent<HTMLInputElement>) {
         setCaption(event.target.value);
@@ -46,12 +50,28 @@ export function UploadingAlert() {
         setCaption("");
         setTextMessage("");
     }
-    function sendFile() {
-        toast({
-            title: "Unavailable",
-            description: "File messages are not available yet.",
-        });
-        unSetVariables();
+    async function sendFile() {
+        if (isSending) return;
+        setIsSending(true);
+        try {
+            if (!selectedChatRoom || !uploadedFile) {
+                toast({
+                    title: "Upload failed",
+                    description: "No file selected.",
+                    variant: "destructive",
+                });
+                return;
+            }
+            await sendMediaMessage(
+                selectedChatRoom.id,
+                uploadedFile,
+                { caption: caption || undefined },
+                url || undefined,
+            );
+        } finally {
+            unSetVariables();
+            setIsSending(false);
+        }
     }
     useEffect(() => {
         setCaption(textMessage);
@@ -88,7 +108,8 @@ export function UploadingAlert() {
                     />
                     <AlertDialogAction
                         className={`bg-blue-700 hover:bg-blue-500 dark:bg-purple-700 dark:hover:bg-purple-500 ${type === "" ? "hidden" : ""}`}
-                        onClick={sendFile}
+                        disabled={isSending}
+                        onClick={() => void sendFile()}
                     >
                         SEND
                     </AlertDialogAction>

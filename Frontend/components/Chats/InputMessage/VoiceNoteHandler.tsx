@@ -6,6 +6,7 @@ import { toast } from "@/shared/ui/use-toast";
 import { DeleteIcon, SendMsIcon, StopRecordingIcon, VoiceIcon } from "@/utils/icons";
 import { Card, CardContent } from "@/shared/ui/card";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/shared/ui/tooltip";
+import { useChatActions, useChatStore } from "@/features/chat";
 
 const VoiceNoteHandler = () => {
     const { isRecording, setIsRecording } = useIsRecording();
@@ -14,6 +15,10 @@ const VoiceNoteHandler = () => {
     const [audioURL, setAudioURL] = useState<string | null>(null);
     const [recordingTime, setRecordingTime] = useState<number>(0);
     const timerRef = useRef<NodeJS.Timeout | null>(null);
+    const [recordedDurationMs, setRecordedDurationMs] = useState<number | null>(null);
+    const [isSending, setIsSending] = useState(false);
+    const { sendMediaMessage } = useChatActions();
+    const selectedChatRoom = useChatStore((state) => state.selectedChatRoom);
 
     // Start recording
     const handleStartRecording = async (event: React.MouseEvent<HTMLButtonElement>) => {
@@ -56,17 +61,41 @@ const VoiceNoteHandler = () => {
 
             // Clear the timer
             if (timerRef.current) clearInterval(timerRef.current);
+            setRecordedDurationMs(Math.max(1, recordingTime * 1000));
             setRecordingTime(0);
             setIsRecording(false);
         }
     };
 
-    const handleSendRecording = (event: React.MouseEvent<HTMLButtonElement>) => {
+    const handleSendRecording = async (event: React.MouseEvent<HTMLButtonElement>) => {
         event.preventDefault();
-        toast({ title: "Unavailable", description: "Voice notes are not available yet." });
-        setAudioBlob(null);
-        setAudioURL(null);
-        setRecordingTime(0);
+        if (isSending || !audioBlob) return;
+        if (!selectedChatRoom) {
+            toast({
+                title: "Upload failed",
+                description: "No chat selected.",
+                variant: "destructive",
+            });
+            return;
+        }
+        setIsSending(true);
+        try {
+            const file = new File([audioBlob], "voice-note.ogg", {
+                type: audioBlob.type || "audio/ogg",
+            });
+            await sendMediaMessage(
+                selectedChatRoom.id,
+                file,
+                { durationMs: recordedDurationMs ?? 1 },
+                audioURL ?? undefined,
+            );
+        } finally {
+            setAudioBlob(null);
+            setAudioURL(null);
+            setRecordedDurationMs(null);
+            setRecordingTime(0);
+            setIsSending(false);
+        }
     };
 
     // Format time for display
@@ -90,6 +119,7 @@ const VoiceNoteHandler = () => {
                     <Tooltip>
                         <TooltipTrigger asChild>
                             <button
+                                data-testid="stop-recording"
                                 className="rounded-full bg-red-500 p-3 text-white transition-colors duration-200 hover:bg-red-600"
                                 onClick={handleStopRecording}
                             >
@@ -119,6 +149,8 @@ const VoiceNoteHandler = () => {
                         <Tooltip>
                             <TooltipTrigger asChild>
                                 <button
+                                    data-testid="send-voice-note"
+                                    disabled={isSending}
                                     className="rounded-full bg-blue-500 p-2 text-white transition-colors duration-200 hover:bg-blue-600"
                                     onClick={handleSendRecording}
                                 >
@@ -160,6 +192,7 @@ const VoiceNoteHandler = () => {
             <Tooltip>
                 <TooltipTrigger asChild>
                     <button
+                        data-testid="start-recording"
                         className="rounded-full bg-blue-700 p-3 text-white transition-colors duration-200 hover:bg-blue-800"
                         onClick={handleStartRecording}
                     >

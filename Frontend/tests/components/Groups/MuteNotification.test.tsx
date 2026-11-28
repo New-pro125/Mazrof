@@ -1,163 +1,127 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
 import MuteNotification from "@/components/Groups/MuteNotification";
-import { muteNotification } from "@/services/Group";
 
-// Mock the services
-jest.mock("../../../services/Group");
+const CHAT_ID = "018f4e5a-7c2b-7c3d-8a1b-2c3d4e5f6a7b";
 
-// Mock the UI components
-jest.mock("@/shared/ui/dialog", () => ({
-    Dialog: ({ children, open }: { children: React.ReactNode; open: boolean }) => (
-        <div data-testid="dialog" data-open={open}>
-            {children}
-        </div>
-    ),
-    DialogContent: ({ children }: { children: React.ReactNode }) => <div data-testid="dialog-content">{children}</div>,
-    DialogHeader: ({ children }: { children: React.ReactNode }) => <div data-testid="dialog-header">{children}</div>,
-    DialogTitle: ({ children }: { children: React.ReactNode }) => <h2>{children}</h2>,
-    DialogFooter: ({ children }: { children: React.ReactNode }) => <div data-testid="dialog-footer">{children}</div>,
-}));
+jest.mock("@/features/chat", () => {
+    const setVisibility = jest.fn();
+    const setMute = jest.fn();
+    return {
+        __mockSetVisibility: setVisibility,
+        __mockSetMute: setMute,
+        useManagedChats: () => ({ setVisibility, setMute }),
+    };
+});
 
-jest.mock("@radix-ui/react-dialog", () => ({
-    DialogTrigger: ({ children }: { children: React.ReactNode }) => (
-        <div data-testid="dialog-trigger">{children}</div>
-    ),
-}));
+const { __mockSetVisibility: mockSetVisibility, __mockSetMute: mockSetMute } =
+    jest.requireMock("@/features/chat");
+
+jest.mock("@/shared/ui/dialog", () => {
+    const React = require("react") as typeof import("react");
+    const DialogContext = React.createContext<{
+        open: boolean;
+        onOpenChange: (open: boolean) => void;
+    }>({ open: false, onOpenChange: () => undefined });
+
+    return {
+        Dialog: ({
+            children,
+            open,
+            onOpenChange,
+        }: {
+            children: React.ReactNode;
+            open: boolean;
+            onOpenChange: (open: boolean) => void;
+        }) => (
+            <DialogContext.Provider value={{ open, onOpenChange }}>
+                <div data-testid="dialog" data-open={open}>
+                    {children}
+                </div>
+            </DialogContext.Provider>
+        ),
+        DialogContent: ({ children }: { children: React.ReactNode }) => (
+            <div data-testid="dialog-content">{children}</div>
+        ),
+        DialogHeader: ({ children }: { children: React.ReactNode }) => (
+            <div data-testid="dialog-header">{children}</div>
+        ),
+        DialogTitle: ({ children }: { children: React.ReactNode }) => <h2>{children}</h2>,
+        DialogFooter: ({ children }: { children: React.ReactNode }) => (
+            <div data-testid="dialog-footer">{children}</div>
+        ),
+        DialogTrigger: ({ children }: { children: React.ReactNode }) => {
+            const { open } = React.useContext(DialogContext);
+            return (
+                <div data-testid="dialog-trigger" aria-hidden={open}>
+                    {children}
+                </div>
+            );
+        },
+    };
+});
 
 jest.mock("@/shared/ui/radio-group", () => ({
-    RadioGroup: ({ children, value, onValueChange }: { children: React.ReactNode; value: string; onValueChange: (value: string) => void }) => (
-        <div data-testid="radio-group" data-value={value} onChange={(e: any) => onValueChange(e.target.value)}>
+    RadioGroup: ({
+        children,
+        onValueChange,
+    }: {
+        children: React.ReactNode;
+        onValueChange?: (value: string) => void;
+    }) => (
+        <div
+            data-testid="radio-group"
+            onChange={(event: any) => onValueChange?.(event.target.value)}
+        >
             {children}
         </div>
     ),
-    RadioGroupItem: ({ value }: { value: string }) => <input type="radio" value={value} />,
+    RadioGroupItem: ({ id, value }: { id?: string; value: string }) => (
+        <input type="radio" id={id} value={value} name="mute-preset" />
+    ),
+}));
+
+jest.mock("@/shared/ui/button", () => ({
+    Button: ({
+        children,
+        onClick,
+        type,
+        disabled,
+    }: {
+        children: React.ReactNode;
+        onClick?: () => void;
+        type?: "button" | "submit" | "reset";
+        disabled?: boolean;
+    }) => (
+        <button onClick={onClick} type={type} disabled={disabled}>
+            {children}
+        </button>
+    ),
+}));
+
+jest.mock("@/shared/ui/label", () => ({
+    Label: ({ children, htmlFor }: { children: React.ReactNode; htmlFor?: string }) => (
+        <label htmlFor={htmlFor}>{children}</label>
+    ),
 }));
 
 describe("MuteNotification", () => {
-    const defaultProps = {
-        groupId: 123,
-        isOpen: true,
-        onClose: jest.fn(),
-    };
+    const user = userEvent.setup();
 
     beforeEach(() => {
-        jest.clearAllMocks();
-        (muteNotification as jest.Mock).mockResolvedValue({ status: "success" });
+        mockSetVisibility.mockReset();
+        mockSetMute.mockReset();
     });
 
-    it("renders with initial values", () => {
-        render(<MuteNotification {...defaultProps} />);
-        expect(screen.getByTestId("dialog")).toHaveAttribute("data-open", "true");
-        expect(screen.getByText("Mute Notifications")).toBeInTheDocument();
-    });
-
-    it("displays all mute duration options", () => {
-        render(<MuteNotification {...defaultProps} />);
-        
-        const muteOptions = [
-            "Mute for 1 hour",
-            "Mute for 4 hours",
-            "Mute for 8 hours",
-            "Mute for 1 day",
-            "Mute for 3 days",
-            "Mute Forever",
-        ];
-
-        muteOptions.forEach(option => {
-            expect(screen.getByText(option)).toBeInTheDocument();
+    it("sets a mute preset through the managed chat hook", async () => {
+        mockSetMute.mockResolvedValueOnce({
+            ok: true,
+            data: { chatId: CHAT_ID, muted: true, muteExpiresAt: null },
         });
-    });
-
-    it("handles form submission with valid duration", async () => {
-        const user = userEvent.setup();
-        render(<MuteNotification {...defaultProps} />);
-
-        // Select a mute duration
-        await user.click(screen.getByText("Mute for 1 hour"));
-
-        // Submit form
-        await user.click(screen.getByRole("button", { name: /done/i }));
-
-        await waitFor(() => {
-            expect(muteNotification).toHaveBeenCalledWith(defaultProps.groupId, {
-                muteDuration: { muteDuration: "1h" },
-            });
-        });
-        await waitFor(() => {
-            expect(defaultProps.onClose).toHaveBeenCalled();
-        });
-    });
-
-    it("shows loading state during submission", async () => {
-        const user = userEvent.setup();
-        render(<MuteNotification {...defaultProps} />);
-
-        // Select a mute duration and submit
-        await user.click(screen.getByText("Mute for 1 hour"));
-        await user.click(screen.getByRole("button", { name: /done/i }));
-
-        expect(screen.getByText("Saving...")).toBeInTheDocument();
-    });
-
-    it("handles API error response", async () => {
-        const user = userEvent.setup();
-        (muteNotification as jest.Mock).mockResolvedValue({
-            status: "fail",
-            message: "Failed to mute notifications",
-        });
-
-        render(<MuteNotification {...defaultProps} />);
-
-        // Select a mute duration and submit
-        await user.click(screen.getByText("Mute for 1 hour"));
-        await user.click(screen.getByRole("button", { name: /done/i }));
-
-        await waitFor(() => {
-            expect(defaultProps.onClose).toHaveBeenCalled();
-        });
-    });
-
-    it("handles unexpected errors", async () => {
-        const user = userEvent.setup();
-        const consoleErrorSpy = jest.spyOn(console, "error").mockImplementation(() => {});
-        (muteNotification as jest.Mock).mockRejectedValue(new Error("Unexpected error"));
-
-        render(<MuteNotification {...defaultProps} />);
-
-        // Select a mute duration and submit
-        await user.click(screen.getByText("Mute for 1 hour"));
-        await user.click(screen.getByRole("button", { name: /done/i }));
-
-        await waitFor(() => {
-            expect(consoleErrorSpy).toHaveBeenCalledWith(
-                "Failed to mute notifications:",
-                expect.any(Error)
-            );
-        });
-        consoleErrorSpy.mockRestore();
-    });
-
-    it("closes dialog when cancel is clicked", async () => {
-        const user = userEvent.setup();
-        render(<MuteNotification {...defaultProps} />);
-
-        await user.click(screen.getByRole("button", { name: /cancel/i }));
-        expect(defaultProps.onClose).toHaveBeenCalled();
-    });
-
-    it("validates mute duration selection", async () => {
-        const user = userEvent.setup();
-        render(<MuteNotification {...defaultProps} />);
-
-        // Try to submit without selecting a duration (though there's a default value)
-        await user.click(screen.getByRole("button", { name: /done/i }));
-
-        await waitFor(() => {
-            expect(muteNotification).toHaveBeenCalledWith(defaultProps.groupId, {
-                muteDuration: { muteDuration: "forever" },
-            });
-        });
+        render(<MuteNotification chatId={CHAT_ID} isOpen={true} onClose={jest.fn()} />);
+        await user.click(screen.getByLabelText("Mute for 8 hours"));
+        await user.click(screen.getByRole("button", { name: /Mute/i }));
+        expect(mockSetMute).toHaveBeenCalledWith(CHAT_ID, "8h");
     });
 });

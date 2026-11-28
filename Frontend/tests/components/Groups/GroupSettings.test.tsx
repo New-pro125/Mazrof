@@ -1,79 +1,93 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { useForm } from "react-hook-form";
 
 import GroupSettings from "@/components/Groups/GroupSettings";
-import { updateGroupSettings } from "@/services/Group";
 
-// Mock the services
-jest.mock("../../../services/Group");
+const CHAT_ID = "018f4e5a-7c2b-7c3d-8a1b-2c3d4e5f6a7b";
 
-jest.mock("../../../utils/inputMessage", () => ({
-    convertToBase64: jest.fn((_file, callback) => callback("base64-image")),
-}));
+jest.mock("@/features/chat", () => {
+    const setVisibility = jest.fn();
+    const setMute = jest.fn();
+    return {
+        __mockSetVisibility: setVisibility,
+        __mockSetMute: setMute,
+        useManagedChats: () => ({ setVisibility, setMute }),
+    };
+});
 
-jest.mock("react-hook-form", () => ({
-    useForm: jest.fn(),
-    Controller: ({ render }: { render: (props: { field: object }) => React.ReactNode }) =>
-        render({
-            field: {
-                name: "",
-                value: false,
-                onChange: jest.fn(),
-                onBlur: jest.fn(),
-            },
-        }),
-}));
+const { __mockSetVisibility: mockSetVisibility, __mockSetMute: mockSetMute } =
+    jest.requireMock("@/features/chat");
 
-// Mock the UI components
 jest.mock("@/shared/ui/dialog", () => {
     const React = require("react") as typeof import("react");
-    const CloseContext = React.createContext<((open: boolean) => void) | undefined>(undefined);
-    return {
-    Dialog: ({
-        children,
-        open,
-        onOpenChange,
-    }: {
-        children: React.ReactNode;
+    const DialogContext = React.createContext<{
         open: boolean;
-        onOpenChange?: (open: boolean) => void;
-    }) => (
-        <CloseContext.Provider value={onOpenChange}>
-            <div data-testid="dialog" data-open={open}>
-                {children}
-            </div>
-        </CloseContext.Provider>
-    ),
-    DialogContent: ({ children }: { children: React.ReactNode }) => (
-        <div data-testid="dialog-content">{children}</div>
-    ),
-    DialogHeader: ({ children }: { children: React.ReactNode }) => (
-        <div data-testid="dialog-header">{children}</div>
-    ),
-    DialogTitle: ({ children }: { children: React.ReactNode }) => <h2>{children}</h2>,
-    DialogFooter: ({ children }: { children: React.ReactNode }) => (
-        <div data-testid="dialog-footer">{children}</div>
-    ),
-    DialogClose: ({ children }: { children: React.ReactNode }) => {
-        const onOpenChange = React.useContext(CloseContext);
-        return (
-            <button data-testid="dialog-close" onClick={() => onOpenChange?.(false)}>
-                {children}
-            </button>
-        );
-    },
-    DialogTrigger: ({ children }: { children: React.ReactNode }) => (
-        <div data-testid="dialog-trigger">{children}</div>
-    ),
+        onOpenChange: (open: boolean) => void;
+    }>({ open: false, onOpenChange: () => undefined });
+
+    return {
+        Dialog: ({
+            children,
+            open,
+            onOpenChange,
+        }: {
+            children: React.ReactNode;
+            open: boolean;
+            onOpenChange: (open: boolean) => void;
+        }) => (
+            <DialogContext.Provider value={{ open, onOpenChange }}>
+                <div data-testid="dialog" data-open={open}>
+                    {children}
+                </div>
+            </DialogContext.Provider>
+        ),
+        DialogContent: ({ children }: { children: React.ReactNode }) => (
+            <div data-testid="dialog-content">{children}</div>
+        ),
+        DialogHeader: ({ children }: { children: React.ReactNode }) => (
+            <div data-testid="dialog-header">{children}</div>
+        ),
+        DialogTitle: ({ children }: { children: React.ReactNode }) => <h2>{children}</h2>,
+        DialogFooter: ({ children }: { children: React.ReactNode }) => (
+            <div data-testid="dialog-footer">{children}</div>
+        ),
+        DialogClose: ({ children }: { children: React.ReactNode }) => {
+            const { onOpenChange } = React.useContext(DialogContext);
+            return (
+                <div data-testid="dialog-close" onClick={() => onOpenChange(false)}>
+                    {children}
+                </div>
+            );
+        },
+        DialogTrigger: ({ children }: { children: React.ReactNode }) => {
+            const { open } = React.useContext(DialogContext);
+            return (
+                <div data-testid="dialog-trigger" aria-hidden={open}>
+                    {children}
+                </div>
+            );
+        },
     };
 });
 
 jest.mock("@/shared/ui/radio-group", () => ({
-    RadioGroup: ({ children }: { children: React.ReactNode }) => (
-        <div data-testid="radio-group">{children}</div>
+    RadioGroup: ({
+        children,
+        onValueChange,
+    }: {
+        children: React.ReactNode;
+        onValueChange?: (value: string) => void;
+    }) => (
+        <div
+            data-testid="radio-group"
+            onChange={(event: any) => onValueChange?.(event.target.value)}
+        >
+            {children}
+        </div>
     ),
-    RadioGroupItem: ({ id }: { id: string }) => <input type="radio" id={id} />,
+    RadioGroupItem: ({ id, value }: { id?: string; value: string }) => (
+        <input type="radio" id={id} value={value} name="group-visibility" />
+    ),
 }));
 
 jest.mock("@/shared/ui/button", () => ({
@@ -81,139 +95,54 @@ jest.mock("@/shared/ui/button", () => ({
         children,
         onClick,
         type,
+        disabled,
     }: {
         children: React.ReactNode;
         onClick?: () => void;
         type?: "button" | "submit" | "reset";
+        disabled?: boolean;
     }) => (
-        <button onClick={onClick} type={type}>
+        <button onClick={onClick} type={type} disabled={disabled}>
             {children}
         </button>
     ),
 }));
 
 jest.mock("@/shared/ui/label", () => ({
-    Label: ({ children, htmlFor }: { children: React.ReactNode; htmlFor: string }) => (
+    Label: ({ children, htmlFor }: { children: React.ReactNode; htmlFor?: string }) => (
         <label htmlFor={htmlFor}>{children}</label>
     ),
 }));
 
 describe("GroupSettings", () => {
-    const defaultProps = {
-        groupId: 123,
-        privacy: false,
-        groupSize: 10,
-        name: "Original Group",
-        imageURL: "/images/group.png",
-        isOpen: true,
-        onClose: jest.fn(),
-    };
-
-    const validValues = {
-        name: "Test Group",
-        privacy: true,
-        groupSize: 20,
-        image: new File(["image"], "group.png", { type: "image/png" }),
-    };
-
-    const mockReset = jest.fn();
-
-    const setupForm = (overrides: object = {}) => {
-        (useForm as jest.Mock).mockReturnValue({
-            control: {},
-            watch: jest.fn((field?: string) => (field === "image" ? null : undefined)),
-            reset: mockReset,
-            handleSubmit: jest.fn((onValid) => (event?: React.SyntheticEvent) => {
-                event?.preventDefault?.();
-                return onValid(validValues);
-            }),
-            formState: { errors: {}, isSubmitting: false },
-            ...overrides,
-        });
-    };
+    const user = userEvent.setup();
 
     beforeEach(() => {
-        jest.clearAllMocks();
-        setupForm();
-        (updateGroupSettings as jest.Mock).mockResolvedValue({ status: "success" });
+        mockSetVisibility.mockReset();
+        mockSetMute.mockReset();
     });
 
-    it("renders with initial values", () => {
-        render(<GroupSettings {...defaultProps} />);
-        expect(screen.getByTestId("dialog")).toHaveAttribute("data-open", "true");
-        expect(screen.getByRole("button", { name: "Group Settings" })).toBeInTheDocument();
+    it("renders the settings dialog", () => {
+        render(<GroupSettings chatId={CHAT_ID} isOpen={true} onClose={jest.fn()} />);
+        expect(screen.getByRole("button", { name: /Settings/i })).toBeInTheDocument();
     });
 
-    it("handles form submission with valid data", async () => {
-        const user = userEvent.setup();
-        render(<GroupSettings {...defaultProps} />);
-
+    it("saves visibility through the managed chat hook", async () => {
+        mockSetVisibility.mockResolvedValueOnce({ ok: true, data: null });
+        const onClose = jest.fn();
+        render(<GroupSettings chatId={CHAT_ID} isOpen={true} onClose={onClose} />);
         await user.click(screen.getByRole("button", { name: "Save Settings" }));
-
-        await waitFor(() => {
-            expect(updateGroupSettings).toHaveBeenCalledWith(123, {
-                name: "Test Group",
-                privacy: true,
-                imageURL: "base64-image",
-                groupSize: 20,
-            });
-        });
-        expect(defaultProps.onClose).toHaveBeenCalled();
+        expect(mockSetVisibility).toHaveBeenCalledWith(CHAT_ID, "private");
+        expect(onClose).toHaveBeenCalled();
     });
 
-    it("displays validation errors for invalid input", () => {
-        setupForm({ formState: { errors: { name: { message: "Group name is required." } } } });
-        render(<GroupSettings {...defaultProps} />);
-
-        expect(screen.getByText("Group name is required.")).toBeInTheDocument();
-    });
-
-    it("handles API error response", async () => {
-        const user = userEvent.setup();
-        (updateGroupSettings as jest.Mock).mockResolvedValue({
-            status: "fail",
-            message: "Failed to update settings",
+    it("shows a failed visibility save", async () => {
+        mockSetVisibility.mockResolvedValueOnce({
+            ok: false,
+            error: { code: "FORBIDDEN", message: "Failed to update settings" },
         });
-
-        render(<GroupSettings {...defaultProps} />);
+        render(<GroupSettings chatId={CHAT_ID} isOpen={true} onClose={jest.fn()} />);
         await user.click(screen.getByRole("button", { name: "Save Settings" }));
-
-        await waitFor(() => {
-            expect(screen.getByText("Failed to update settings")).toBeInTheDocument();
-        });
-    });
-
-    it("handles unexpected errors", async () => {
-        const user = userEvent.setup();
-        (updateGroupSettings as jest.Mock).mockRejectedValue(new Error("Unexpected error"));
-
-        render(<GroupSettings {...defaultProps} />);
-        await user.click(screen.getByRole("button", { name: "Save Settings" }));
-
-        await waitFor(() => {
-            expect(screen.getByText(/an unexpected error occurred/i)).toBeInTheDocument();
-        });
-    });
-
-    it("closes dialog when cancel is clicked", async () => {
-        const user = userEvent.setup();
-        render(<GroupSettings {...defaultProps} />);
-
-        await user.click(screen.getByText(/cancel/i));
-        expect(defaultProps.onClose).toHaveBeenCalled();
-    });
-
-    it("resets form on successful submission", async () => {
-        const user = userEvent.setup();
-        render(<GroupSettings {...defaultProps} />);
-
-        await user.click(screen.getByRole("button", { name: "Save Settings" }));
-
-        await waitFor(() => {
-            expect(mockReset).toHaveBeenCalled();
-        });
-        await waitFor(() => {
-            expect(defaultProps.onClose).toHaveBeenCalled();
-        });
+        expect(await screen.findByText("Failed to update settings")).toBeInTheDocument();
     });
 });

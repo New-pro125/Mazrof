@@ -1,29 +1,32 @@
 "use client";
-import { UploadingAlert } from "../Chats/InputMessage/UploadingAlert";
+
+import InfoChatBar from "@/components/Chats/InfoChatBar";
+import ChatLayout from "@/components/Chats/ChatLayout";
+import { UploadingAlert } from "@/components/Chats/InputMessage/UploadingAlert";
 import InputMessage from "@/components/Chats/InputMessage/InputMessage";
-import InfoChatBar from "../Chats/InfoChatBar";
-import ChatLayout from "../Chats/ChatLayout";
-import { useSelectedChatRoom } from "@/store/user";
+import { displayNameFor, useChatStore } from "@/features/chat";
+import { useSession } from "@/shared/client/session";
+
 function PersonalChat() {
-    const { selectedChatRoom } = useSelectedChatRoom();
-    console.log("user",selectedChatRoom)
-    // Ensure selectedChatRoom is defined before rendering
-    if (!selectedChatRoom) return <div>Loading...</div>;
-    return (
-        <div>
-            <InfoChatBar
-                name={selectedChatRoom.secondUser?.username as string}
-                lastSeen={selectedChatRoom.secondUser?.lastSeen as string}
-                imageURL={selectedChatRoom.secondUser?.photo as string}
-                chatType="personalChat"
-            >
-                {InfoChatBar.PersonalDrop}
-            </InfoChatBar>
-            <UploadingAlert />
-            <ChatLayout />
-            <InputMessage placeHolder="Message" />
-        </div>
-    );
+  const selectedChatRoom = useChatStore((state) => state.selectedChatRoom);
+  const session = useSession();
+  if (!selectedChatRoom) return <div>Loading...</div>;
+  const peer = selectedChatRoom.participants.find((p) => p.userId !== session?.id);
+
+  return (
+    <div>
+      <InfoChatBar
+        name={displayNameFor(selectedChatRoom, session?.id ?? "")}
+        imageURL={peer?.avatarKey ?? undefined}
+        chatType="personalChat"
+      >
+        {InfoChatBar.PersonalDrop}
+      </InfoChatBar>
+      <UploadingAlert />
+      <ChatLayout />
+      <InputMessage placeHolder="Message" />
+    </div>
+  );
 }
 
 export default PersonalChat;

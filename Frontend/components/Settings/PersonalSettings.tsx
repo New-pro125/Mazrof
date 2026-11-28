@@ -4,14 +4,15 @@ import ShowProfileInfo from "./ShowProfileInfo";
 import SettingsOptions from "./SettingsOptions";
 import Nav from "./Nav";
 import { useSettingsPageType } from "@/store/settings";
-import { useSelectedChatRoom } from "@/store/user";
+import { useChatStore } from "@/features/chat";
 function PersonalSettings() {
     const { settingPageName } = useSettingsPageType();
-    const { selectedChatRoom, setChatRoom } = useSelectedChatRoom();
+    const selectedChatRoom = useChatStore((state) => state.selectedChatRoom);
+    const clearSelectedChat = useChatStore((state) => state.setSelectedChat);
     const isShowPersonal = settingPageName === "Personal Settings";
     useEffect(() => {
-        if (isShowPersonal && selectedChatRoom) setChatRoom(null);
-    }, [isShowPersonal]);
+        if (isShowPersonal && selectedChatRoom) clearSelectedChat(null);
+    }, [isShowPersonal, selectedChatRoom?.id]);
     return (
         <div className={` ${!isShowPersonal && "hidden"} settings-layout px-5`}>
             <Nav>

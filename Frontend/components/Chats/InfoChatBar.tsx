@@ -3,7 +3,7 @@
 import { LeftArrowIcon, VoiceCallIcon, VideoCallIcon } from "@/utils/icons";
 import Image from "next/image";
 import Avatar from "../SideBar/Avatar";
-import { useSelectedChatRoom } from "@/store/user";
+import { useChatStore } from "@/features/chat";
 import { useState, ReactNode } from "react";
 import Voicecall from "../Voicecalls/Voicecall";
 // import ChannelDropDownMenu from "../Channels/ChannelDropDownMenu";
@@ -26,13 +26,13 @@ function InfoChatBar({
     chatType = "personalChat",
     children,
 }: InfoChatBarProps) {
-    const { setChatRoom } = useSelectedChatRoom();
+    const clearSelectedChat = useChatStore((state) => state.setSelectedChat);
     const [isOpen, setIsOpen] = useState(false);
     const openModal = () => setIsOpen(true);
 
     const handleOnClickArrow = (event: React.MouseEvent<HTMLButtonElement>) => {
         event.preventDefault();
-        setChatRoom(null);
+        clearSelectedChat(null);
     };
 
     const handleVoiceCallClick = (event: React.MouseEvent<HTMLDivElement>) => {

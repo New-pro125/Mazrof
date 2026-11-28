@@ -1,6 +1,6 @@
 "use client";
 import { useSettingsPageType } from "@/store/settings";
-import { useSelectedChatRoom } from "@/store/user";
+import { useChatStore } from "@/features/chat";
 import {
     DarkMode,
     SetDarkMode,
@@ -23,15 +23,14 @@ type SideBarProp = {
 };
 
 function SideBar(sideBarProp: SideBarProp) {
-    const { isSelectedChatRoom } = useSelectedChatRoom();
+    const hasSelectedChat = useChatStore((state) => state.selectedChatRoom !== null);
     const { settingPageName } = useSettingsPageType();
-    const isSelectedChat = isSelectedChatRoom();
     if (settingPageName) {
         return null; // Return nothing when settings page is active
     }
     return (
         <div
-            className={`${isSelectedChat && "hidden md:block"} sm:w-full md:w-1/3 ${settingPageName && "hidden"}`}
+            className={`${!hasSelectedChat && "hidden md:block"} sm:w-full md:w-1/3 ${settingPageName && "hidden"}`}
         >
             <div
                 className={`group relative h-screen max-w-full overflow-y-hidden bg-white py-2 pl-2 dark:bg-black md:block`}

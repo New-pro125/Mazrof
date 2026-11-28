@@ -1,16 +1,6 @@
 import { SettingsObject } from "./settings";
-import { MessageTypeBE } from "./Message";
-import { ChannelData } from "./channel";
-import { GroupData } from "./group";
 export type PickTwoKeys<T, K1 extends keyof T, K2 extends keyof T> = {
     [Key in K1 | K2]: T[Key];
-};
-
-export type SelectedChatRoom = {
-    selectedChatRoom: ChatRoom | null;
-    previousChatRoom: ChatRoom | null;
-    setChatRoom: (newRoom: ChatRoom | null) => void;
-    isSelectedChatRoom: () => boolean;
 };
 
 export type UserType = {
@@ -65,29 +55,8 @@ export type GroupMember = Member & {
     hasMessagePermissions: boolean;
 };
 
-export type ChatRoom = {
-    id: number;
-    type?: "personalChat" | "group" | "channel";
-    lastMessage?: MessageTypeBE;
-    channel?: ChannelData;
-    group?: GroupData;
-    secondUser?: SecondUser;
-    messagesCount?: number;
-};
-
-export type ChannelGroupChatRoom = {
-    id: number;
-    name: string;
-    privacy: boolean;
-    creatorId: number;
-    active: boolean;
-    communityId: number;
-    canAddComments?: boolean;
-    groupSize?: number;
-    invitationLink: string;
-};
 export type SecondUser = {
-    id: number;
+    id: string;
     username: string;
     email?: string;
     photo?: string;
@@ -102,7 +71,6 @@ export type FirstTimeChat = {
     isFirstTime: boolean;
     setIsFirstTime: (newIsFirst: boolean) => void;
 };
-export type MyChats = ChatRoom[];
 
 export type user = {
     id: string;

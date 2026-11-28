@@ -11,7 +11,7 @@ import {
 import { useState } from "react";
 import { deleteMember } from "@/services/Channel";
 import { failResponse, genericResponse } from "@/types/api";
-import { useSelectedChatRoom, useWhoAmI } from "@/store/user";
+import { useWhoAmI } from "@/store/user";
 
 type LeaveChannelProps = {
     channelId: number;
@@ -22,7 +22,6 @@ type LeaveChannelProps = {
 export default function LeaveChannel({ channelId, isOpen, onClose }: LeaveChannelProps) {
     const [error, setError] = useState<string | null>(null);
     const [isSubmitting, setIsSubmitting] = useState(false);
-    const { setChatRoom } = useSelectedChatRoom();
     const me = useWhoAmI();
     const handleLeave = async () => {
         setIsSubmitting(true);
@@ -38,7 +37,6 @@ export default function LeaveChannel({ channelId, isOpen, onClose }: LeaveChanne
                 setError(failApiResponse.message);
             } else {
                 onClose();
-                setChatRoom(null);
             }
         } catch (err) {
             setError(`An unexpected error occurred: ${err}. Please try again later.`);

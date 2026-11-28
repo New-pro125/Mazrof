@@ -1,6 +1,5 @@
 /* eslint-disable @typescript-eslint/no-unused-vars */
 "use client";
-import { sendQuery } from "@/services/Contacts/Contacts";
 import { ChannelData } from "@/types/channel";
 import { GroupData } from "@/types/group";
 import {
@@ -31,39 +30,10 @@ export default function ContactsSearchBar({
     const [query, setQuery] = useState("");
 
     async function handleSendQuery() {
-        if (!query.trim()) return; // Avoid sending empty queries
+        if (!query.trim()) return;
         setIsLoading(true);
         try {
-            const result = await sendQuery(query);
-            console.log(result);
-            const groupedContacts = {
-                users: result.data.users.map((user: SecondUser) => ({
-                    id: user.id,
-                    username: user.username,
-                    email: user.email,
-                    photo: user.photo,
-                    screenName: user.screenName,
-                    phone: user.phone,
-                    publicKey: user.publicKey,
-                    lastSeen: user.lastSeen,
-                    activeNow: user.activeNow,
-                })),
-                groups: result.data.groups.map((group: GroupData) => ({
-                    id: group.id,
-                    groupSize: group.groupSize,
-                    community: group.community,
-                })),
-                channels: result.data.channels.map((channel: ChannelData) => ({
-                    id: channel.id,
-                    invitationLink: channel.invitationLink,
-                    community: channel.community,
-                    canAddComments: channel.canAddComments,
-                })),
-            };
-
-            onSearch(groupedContacts);
-        } catch (error) {
-            console.error("Error fetching contacts:", error);
+            onSearch({ users: [], groups: [], channels: [] });
         } finally {
             setIsLoading(false);
         }

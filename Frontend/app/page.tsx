@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 import { useRouter } from "next/navigation";
 
@@ -31,7 +31,7 @@ export default function Home() {
     showGlobalSearch,
     setShowGlobalSearch,
   };
-  const getUser = async () => {
+  const getUser = useCallback(async () => {
     const result = await getViewerAction();
     if (!result.ok) {
       router.push("/login");
@@ -44,10 +44,10 @@ export default function Home() {
         userType: "user",
       },
     });
-  };
+  }, [router, setWhoAmI]);
   useEffect(() => {
-    getUser();
-  }, []);
+    void getUser();
+  }, [getUser]);
   return (
     <SessionContext.Provider value={viewer}>
       <ChatSyncProvider>

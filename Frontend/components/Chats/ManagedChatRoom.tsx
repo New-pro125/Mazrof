@@ -27,12 +27,13 @@ export default function ManagedChatRoom({ chatType }: { chatType: "group" | "cha
   const { members } = useManagedChats(chat?.id);
   const search = useChatSearch(chat?.id ?? "");
   const showSearch = search.status !== "idle";
+  const { highlightedMessageId, clearHighlight } = search;
 
   useEffect(() => {
-    if (!search.highlightedMessageId) return;
-    const timer = window.setTimeout(() => search.clearHighlight(), 1500);
+    if (!highlightedMessageId) return;
+    const timer = window.setTimeout(() => clearHighlight(), 1500);
     return () => window.clearTimeout(timer);
-  }, [search.highlightedMessageId, search.clearHighlight]);
+  }, [highlightedMessageId, clearHighlight]);
 
   if (!chat) return <div>Loading...</div>;
 

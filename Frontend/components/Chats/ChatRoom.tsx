@@ -11,11 +11,13 @@ function ChatRoom() {
   const selected = useChatStore((state) => state.selectedChatRoom);
   const { markRead } = useChatActions();
 
+  const selectedId = selected?.id;
+
   useEffect(() => {
-    if (!selected) return;
-    const messages = useChatStore.getState().getMessages(selected.id);
-    void markRead(selected.id, messages.at(-1)?.id);
-  }, [selected?.id]);
+    if (!selectedId) return;
+    const messages = useChatStore.getState().getMessages(selectedId);
+    void markRead(selectedId, messages.at(-1)?.id);
+  }, [selectedId, markRead]);
 
   return (
     <div

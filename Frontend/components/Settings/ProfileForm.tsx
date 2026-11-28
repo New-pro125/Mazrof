@@ -166,7 +166,7 @@ function ProfileForm() {
         bio: settings.bio,
       });
     }
-  }, [settings, reset]);
+  }, [settings, reset, isError]);
   return (
     <form className="flex h-full w-full flex-col gap-4">
       <div className="w-full">

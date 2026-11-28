@@ -1,5 +1,5 @@
 "use client";
-import React, { useEffect } from "react";
+import React, { useCallback, useEffect } from "react";
 
 import { Unlock } from "lucide-react";
 import { useRouter } from "next/navigation";
@@ -21,7 +21,7 @@ function Block() {
     const { setBlockUsers, blockUsers, removeBlockUser } = useBlockUsers();
     const isShowBlock = settingPageName === "Block";
 
-    async function fetchBlockedUsers() {
+    const fetchBlockedUsers = useCallback(async () => {
         const response: genericResponse<BlockListResponse> = await getBlockedUsers();
         if (response.status === "fail") {
             const failApiResponse = response as failResponse;
@@ -39,7 +39,7 @@ function Block() {
             const blockedUserObjects = blockUsers.map((item) => item.blockedUser);
             setBlockUsers(blockedUserObjects);
         }
-    }
+    }, [router, setBlockUsers]);
     async function handleunBlock(
         event: React.MouseEvent<HTMLButtonElement>,
         blockedUser: BlockUser
@@ -61,8 +61,8 @@ function Block() {
         } else removeBlockUser(blockedUser);
     }
     useEffect(() => {
-        if (isShowBlock) fetchBlockedUsers();
-    }, [isShowBlock]);
+        if (isShowBlock) void fetchBlockedUsers();
+    }, [isShowBlock, fetchBlockedUsers]);
     return (
         <div className={` ${!isShowBlock && "hidden"} settings-layout`}>
             <Nav />

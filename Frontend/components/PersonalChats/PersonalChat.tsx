@@ -17,12 +17,13 @@ function PersonalChat() {
   const search = useChatSearch(selectedChatRoom?.id ?? "");
   const showSearch = search.status !== "idle";
   const secret = selectedChatRoom?.type === "secret";
+  const { highlightedMessageId, clearHighlight } = search;
 
   useEffect(() => {
-    if (!search.highlightedMessageId) return;
-    const timer = window.setTimeout(() => search.clearHighlight(), 1500);
+    if (!highlightedMessageId) return;
+    const timer = window.setTimeout(() => clearHighlight(), 1500);
     return () => window.clearTimeout(timer);
-  }, [search.highlightedMessageId, search.clearHighlight]);
+  }, [highlightedMessageId, clearHighlight]);
 
   if (!selectedChatRoom) return <div>Loading...</div>;
   const peer = selectedChatRoom.participants.find((participant) => participant.userId !== session?.id);

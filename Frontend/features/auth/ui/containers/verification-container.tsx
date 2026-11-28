@@ -12,7 +12,7 @@ import { VerificationPage } from "../components/verification-page";
 export function VerificationContainer() {
   const [otp, setOtp] = useState("");
   const challenge = useSearchParams().get("challenge");
-  const { setOTPContext, cleanOTPContext, email } = useOtpStore();
+  const { setOTPContext, cleanOTPContext, email, OTPContext } = useOtpStore();
   const verification = useVerification();
   const router = useRouter();
   const {
@@ -36,6 +36,16 @@ export function VerificationContainer() {
       onVerify={async () => {
         if (otp.length !== 6) {
           setError("root", { type: "manual", message: "OTP must be 6 digits." });
+          return;
+        }
+        if (OTPContext === "resetPassword") {
+          const result = await verification.submitResetOtp(otp);
+          if ("error" in result) {
+            setError("root", { type: "manual", message: result.error.message });
+            return;
+          }
+          cleanOTPContext();
+          router.push("/reset-password?token=" + encodeURIComponent(result.data));
           return;
         }
         const result = await verification.submit(otp);

@@ -1,7 +1,11 @@
 import { act, renderHook } from "@testing-library/react";
 
 import { loginAction } from "@/features/auth/actions/login";
-import { forgotPasswordAction, resetPasswordAction } from "@/features/auth/actions/password";
+import {
+  forgotPasswordAction,
+  resetPasswordAction,
+  verifyPasswordOtpAction,
+} from "@/features/auth/actions/password";
 import { registerAction } from "@/features/auth/actions/register";
 import {
   resendVerificationAction,
@@ -24,6 +28,7 @@ jest.mock("@/features/auth/actions/login", () => ({ loginAction: jest.fn() }));
 jest.mock("@/features/auth/actions/password", () => ({
   forgotPasswordAction: jest.fn(),
   resetPasswordAction: jest.fn(),
+  verifyPasswordOtpAction: jest.fn(),
 }));
 jest.mock("@/features/auth/actions/register", () => ({ registerAction: jest.fn() }));
 jest.mock("@/features/auth/actions/verification", () => ({
@@ -105,6 +110,23 @@ describe("auth client hooks", () => {
     });
   });
 
+  it("forwards a reset OTP with the stored email to verifyPasswordOtpAction", async () => {
+    (verifyPasswordOtpAction as jest.Mock).mockResolvedValue({
+      ok: true,
+      data: "reset-token-1234567890",
+    });
+    useOtpStore.getState().setOTPContext("resetPassword", "a@b.test");
+    const { result } = renderHook(() => useVerification());
+    let forwarded:
+      | Awaited<ReturnType<ReturnType<typeof useVerification>["submitResetOtp"]>>
+      | undefined;
+    await act(async () => {
+      forwarded = await result.current.submitResetOtp("123456");
+    });
+    expect(verifyPasswordOtpAction).toHaveBeenCalledWith({ email: "a@b.test", otp: "123456" });
+    expect(forwarded).toEqual({ ok: true, data: "reset-token-1234567890" });
+  });
+
   it("routes OTP submission to email verification outside an MFA challenge", async () => {
     (verifyEmailAction as jest.Mock).mockResolvedValue({ ok: true, data: null });
     useOtpStore.getState().setOTPContext("verifyAccount", "a@b.test");
@@ -160,12 +182,18 @@ describe("auth client hooks", () => {
       data: "Check your email for a reset link",
     });
     (resetPasswordAction as jest.Mock).mockResolvedValue({ ok: true, data: "Password updated" });
+    (verifyPasswordOtpAction as jest.Mock).mockResolvedValue({
+      ok: true,
+      data: "reset-token-1234567890",
+    });
     const { result } = renderHook(() => usePasswordReset());
     await act(async () => {
       await result.current.forgot("a@b.test");
+      await result.current.verifyOtp("a@b.test", "123456");
       await result.current.reset("reset-token-1234567890", "Valid@123456");
     });
     expect(forgotPasswordAction).toHaveBeenCalledWith({ email: "a@b.test" });
+    expect(verifyPasswordOtpAction).toHaveBeenCalledWith({ email: "a@b.test", otp: "123456" });
     expect(resetPasswordAction).toHaveBeenCalledWith({
       resetToken: "reset-token-1234567890",
       newPassword: "Valid@123456",

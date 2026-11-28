@@ -2,7 +2,11 @@ import "server-only";
 
 import type { LoginInput } from "../contract/login.inputs";
 import type { OtpInput, VerifyMfaInput } from "../contract/otp.inputs";
-import type { ForgotPasswordInput, ResetPasswordInput } from "../contract/password.inputs";
+import type {
+  ForgotPasswordInput,
+  ResetPasswordInput,
+  VerifyPasswordOtpInput,
+} from "../contract/password.inputs";
 import type { RegisterActionInput } from "../contract/register.inputs";
 import type { AuthResult, MfaChallenge } from "../domain/session";
 
@@ -16,6 +20,7 @@ import {
   resendVerificationEmail,
   verifyEmailCode,
   verifyMfaCode,
+  verifyPasswordOtp,
 } from "./gateway";
 
 export function register(input: RegisterActionInput): Promise<AuthResult> {
@@ -41,6 +46,12 @@ export function resendEmail(token: string): Promise<string | undefined> {
 
 export function requestPasswordReset(input: ForgotPasswordInput): Promise<string | undefined> {
   return forgotPassword(input.email);
+}
+
+export function verifyPasswordResetOtp(
+  input: VerifyPasswordOtpInput,
+): Promise<{ resetToken: string; expiresAt: string }> {
+  return verifyPasswordOtp(input.email, input.otp);
 }
 
 export function confirmPasswordReset(input: ResetPasswordInput): Promise<void> {

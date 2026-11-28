@@ -1,6 +1,10 @@
 import { loginAction } from "@/features/auth/actions/login";
 import { exchangeOAuthCodeAction } from "@/features/auth/actions/oauth";
-import { forgotPasswordAction, resetPasswordAction } from "@/features/auth/actions/password";
+import {
+  forgotPasswordAction,
+  resetPasswordAction,
+  verifyPasswordOtpAction,
+} from "@/features/auth/actions/password";
 import { registerAction } from "@/features/auth/actions/register";
 import { getViewerAction, logoutAction } from "@/features/auth/actions/session";
 import {
@@ -19,6 +23,7 @@ import {
   resendEmail,
   verifyEmail,
   verifyMfa,
+  verifyPasswordResetOtp,
 } from "@/features/auth/server/commands";
 import { getViewer } from "@/features/auth/server/queries";
 import { HttpError } from "@/shared/lib/errors";
@@ -38,6 +43,7 @@ jest.mock("@/features/auth/server/commands", () => ({
   verifyMfa: jest.fn(),
   resendEmail: jest.fn(),
   requestPasswordReset: jest.fn(),
+  verifyPasswordResetOtp: jest.fn(),
   confirmPasswordReset: jest.fn(),
   logout: jest.fn(),
   oauthExchange: jest.fn(),
@@ -96,6 +102,10 @@ describe("auth actions", () => {
     (verifyMfa as jest.Mock).mockResolvedValue({ user, tokens });
     (resendEmail as jest.Mock).mockResolvedValue("A new verification code has been sent.");
     (requestPasswordReset as jest.Mock).mockResolvedValue("Check your email for a reset link");
+    (verifyPasswordResetOtp as jest.Mock).mockResolvedValue({
+      resetToken: "reset-token-1234567890",
+      expiresAt: "2026-12-01T00:30:00.000Z",
+    });
     (confirmPasswordReset as jest.Mock).mockResolvedValue(undefined);
     (logout as jest.Mock).mockResolvedValue(undefined);
     (oauthExchange as jest.Mock).mockResolvedValue({ user, tokens });
@@ -189,6 +199,37 @@ describe("auth actions", () => {
     });
   });
 
+  it("returns the reset token from a verified password OTP", async () => {
+    await expect(verifyPasswordOtpAction({ email: "a@b.test", otp: "123456" })).resolves.toEqual({
+      ok: true,
+      data: "reset-token-1234567890",
+    });
+    expect(verifyPasswordResetOtp).toHaveBeenCalledWith({ email: "a@b.test", otp: "123456" });
+  });
+
+  it("returns field errors for an invalid password reset OTP", async () => {
+    const result = await verifyPasswordOtpAction({ email: "bad", otp: "12" });
+    expect(result.ok).toBe(false);
+    if ("error" in result) {
+      expect(result.error.code).toBe("VALIDATION");
+      expect(result.error.fieldErrors?.email).toHaveLength(1);
+      expect(result.error.fieldErrors?.otp).toHaveLength(1);
+    }
+    expect(verifyPasswordResetOtp).not.toHaveBeenCalled();
+  });
+
+  it("converts a password OTP command rejection into a typed error result", async () => {
+    (verifyPasswordResetOtp as jest.Mock).mockRejectedValueOnce(
+      new HttpError("UNAUTHORIZED", "Invalid or expired code", 401),
+    );
+    const result = await verifyPasswordOtpAction({ email: "a@b.test", otp: "123456" });
+    expect(result.ok).toBe(false);
+    if ("error" in result) {
+      expect(result.error.code).toBe("UNAUTHORIZED");
+      expect(result.error.message).toBe("Invalid or expired code");
+    }
+  });
+
   it("reads the viewer through the server query", async () => {
     await expect(getViewerAction()).resolves.toEqual({ ok: true, data: user });
     expect(getViewer).toHaveBeenCalledTimes(1);
@@ -214,6 +255,7 @@ describe("auth actions", () => {
     (verifyMfa as jest.Mock).mockRejectedValueOnce(failure);
     (resendEmail as jest.Mock).mockRejectedValueOnce(failure);
     (requestPasswordReset as jest.Mock).mockRejectedValueOnce(failure);
+    (verifyPasswordResetOtp as jest.Mock).mockRejectedValueOnce(failure);
     (confirmPasswordReset as jest.Mock).mockRejectedValueOnce(failure);
     (oauthExchange as jest.Mock).mockRejectedValueOnce(failure);
     (getViewer as jest.Mock).mockRejectedValueOnce(failure);
@@ -223,6 +265,7 @@ describe("auth actions", () => {
       await verifyMfaAction(mfaInput),
       await resendVerificationAction(),
       await forgotPasswordAction({ email: "a@b.test" }),
+      await verifyPasswordOtpAction({ email: "a@b.test", otp: "123456" }),
       await resetPasswordAction({
         resetToken: "reset-token-1234567890",
         newPassword: "Valid@123456",

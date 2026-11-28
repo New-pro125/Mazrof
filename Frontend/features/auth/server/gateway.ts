@@ -5,6 +5,7 @@ import { backendFetch, backendFetchEnvelope } from "@/shared/server/http";
 
 import type { LoginInput } from "../contract/login.inputs";
 import type { VerifyMfaInput } from "../contract/otp.inputs";
+import { verifiedResetTokenDtoSchema } from "../contract/password.inputs";
 import type { RegisterInput } from "../contract/register.inputs";
 import { toProfilePatchBody, toRegisterBody } from "../contract/register.inputs";
 import {
@@ -119,6 +120,19 @@ export async function forgotPassword(email: string): Promise<string | undefined>
     body: JSON.stringify({ email }),
   });
   return message;
+}
+
+export async function verifyPasswordOtp(
+  email: string,
+  otp: string,
+): Promise<{ resetToken: string; expiresAt: string }> {
+  const raw = await backendFetch<unknown>("/api/auth/password/verify-otp", {
+    cache: "no-store",
+    method: "POST",
+    body: JSON.stringify({ email, otp }),
+  });
+  const verified = parse(verifiedResetTokenDtoSchema, raw);
+  return { resetToken: verified.resetToken, expiresAt: verified.expiresAt };
 }
 
 export async function resetPassword(token: string, newPassword: string): Promise<void> {

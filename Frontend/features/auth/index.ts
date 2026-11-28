@@ -21,7 +21,11 @@ export { useVerification } from "./client/use-verification";
 
 export { exchangeOAuthCodeAction } from "./actions/oauth";
 export { loginAction } from "./actions/login";
-export { forgotPasswordAction, resetPasswordAction } from "./actions/password";
+export {
+  forgotPasswordAction,
+  resetPasswordAction,
+  verifyPasswordOtpAction,
+} from "./actions/password";
 export { registerAction } from "./actions/register";
 export { getViewerAction, logoutAction } from "./actions/session";
 export {

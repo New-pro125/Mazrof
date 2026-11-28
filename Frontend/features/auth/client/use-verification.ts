@@ -2,6 +2,7 @@
 
 import type { ActionResult } from "@/shared/lib/action-result";
 
+import { verifyPasswordOtpAction } from "../actions/password";
 import {
   resendVerificationAction,
   verifyEmailAction,
@@ -13,11 +14,12 @@ import { useOtpStore } from "./otp-store";
 
 type VerificationApi = {
   submit: (code: string) => Promise<ActionResult<SessionUser | null>>;
+  submitResetOtp: (code: string) => Promise<ActionResult<string>>;
   resend: () => Promise<ActionResult<string | null>>;
 };
 
 export function useVerification(): VerificationApi {
-  const { OTPContext, challengeToken } = useOtpStore();
+  const { OTPContext, challengeToken, email } = useOtpStore();
 
   return {
     async submit(code) {
@@ -25,6 +27,9 @@ export function useVerification(): VerificationApi {
         return verifyMfaAction({ challengeToken, code });
       }
       return verifyEmailAction({ code });
+    },
+    async submitResetOtp(code) {
+      return verifyPasswordOtpAction({ email, otp: code });
     },
     async resend() {
       if (OTPContext === "verifyAccount") return resendVerificationAction();

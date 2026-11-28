@@ -36,7 +36,7 @@ describe("VerificationPage", () => {
     (useRouter as jest.Mock).mockReturnValue({ push: mockPush });
     (useSearchParams as jest.Mock).mockReturnValue(new URLSearchParams());
     (useOtpStore as unknown as jest.Mock).mockReturnValue({
-      OTPContext: "resetPassword",
+      OTPContext: "verifyAccount",
       email: "test@example.com",
       setOTPContext: jest.fn(),
       cleanOTPContext: mockCleanOTPContext,

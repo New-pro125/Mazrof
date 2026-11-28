@@ -6,6 +6,7 @@ import {
   logoutUser,
   registerUser,
   resendVerificationEmail,
+  verifyPasswordOtp,
 } from "@/features/auth/server/gateway";
 import { getViewer } from "@/features/auth/server/queries";
 import { ContractError } from "@/shared/lib/errors";
@@ -166,6 +167,32 @@ describe("auth gateway", () => {
     await expect(forgotPassword("a@b.test")).resolves.toBe(
       "If the email is registered, a reset code has been sent.",
     );
+  });
+
+  it("exchanges a reset OTP for a domain-shaped token with an explicit no-store policy", async () => {
+    (backendFetch as jest.Mock).mockResolvedValue({
+      resetToken: "reset-token-1234567890",
+      expiresAt: "2026-12-01T00:30:00.000Z",
+      extra: "ignored",
+    });
+
+    await expect(verifyPasswordOtp("a@b.test", "123456")).resolves.toEqual({
+      resetToken: "reset-token-1234567890",
+      expiresAt: "2026-12-01T00:30:00.000Z",
+    });
+    expect(backendFetch).toHaveBeenCalledWith("/api/auth/password/verify-otp", {
+      cache: "no-store",
+      method: "POST",
+      body: JSON.stringify({ email: "a@b.test", otp: "123456" }),
+    });
+  });
+
+  it("rejects a malformed verified reset token with ContractError", async () => {
+    (backendFetch as jest.Mock).mockResolvedValue({
+      resetToken: "short",
+      expiresAt: "2026-12-01T00:30:00.000Z",
+    });
+    await expect(verifyPasswordOtp("a@b.test", "123456")).rejects.toBeInstanceOf(ContractError);
   });
 
   it("preserves the backend message for verification resend requests", async () => {

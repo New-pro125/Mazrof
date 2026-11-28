@@ -76,7 +76,9 @@ describe("OAuth callback route", () => {
 
   it("returns to the validated invite destination and clears the cookie", async () => {
     (exchangeOAuthCodeAction as jest.Mock).mockResolvedValue({ ok: true, data: user });
-    const response = await GET(callbackRequest(undefined, { cookie: "invite_next=%2Finvite%2Ftok" }));
+    const response = await GET(
+      callbackRequest(undefined, { cookie: "invite_next=%2Finvite%2Ftok" }),
+    );
     expect(String(response.url)).toBe("http://localhost:3000/invite/tok");
     expect(mockCookiesSet).toHaveBeenCalledWith(
       "invite_next",

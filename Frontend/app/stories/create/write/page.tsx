@@ -15,8 +15,7 @@ export default function CreateStoryWithText() {
 
   const colors = ["blue", "green", "yellow", "red", "purple", "black"];
 
-  const handleTextChange = (e: React.ChangeEvent<HTMLTextAreaElement>) =>
-    setText(e.target.value);
+  const handleTextChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => setText(e.target.value);
 
   const handleColorChange = (clr: string) => {
     if (!backgroundMedia) setColor(clr);
@@ -64,7 +63,7 @@ export default function CreateStoryWithText() {
 
   return (
     <div
-      className="h-screen w-screen flex flex-col justify-center items-center"
+      className="flex h-screen w-screen flex-col items-center justify-center"
       style={{
         backgroundColor: backgroundMedia ? "transparent" : color,
         backgroundImage: mediaType === "image" ? `url(${backgroundMedia})` : "none",
@@ -72,21 +71,21 @@ export default function CreateStoryWithText() {
         backgroundPosition: "center",
       }}
     >
-      <div className="max-w-lg w-full p-6 bg-white bg-opacity-60 rounded-lg shadow-lg">
+      <div className="w-full max-w-lg rounded-lg bg-white bg-opacity-60 p-6 shadow-lg">
         <textarea
           value={text}
           onChange={handleTextChange}
           placeholder="Write your story here..."
-          className="w-full bg-transparent text-white text-xl text-center p-4 rounded-lg border-2 border-white mb-6 focus:outline-none focus:ring-2 focus:ring-blue-400"
+          className="mb-6 w-full rounded-lg border-2 border-white bg-transparent p-4 text-center text-xl text-white focus:outline-none focus:ring-2 focus:ring-blue-400"
         />
-        <div className="flex gap-4 mb-6 justify-center">
+        <div className="mb-6 flex justify-center gap-4">
           {colors.map((clr) => (
             <button
               key={clr}
               onClick={() => handleColorChange(clr)}
               style={{ backgroundColor: clr }}
-              className="w-12 h-12 rounded-full transform hover:scale-105"
-             />
+              className="h-12 w-12 transform rounded-full hover:scale-105"
+            />
           ))}
         </div>
         <div className="mb-6 text-center">
@@ -94,14 +93,14 @@ export default function CreateStoryWithText() {
             type="file"
             accept="image/*,video/*"
             onChange={handleMediaUpload}
-            className="text-white py-2 px-4 bg-blue-500 rounded-lg cursor-pointer hover:bg-blue-600"
+            className="cursor-pointer rounded-lg bg-blue-500 px-4 py-2 text-white hover:bg-blue-600"
           />
         </div>
         {backgroundMedia && (
           <div className="mb-6 text-center">
             <button
               onClick={handleDeselectMedia}
-              className="p-2 bg-red-500 text-white rounded-lg hover:bg-red-600"
+              className="rounded-lg bg-red-500 p-2 text-white hover:bg-red-600"
             >
               Deselect Media
             </button>
@@ -110,7 +109,7 @@ export default function CreateStoryWithText() {
         <div className="text-center">
           <button
             onClick={handleSubmit}
-            className="p-4 bg-gradient-to-r from-pink-500 via-red-500 to-yellow-500 text-white rounded-lg shadow-xl hover:scale-105 hover:shadow-2xl"
+            className="rounded-lg bg-gradient-to-r from-pink-500 via-red-500 to-yellow-500 p-4 text-white shadow-xl hover:scale-105 hover:shadow-2xl"
           >
             Submit Story
           </button>

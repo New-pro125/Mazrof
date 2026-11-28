@@ -36,6 +36,7 @@
 ### Task 1: Typecheck configuration and shim removal
 
 **Files:**
+
 - Modify: `Frontend/tsconfig.json`
 - Modify: `Frontend/tests/tsconfig.typecheck.json`
 - Delete: `Frontend/tests/types/shims/*.d.ts`
@@ -44,6 +45,7 @@
 - Delete: `Frontend/components/Chats/Message/Announcement.tsx`
 
 **Interfaces:**
+
 - Consumes: existing root and tests-only TypeScript configs.
 - Produces: `npm run typecheck` and `npm run typecheck:full` both green with no path shims.
 
@@ -59,33 +61,33 @@ Modify `Frontend/tsconfig.json` so `compilerOptions` includes Jest and Node type
 
 ```json
 {
-    "compilerOptions": {
-        "checkJs": true,
-        "lib": ["dom", "dom.iterable", "esnext"],
-        "allowJs": true,
-        "skipLibCheck": true,
-        "strict": false,
-        "noEmit": true,
-        "esModuleInterop": true,
-        "module": "esnext",
-        "moduleResolution": "bundler",
-        "resolveJsonModule": true,
-        "isolatedModules": true,
-        "jsx": "preserve",
-        "target": "ES6",
-        "incremental": true,
-        "types": ["jest", "node"],
-        "plugins": [
-            {
-                "name": "next"
-            }
-        ],
-        "paths": {
-            "@/*": ["./*"]
-        }
-    },
-    "include": ["next-env.d.ts", "**/*.ts", "**/*.tsx", ".next/types/**/*.ts"],
-    "exclude": ["node_modules", ".next", "cypress", "cypress.config.ts"]
+  "compilerOptions": {
+    "checkJs": true,
+    "lib": ["dom", "dom.iterable", "esnext"],
+    "allowJs": true,
+    "skipLibCheck": true,
+    "strict": false,
+    "noEmit": true,
+    "esModuleInterop": true,
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "resolveJsonModule": true,
+    "isolatedModules": true,
+    "jsx": "preserve",
+    "target": "ES6",
+    "incremental": true,
+    "types": ["jest", "node"],
+    "plugins": [
+      {
+        "name": "next"
+      }
+    ],
+    "paths": {
+      "@/*": ["./*"]
+    }
+  },
+  "include": ["next-env.d.ts", "**/*.ts", "**/*.tsx", ".next/types/**/*.ts"],
+  "exclude": ["node_modules", ".next", "cypress", "cypress.config.ts"]
 }
 ```
 
@@ -148,11 +150,13 @@ Note: if `Frontend/tests/types` is fully removed, `git add` still records the de
 ### Task 2: Production build blockers
 
 **Files:**
+
 - Modify: `Frontend/features/auth/ui/components/phone-number.tsx`
 - Modify: `Frontend/app/(auth)/login/page.tsx`
 - Modify: `Frontend/app/(auth)/verification/page.tsx`
 
 **Interfaces:**
+
 - Consumes: existing `FormLoading`, `LoginFormContainer`, `Oauth`, `VerificationContainer` exports from `@/features/auth`.
 - Produces: `npm run build` green with the existing suppressions still in place. Removing the suppressions is deliberately deferred to Task 6, after lint and typecheck are green; enabling build-time lint earlier would fail on the legacy findings that Tasks 3–5 have not yet fixed.
 
@@ -226,6 +230,7 @@ git commit -m "fix(frontend): unblock production build page data"
 ### Task 3: Expand full lint coverage and apply mechanical fixes
 
 **Files:**
+
 - Modify: `Frontend/package.json`
 - Modify: `Frontend/app/page.tsx`
 - Modify: `Frontend/components/GlobalSearch/ContactsSearchBar.tsx`
@@ -235,6 +240,7 @@ git commit -m "fix(frontend): unblock production build page data"
 - Auto-modified: files reported by ESLint `--fix` under `app/`, `components/`, `features/`, `lib/`, `shared/`, `tests/`
 
 **Interfaces:**
+
 - Consumes: existing `.eslintrc.cjs` rules.
 - Produces: `lint:full` covers all source directories; no auto-fixable rule violations remain.
 
@@ -302,6 +308,7 @@ Important: pre-existing user changes exist in `Frontend/features/auth/actions/lo
 ### Task 4: Feature boundary fixes through public APIs
 
 **Files:**
+
 - Modify: `Frontend/features/chat/index.ts`
 - Modify: `Frontend/app/invite/[token]/page.tsx`
 - Modify: `Frontend/components/Channels/AddSubscriber.tsx`
@@ -322,6 +329,7 @@ Important: pre-existing user changes exist in `Frontend/features/auth/actions/lo
 - Modify: `Frontend/tests/chat/write-flows.test.tsx`
 
 **Interfaces:**
+
 - Consumes: `features/chat` internals and the existing toast store implementation.
 - Produces: no `import/no-restricted-paths` findings; `useToast` and `toast` remain available from `@/shared/ui/use-toast` and become available from `@/shared/client/use-toast`.
 
@@ -354,17 +362,17 @@ Do not export anything from `index.server.ts` or `server/`.
 
 Apply these exact replacements:
 
-| File | From | To |
-| --- | --- | --- |
-| `app/invite/[token]/page.tsx` | `import { tokenInputSchema } from "@/features/chat/contract/managed-chat.inputs";` | `import { tokenInputSchema } from "@/features/chat";` |
-| `components/Channels/AddSubscriber.tsx` | `import { memberRefSchema } from "@/features/chat/contract/managed-chat.inputs";` | `import { memberRefSchema } from "@/features/chat";` |
+| File                                          | From                                                                                | To                                                              |
+| --------------------------------------------- | ----------------------------------------------------------------------------------- | --------------------------------------------------------------- |
+| `app/invite/[token]/page.tsx`                 | `import { tokenInputSchema } from "@/features/chat/contract/managed-chat.inputs";`  | `import { tokenInputSchema } from "@/features/chat";`           |
+| `components/Channels/AddSubscriber.tsx`       | `import { memberRefSchema } from "@/features/chat/contract/managed-chat.inputs";`   | `import { memberRefSchema } from "@/features/chat";`            |
 | `components/Channels/ChannelDropDownMenu.tsx` | `import type { ManagedChatViewerRole } from "@/features/chat/domain/managed-chat";` | `import type { ManagedChatViewerRole } from "@/features/chat";` |
-| `components/Chats/ChatSearchResults.tsx` | `import type { ChatSearchStatus } from "@/features/chat/client/use-chat-search";` | `import type { ChatSearchStatus } from "@/features/chat";` |
-| `components/Chats/ManagedChatRoom.tsx` | direct `useChatSearch` and `ManagedChatViewerRole` imports | one import from `@/features/chat` |
-| `components/Chats/ManagedComposer.tsx` | direct `chatIdDtoSchema` and `ManagedChatViewerRole` imports | one import from `@/features/chat` |
-| `components/Groups/AddMember.tsx` | `import { memberRefSchema } from "@/features/chat/contract/managed-chat.inputs";` | `import { memberRefSchema } from "@/features/chat";` |
-| `components/Groups/GroupDropDownMenu.tsx` | `import type { ManagedChatViewerRole } from "@/features/chat/domain/managed-chat";` | `import type { ManagedChatViewerRole } from "@/features/chat";` |
-| `components/PersonalChats/PersonalChat.tsx` | `import { useChatSearch } from "@/features/chat/client/use-chat-search";` | add `useChatSearch` to the existing `@/features/chat` import |
+| `components/Chats/ChatSearchResults.tsx`      | `import type { ChatSearchStatus } from "@/features/chat/client/use-chat-search";`   | `import type { ChatSearchStatus } from "@/features/chat";`      |
+| `components/Chats/ManagedChatRoom.tsx`        | direct `useChatSearch` and `ManagedChatViewerRole` imports                          | one import from `@/features/chat`                               |
+| `components/Chats/ManagedComposer.tsx`        | direct `chatIdDtoSchema` and `ManagedChatViewerRole` imports                        | one import from `@/features/chat`                               |
+| `components/Groups/AddMember.tsx`             | `import { memberRefSchema } from "@/features/chat/contract/managed-chat.inputs";`   | `import { memberRefSchema } from "@/features/chat";`            |
+| `components/Groups/GroupDropDownMenu.tsx`     | `import type { ManagedChatViewerRole } from "@/features/chat/domain/managed-chat";` | `import type { ManagedChatViewerRole } from "@/features/chat";` |
+| `components/PersonalChats/PersonalChat.tsx`   | `import { useChatSearch } from "@/features/chat/client/use-chat-search";`           | add `useChatSearch` to the existing `@/features/chat` import    |
 
 - [ ] **Step 4: Move the toast store into the client layer**
 
@@ -382,12 +390,12 @@ import type * as React from "react";
 export type ToastActionElement = React.ReactElement;
 
 export type ToastProps = {
-    variant?: "default" | "destructive";
-    title?: React.ReactNode;
-    description?: React.ReactNode;
-    action?: ToastActionElement;
-    open?: boolean;
-    onOpenChange?: (open: boolean) => void;
+  variant?: "default" | "destructive";
+  title?: React.ReactNode;
+  description?: React.ReactNode;
+  action?: ToastActionElement;
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
 };
 ```
 
@@ -462,6 +470,7 @@ git commit -m "fix(frontend): route feature boundaries through public APIs"
 ### Task 5: Manual lint fixes for hook dependencies
 
 **Files:**
+
 - Modify: `Frontend/app/page.tsx`
 - Modify: `Frontend/components/Chats/ChatRoom.tsx`
 - Modify: `Frontend/components/Chats/ManagedChatRoom.tsx`
@@ -471,6 +480,7 @@ git commit -m "fix(frontend): route feature boundaries through public APIs"
 - Modify: `Frontend/components/Settings/ProfileForm.tsx`
 
 **Interfaces:**
+
 - Consumes: stable `markRead` action from `useChatActions`, stable Zustand store actions.
 - Produces: `npm run lint:full` green with no `react-hooks/exhaustive-deps` findings.
 
@@ -495,22 +505,22 @@ import { useCallback, useEffect, useState } from "react";
 
 ```tsx
 const getUser = useCallback(async () => {
-    const result = await getViewerAction();
-    if (!result.ok) {
-      router.push("/login");
-      return;
-    }
-    setViewer(result.data);
-    setWhoAmI({
-      user: {
-        id: result.data.id,
-        userType: "user",
-      },
-    });
+  const result = await getViewerAction();
+  if (!result.ok) {
+    router.push("/login");
+    return;
+  }
+  setViewer(result.data);
+  setWhoAmI({
+    user: {
+      id: result.data.id,
+      userType: "user",
+    },
+  });
 }, [router, setWhoAmI]);
 
 useEffect(() => {
-    void getUser();
+  void getUser();
 }, [getUser]);
 ```
 
@@ -558,27 +568,24 @@ import React, { useCallback, useEffect } from "react";
 
 ```tsx
 const fetchBlockedUsers = useCallback(async () => {
-    const response: genericResponse<BlockListResponse> = await getBlockedUsers();
-    if (response.status === "fail") {
-        const failApiResponse = response as failResponse;
-        if (
-            failApiResponse?.error?.statusCode === 401 ||
-            failApiResponse?.error?.statusCode === 404
-        ) {
-            router.push("/login");
-        } else router.push("Error");
-    } else {
-        const data: BlockListResponse = (response as successResponse<BlockListResponse>).data;
-        const blockUsers: {
-            blockedUser: BlockUser;
-        }[] = data.blockList;
-        const blockedUserObjects = blockUsers.map((item) => item.blockedUser);
-        setBlockUsers(blockedUserObjects);
-    }
+  const response: genericResponse<BlockListResponse> = await getBlockedUsers();
+  if (response.status === "fail") {
+    const failApiResponse = response as failResponse;
+    if (failApiResponse?.error?.statusCode === 401 || failApiResponse?.error?.statusCode === 404) {
+      router.push("/login");
+    } else router.push("Error");
+  } else {
+    const data: BlockListResponse = (response as successResponse<BlockListResponse>).data;
+    const blockUsers: {
+      blockedUser: BlockUser;
+    }[] = data.blockList;
+    const blockedUserObjects = blockUsers.map((item) => item.blockedUser);
+    setBlockUsers(blockedUserObjects);
+  }
 }, [router, setBlockUsers]);
 
 useEffect(() => {
-    if (isShowBlock) void fetchBlockedUsers();
+  if (isShowBlock) void fetchBlockedUsers();
 }, [isShowBlock, fetchBlockedUsers]);
 ```
 
@@ -624,11 +631,13 @@ git commit -m "fix(frontend): satisfy hook dependency lint rules"
 ### Task 6: Enable build checks, format, backlog, and final gate verification
 
 **Files:**
+
 - Modify: `Frontend/next.config.mjs`
 - Format-modified: all files reported by `npm run format`
 - Modify: `Frontend/docs/superpowers/follow-ups.md`
 
 **Interfaces:**
+
 - Consumes: green test, lint, and typecheck state from Tasks 1–5; build already green with suppressions from Task 2.
 - Produces: all gates in §5 of the spec green, including `next build` with lint and typecheck enforced.
 
@@ -656,27 +665,25 @@ Remove the `eslint` and `typescript` blocks from `Frontend/next.config.mjs`. Kee
 
 ```js
 const nextConfig = {
-    images: {
-        remotePatterns: [
-            {
-                protocol: 'https',
-                hostname: '**', 
-                port: '', 
-                pathname: '/**', 
-            },
-            {
-                protocol: 'http',
-                hostname: '**', 
-                port: '', 
-                pathname: '/**', 
-            },
-        ],
-    },
-    env: {
-        NEXT_SERVER_IP: isDevelopment 
-            ? process.env.NEXT_SERVER_IP 
-            : process.env.SERVER_IP, 
-    },
+  images: {
+    remotePatterns: [
+      {
+        protocol: "https",
+        hostname: "**",
+        port: "",
+        pathname: "/**",
+      },
+      {
+        protocol: "http",
+        hostname: "**",
+        port: "",
+        pathname: "/**",
+      },
+    ],
+  },
+  env: {
+    NEXT_SERVER_IP: isDevelopment ? process.env.NEXT_SERVER_IP : process.env.SERVER_IP,
+  },
 };
 ```
 

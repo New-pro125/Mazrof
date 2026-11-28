@@ -40,15 +40,15 @@ Backend contract (from `../backend/src` and `../backend/README.md`):
 
 ## 3. Decisions (agreed with the human partner)
 
-| Decision | Choice |
-| --- | --- |
-| Scope | Shared foundation + `auth` vertical slice + repeatable per-feature playbook |
-| First slice | `auth` |
-| Session | httpOnly cookie bridge; Bearer tokens never exposed to JS; `requireSession()` in `shared/server/auth` |
+| Decision      | Choice                                                                                                  |
+| ------------- | ------------------------------------------------------------------------------------------------------- |
+| Scope         | Shared foundation + `auth` vertical slice + repeatable per-feature playbook                             |
+| First slice   | `auth`                                                                                                  |
+| Session       | httpOnly cookie bridge; Bearer tokens never exposed to JS; `requireSession()` in `shared/server/auth`   |
 | Realtime seam | Typed client event adapter with pluggable transport; disconnected in foundation, polling/Web Push later |
-| UI constraint | Visual/DOM identical; files may move, props may change, JSX output may not |
-| Stub behavior | Replace with real backend calls, preserving visible feedback |
-| Strategy | Incremental strangler with ESLint-enforced boundaries, not big-bang |
+| UI constraint | Visual/DOM identical; files may move, props may change, JSX output may not                              |
+| Stub behavior | Replace with real backend calls, preserving visible feedback                                            |
+| Strategy      | Incremental strangler with ESLint-enforced boundaries, not big-bang                                     |
 
 ## 4. Architecture
 
@@ -123,17 +123,17 @@ Every server file starts with `import "server-only"`; actions with `"use server"
 
 ## 6. Auth slice endpoint mapping
 
-| Current form / service | Backend endpoint | Notes |
-| --- | --- | --- |
-| `SignupWithEmail` | `POST /api/auth/register` then `PATCH /api/auth/me` | Register accepts `email`/`displayName`/`password`; username and phone are patched onto the profile with the returned Bearer token; password ≥12 chars; key generation stays client-side; logging removed |
-| `VerifyEmailCode` / `SendEmailCode` | `POST /api/auth/email/verify`, `/email/resend` | 6-digit code; OTP context preserved in `client/` |
-| `LoginWithEmail` | `POST /api/auth/login` | 202 MFA challenge: store `challengeToken` in client state; verification form then calls `/api/auth/mfa/verify` with the same markup |
-| `getWhoAmI` / `getUserId` | `GET /api/auth/me` | single source of truth; domain `SessionUser` |
-| `resetPassword` | `POST /api/auth/password/forgot` | 202 with message; same toast |
-| `changePassword` | `POST /api/auth/password/verify-otp`, `/password/reset` | `resetToken` + `newPassword` |
-| `logout` | `POST /api/auth/logout` | revoke refresh token, clear cookies |
-| `Oauth.tsx` anchors | `GET /api/auth/oauth/github`, `/google` | callback route exchanges code and sets cookies |
-| 401 anywhere in auth slice | `POST /api/auth/token/refresh` | body `{ refreshToken }`, rotate once |
+| Current form / service              | Backend endpoint                                        | Notes                                                                                                                                                                                                    |
+| ----------------------------------- | ------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `SignupWithEmail`                   | `POST /api/auth/register` then `PATCH /api/auth/me`     | Register accepts `email`/`displayName`/`password`; username and phone are patched onto the profile with the returned Bearer token; password ≥12 chars; key generation stays client-side; logging removed |
+| `VerifyEmailCode` / `SendEmailCode` | `POST /api/auth/email/verify`, `/email/resend`          | 6-digit code; OTP context preserved in `client/`                                                                                                                                                         |
+| `LoginWithEmail`                    | `POST /api/auth/login`                                  | 202 MFA challenge: store `challengeToken` in client state; verification form then calls `/api/auth/mfa/verify` with the same markup                                                                      |
+| `getWhoAmI` / `getUserId`           | `GET /api/auth/me`                                      | single source of truth; domain `SessionUser`                                                                                                                                                             |
+| `resetPassword`                     | `POST /api/auth/password/forgot`                        | 202 with message; same toast                                                                                                                                                                             |
+| `changePassword`                    | `POST /api/auth/password/verify-otp`, `/password/reset` | `resetToken` + `newPassword`                                                                                                                                                                             |
+| `logout`                            | `POST /api/auth/logout`                                 | revoke refresh token, clear cookies                                                                                                                                                                      |
+| `Oauth.tsx` anchors                 | `GET /api/auth/oauth/github`, `/google`                 | callback route exchanges code and sets cookies                                                                                                                                                           |
+| 401 anywhere in auth slice          | `POST /api/auth/token/refresh`                          | body `{ refreshToken }`, rotate once                                                                                                                                                                     |
 
 Blocked-user calls (`blockerID=1`) and other non-auth features are migrated in their own slices using the real endpoints (`/api/auth/me/blocks`, `/api/chats/...`, etc.).
 
@@ -167,14 +167,14 @@ For each feature (suggested order: contacts → chats → settings → groups �
 
 ## 9. Risks and mitigations
 
-| Risk | Mitigation |
-| --- | --- |
+| Risk                                                                           | Mitigation                                                                                                                             |
+| ------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------- |
 | Backend MFA/captcha enabled by default; UI has no dedicated MFA/captcha fields | Reuse existing OTP form for MFA; add captcha token behind a client helper without changing markup; document env requirements in README |
-| Backend IDs are UUIDs; mock data and sticker IDs are numbers | DTO mappers convert at the boundary; static sticker/gif data stays UI-only in the chat slice |
-| Stale tests fail for reasons unrelated to a step | Repair to describe actual runtime behavior in the same step; never delete coverage silently |
-| OAuth backend routes conditional on provider config | Keep buttons; set hrefs to backend routes; callback route handles the code exchange; document required backend env |
-| Loss of realtime after removing the singleton socket | Typed adapter preserves component contracts; polling transport is first follow-up after auth |
-| Shared Data Cache leaking per-user data | `no-store` for per-user reads; tags include user id; no `cookies()`/`headers()` inside `unstable_cache` callbacks |
+| Backend IDs are UUIDs; mock data and sticker IDs are numbers                   | DTO mappers convert at the boundary; static sticker/gif data stays UI-only in the chat slice                                           |
+| Stale tests fail for reasons unrelated to a step                               | Repair to describe actual runtime behavior in the same step; never delete coverage silently                                            |
+| OAuth backend routes conditional on provider config                            | Keep buttons; set hrefs to backend routes; callback route handles the code exchange; document required backend env                     |
+| Loss of realtime after removing the singleton socket                           | Typed adapter preserves component contracts; polling transport is first follow-up after auth                                           |
+| Shared Data Cache leaking per-user data                                        | `no-store` for per-user reads; tags include user id; no `cookies()`/`headers()` inside `unstable_cache` callbacks                      |
 
 ## 10. Out of scope
 

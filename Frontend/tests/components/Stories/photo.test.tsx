@@ -23,7 +23,7 @@ describe("CreateStoryWithPhoto", () => {
       push: mockRouterPush,
     });
 
-    Object.defineProperty(global.navigator, 'mediaDevices', {
+    Object.defineProperty(global.navigator, "mediaDevices", {
       writable: true,
       value: {
         getUserMedia: jest.fn(),
@@ -51,51 +51,50 @@ describe("CreateStoryWithPhoto", () => {
 
     // Wait for video element to appear
     await waitFor(() => {
-        expect(screen.getByLabelText("Camera Preview")).toBeInTheDocument();
+      expect(screen.getByLabelText("Camera Preview")).toBeInTheDocument();
     });
   });
-//   test("captures a photo when Capture Photo button is clicked", async () => {
-//     // Mock the stream object with getTracks method
-//     const mockStream = {
-//       getTracks: jest.fn().mockReturnValue([{ stop: jest.fn() }]),
-//     };
-  
-//     jest.spyOn(navigator.mediaDevices, "getUserMedia").mockResolvedValue(mockStream as MediaStream);
-  
-//     render(<CreateStoryWithPhoto />);
-  
-//     const openCameraButton = screen.getByRole("button", { name: /open camera/i });
-//     fireEvent.click(openCameraButton);
-  
-//     // Wait for video element to appear
-//     await waitFor(() => {
-//       expect(screen.getByLabelText("Camera Preview")).toBeInTheDocument();
-//     });
-  
-//     // Mock canvas creation and behavior
-//     const mockCanvas = { getContext: jest.fn() };
-//     const mockContext = {
-//       drawImage: jest.fn(),
-//       toDataURL: jest.fn().mockReturnValue("mockPhotoDataURL"),
-//     };
-    
-//     // Only mock createElement for canvas
-//     const originalCreateElement = document.createElement;
-//     jest.spyOn(document, "createElement").mockImplementation((tagName) => {
-//       if (tagName === "canvas") {
-//         mockCanvas.getContext.mockReturnValue(mockContext as unknown as CanvasRenderingContext2D);
-//         return mockCanvas;
-//       }
-//       return originalCreateElement(tagName); // Calls the real createElement for other tags
-//     });
-  
-//     const captureButton = screen.getByRole("button", { name: /capture photo/i });
-//     fireEvent.click(captureButton);
-  
-//     // Verify photo is displayed
-//     await waitFor(() => {
-//       expect(screen.getByAltText("Captured Story")).toBeInTheDocument();
-//     });
-//   });
-  
+  //   test("captures a photo when Capture Photo button is clicked", async () => {
+  //     // Mock the stream object with getTracks method
+  //     const mockStream = {
+  //       getTracks: jest.fn().mockReturnValue([{ stop: jest.fn() }]),
+  //     };
+
+  //     jest.spyOn(navigator.mediaDevices, "getUserMedia").mockResolvedValue(mockStream as MediaStream);
+
+  //     render(<CreateStoryWithPhoto />);
+
+  //     const openCameraButton = screen.getByRole("button", { name: /open camera/i });
+  //     fireEvent.click(openCameraButton);
+
+  //     // Wait for video element to appear
+  //     await waitFor(() => {
+  //       expect(screen.getByLabelText("Camera Preview")).toBeInTheDocument();
+  //     });
+
+  //     // Mock canvas creation and behavior
+  //     const mockCanvas = { getContext: jest.fn() };
+  //     const mockContext = {
+  //       drawImage: jest.fn(),
+  //       toDataURL: jest.fn().mockReturnValue("mockPhotoDataURL"),
+  //     };
+
+  //     // Only mock createElement for canvas
+  //     const originalCreateElement = document.createElement;
+  //     jest.spyOn(document, "createElement").mockImplementation((tagName) => {
+  //       if (tagName === "canvas") {
+  //         mockCanvas.getContext.mockReturnValue(mockContext as unknown as CanvasRenderingContext2D);
+  //         return mockCanvas;
+  //       }
+  //       return originalCreateElement(tagName); // Calls the real createElement for other tags
+  //     });
+
+  //     const captureButton = screen.getByRole("button", { name: /capture photo/i });
+  //     fireEvent.click(captureButton);
+
+  //     // Verify photo is displayed
+  //     await waitFor(() => {
+  //       expect(screen.getByAltText("Captured Story")).toBeInTheDocument();
+  //     });
+  //   });
 });

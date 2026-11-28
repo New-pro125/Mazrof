@@ -3,11 +3,7 @@
 import { useState } from "react";
 
 import InputMessage from "@/components/Chats/InputMessage/InputMessage";
-import {
-  chatIdDtoSchema,
-  sendMessageAction,
-  type ManagedChatViewerRole,
-} from "@/features/chat";
+import { chatIdDtoSchema, sendMessageAction, type ManagedChatViewerRole } from "@/features/chat";
 
 type Props = {
   chatId: string;
@@ -49,7 +45,11 @@ export default function ManagedComposer({ chatId, chatType, viewerRole }: Props)
     };
 
     return (
-      <form data-test="channel-reply-only" onSubmit={onSubmit} className="absolute bottom-5 flex gap-2">
+      <form
+        data-test="channel-reply-only"
+        onSubmit={onSubmit}
+        className="absolute bottom-5 flex gap-2"
+      >
         <span>Reply only</span>
         <input
           aria-label="Reply to message ID"

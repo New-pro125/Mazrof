@@ -36,7 +36,9 @@ function replaceChat(chat: Chat) {
   const state = useChatStore.getState();
   const exists = state.chats.some((item) => item.id === chat.id);
   state.setChats(
-    exists ? state.chats.map((item) => (item.id === chat.id ? chat : item)) : [...state.chats, chat],
+    exists
+      ? state.chats.map((item) => (item.id === chat.id ? chat : item))
+      : [...state.chats, chat],
   );
 }
 
@@ -52,7 +54,7 @@ export function useManagedChats(chatId?: string) {
   const inFlightCount = useRef(0);
 
   const run = useCallback(
-    async <T,>(work: () => Promise<ActionResult<T>>): Promise<ActionResult<T>> => {
+    async <T>(work: () => Promise<ActionResult<T>>): Promise<ActionResult<T>> => {
       inFlightCount.current += 1;
       setPending(true);
       try {
@@ -179,7 +181,8 @@ export function useManagedChats(chatId?: string) {
     (id: string, userId: string) =>
       run(async () => {
         const result = await removeMemberAction({ chatId: id, userId });
-        if (result.ok) setMembers((current) => current.filter((member) => member.userId !== userId));
+        if (result.ok)
+          setMembers((current) => current.filter((member) => member.userId !== userId));
         return result;
       }),
     [run],
@@ -237,8 +240,7 @@ export function useManagedChats(chatId?: string) {
   );
 
   const searchMemberRefs = useCallback(
-    (id: string, query: string) =>
-      run(() => searchMembersAction({ chatId: id, query })),
+    (id: string, query: string) => run(() => searchMembersAction({ chatId: id, query })),
     [run],
   );
 

@@ -2,7 +2,7 @@ name: push workflow
 
 on:
   push:
-    branches: ['main','dev']
+    branches: ["main", "dev"]
 
 jobs:
   build:
@@ -30,16 +30,16 @@ jobs:
       - name: push image-latest
         run: docker push ${{ vars.DOCKER_USERNAME }}/front-app:latest
   trigger-a-jenkins-job:
-      runs-on: ubuntu-latest
-      steps:
-        - id: triggerjenkinsjob
-          uses: mickeygoussetorg/trigger-jenkins-job@v1
-          with:
-            jenkins-server:  "${{ vars.JENKINS_URL }}" # URL of the jenkins server. ex: http://myjenkins.acme.com:8080
-            jenkins-job: "${{ vars.JENKINS_FRONT_PIPELINE }}" # The name of the jenkins job to run
-            jenkins-username: ${{ vars.JENKINS_USER }} # user name for accessing jenkins
-            jenkins-pat: ${{ vars.JENKINS_ACCESS_TOKEN }} # personal Access token for accessing Jenkins
-            poll-time: 200 # how often (seconds) to poll the jenkins server for results
-            timeout-value: 600 # How long (seconds) to poll before timing out the action
-            verbose: true # true/false - turns on extra logging
-        
+    runs-on: ubuntu-latest
+    steps:
+      - id: triggerjenkinsjob
+        uses: mickeygoussetorg/trigger-jenkins-job@v1
+        with:
+          jenkins-server: "${{ vars.JENKINS_URL }}" # URL of the jenkins server. ex: http://myjenkins.acme.com:8080
+          jenkins-job: "${{ vars.JENKINS_FRONT_PIPELINE }}" # The name of the jenkins job to run
+          jenkins-username: ${{ vars.JENKINS_USER }} # user name for accessing jenkins
+          jenkins-pat: ${{ vars.JENKINS_ACCESS_TOKEN }} # personal Access token for accessing Jenkins
+          poll-time: 200 # how often (seconds) to poll the jenkins server for results
+          timeout-value: 600 # How long (seconds) to poll before timing out the action
+          verbose: true # true/false - turns on extra logging
+

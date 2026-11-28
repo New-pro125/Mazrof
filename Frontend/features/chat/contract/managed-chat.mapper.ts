@@ -1,9 +1,4 @@
-import type {
-  InviteIssue,
-  InviteMeta,
-  Member,
-  MuteSetting,
-} from "../domain/managed-chat";
+import type { InviteIssue, InviteMeta, Member, MuteSetting } from "../domain/managed-chat";
 
 import type {
   inviteIssueDtoSchema,

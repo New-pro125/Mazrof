@@ -10,7 +10,6 @@ import { UploadingAlert } from "@/components/Chats/InputMessage/UploadingAlert";
 import { displayNameFor, useChatSearch, useChatStore } from "@/features/chat";
 import { useSession } from "@/shared/client/session";
 
-
 function PersonalChat() {
   const selectedChatRoom = useChatStore((state) => state.selectedChatRoom);
   const session = useSession();
@@ -26,7 +25,9 @@ function PersonalChat() {
   }, [highlightedMessageId, clearHighlight]);
 
   if (!selectedChatRoom) return <div>Loading...</div>;
-  const peer = selectedChatRoom.participants.find((participant) => participant.userId !== session?.id);
+  const peer = selectedChatRoom.participants.find(
+    (participant) => participant.userId !== session?.id,
+  );
 
   return (
     <div>

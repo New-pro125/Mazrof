@@ -1,14 +1,14 @@
-import { render, screen, fireEvent } from '@testing-library/react';
-import { useRouter } from 'next/navigation';  // Mock Next.js Router
+import { render, screen, fireEvent } from "@testing-library/react";
+import { useRouter } from "next/navigation"; // Mock Next.js Router
 
-import StoriesMainPage from '@/app/stories/page';
+import StoriesMainPage from "@/app/stories/page";
 
 // Mock useRouter hook
-jest.mock('next/navigation', () => ({
+jest.mock("next/navigation", () => ({
   useRouter: jest.fn(),
 }));
 
-describe('StoriesMainPage', () => {
+describe("StoriesMainPage", () => {
   let pushMock: jest.Mock;
 
   beforeEach(() => {
@@ -17,7 +17,7 @@ describe('StoriesMainPage', () => {
     (useRouter as jest.Mock).mockReturnValue({ push: pushMock });
   });
 
-  it('renders the page with buttons', () => {
+  it("renders the page with buttons", () => {
     render(<StoriesMainPage />);
 
     // Check that the "Create a New Story" button is rendered
@@ -37,7 +37,7 @@ describe('StoriesMainPage', () => {
     fireEvent.click(screen.getByText(/Create a New Story/i));
 
     // Assert that the router push function is called with the correct URL
-    expect(pushMock).toHaveBeenCalledWith('/stories/create');
+    expect(pushMock).toHaveBeenCalledWith("/stories/create");
   });
 
   it('navigates to the view stories page when "View Existing Stories" button is clicked', () => {
@@ -47,7 +47,7 @@ describe('StoriesMainPage', () => {
     fireEvent.click(screen.getByText(/View Existing Stories/i));
 
     // Assert that the router push function is called with the correct URL
-    expect(pushMock).toHaveBeenCalledWith('/stories/view');
+    expect(pushMock).toHaveBeenCalledWith("/stories/view");
   });
 
   it('navigates to the home page when "Go Back" button is clicked', () => {
@@ -57,6 +57,6 @@ describe('StoriesMainPage', () => {
     fireEvent.click(screen.getByText(/Go Back/i));
 
     // Assert that the router push function is called with the correct URL
-    expect(pushMock).toHaveBeenCalledWith('/');
+    expect(pushMock).toHaveBeenCalledWith("/");
   });
 });

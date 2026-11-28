@@ -96,9 +96,9 @@ describe("chat actions", () => {
       ok: true,
       data: null,
     });
-    await expect(
-      markReadAction({ chatId: CHAT_ID, messageId: MESSAGE_ID }),
-    ).resolves.toMatchObject({ ok: true, data: { chatId: CHAT_ID } });
+    await expect(markReadAction({ chatId: CHAT_ID, messageId: MESSAGE_ID })).resolves.toMatchObject(
+      { ok: true, data: { chatId: CHAT_ID } },
+    );
   });
 
   it("validates and forwards a clean multipart payload", async () => {

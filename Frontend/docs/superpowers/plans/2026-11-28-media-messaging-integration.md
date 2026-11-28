@@ -38,10 +38,12 @@ Run all shell commands from the repository root unless a command explicitly chan
 ### Task 1: Multipart-safe backendFetch
 
 **Files:**
+
 - Modify: `Frontend/shared/server/http.ts:33-36`
 - Test: `Frontend/tests/shared/server-http.test.ts`
 
 **Interfaces:**
+
 - Consumes: existing `backendFetch(path, options)` API.
 - Produces: `backendFetch` preserves a `FormData` body without injecting `Content-Type: application/json`; all other callers unchanged.
 
@@ -50,29 +52,29 @@ Run all shell commands from the repository root unless a command explicitly chan
 Append this test inside the `describe("backendFetch", ...)` block in `Frontend/tests/shared/server-http.test.ts`:
 
 ```ts
-  it("leaves multipart boundaries to fetch for FormData bodies", async () => {
-    const form = new FormData();
-    form.set("kind", "image");
-    form.set("file", new File(["bytes"], "photo.png", { type: "image/png" }));
-    (fetch as jest.Mock).mockResolvedValue({
-      ok: true,
-      status: 201,
-      json: async () => ({ success: true, data: { id: "m1" } }),
-    });
-
-    await backendFetch("/api/chats/c1/messages/media/upload", {
-      cache: "no-store",
-      token: "access",
-      method: "POST",
-      body: form,
-    });
-
-    const init = (fetch as jest.Mock).mock.calls[0][1];
-    expect(init.body).toBe(form);
-    expect(init.headers.get("Content-Type")).toBeNull();
-    expect(init.headers.get("Authorization")).toBe("Bearer access");
-    expect(init.cache).toBe("no-store");
+it("leaves multipart boundaries to fetch for FormData bodies", async () => {
+  const form = new FormData();
+  form.set("kind", "image");
+  form.set("file", new File(["bytes"], "photo.png", { type: "image/png" }));
+  (fetch as jest.Mock).mockResolvedValue({
+    ok: true,
+    status: 201,
+    json: async () => ({ success: true, data: { id: "m1" } }),
   });
+
+  await backendFetch("/api/chats/c1/messages/media/upload", {
+    cache: "no-store",
+    token: "access",
+    method: "POST",
+    body: form,
+  });
+
+  const init = (fetch as jest.Mock).mock.calls[0][1];
+  expect(init.body).toBe(form);
+  expect(init.headers.get("Content-Type")).toBeNull();
+  expect(init.headers.get("Authorization")).toBe("Bearer access");
+  expect(init.cache).toBe("no-store");
+});
 ```
 
 - [ ] **Step 2: Run the test to verify it fails**
@@ -88,12 +90,12 @@ Expected: FAIL because `Content-Type` is currently `application/json`.
 Replace the header block in `Frontend/shared/server/http.ts` with:
 
 ```ts
-  const headers = new Headers(init.headers);
-  headers.set("Accept", "application/json");
-  if (init.body && !(init.body instanceof FormData) && !headers.has("Content-Type")) {
-    headers.set("Content-Type", "application/json");
-  }
-  if (token) headers.set("Authorization", `Bearer ${token}`);
+const headers = new Headers(init.headers);
+headers.set("Accept", "application/json");
+if (init.body && !(init.body instanceof FormData) && !headers.has("Content-Type")) {
+  headers.set("Content-Type", "application/json");
+}
+if (token) headers.set("Authorization", `Bearer ${token}`);
 ```
 
 - [ ] **Step 4: Run the test to verify it passes**
@@ -116,12 +118,14 @@ git commit -m "fix(chat): preserve multipart boundaries in backendFetch"
 ### Task 2: Media contract and client helpers
 
 **Files:**
+
 - Create: `Frontend/features/chat/client/media.ts`
 - Modify: `Frontend/features/chat/contract/chat.inputs.ts`
 - Test: `Frontend/tests/chat/media.test.ts`
 - Test: `Frontend/tests/chat/contract.test.ts`
 
 **Interfaces:**
+
 - Consumes: `Message` from `features/chat/domain/chat.ts`; existing `uuid` regex in `contract/chat.inputs.ts`.
 - Produces: `MediaUploadMetadata`, `mediaKindForMime(mime)`, `buildMediaFormData(file, metadata?)`, `createClientId()`, `optimisticMediaMessage(input)`, `sendMediaInputSchema`, `mediaInputFromFormData(formData)`, `SendMediaInput`.
 
@@ -187,10 +191,7 @@ describe("chat media helpers", () => {
 Append to `Frontend/tests/chat/contract.test.ts` and extend its first import from `@/features/chat/contract/chat.inputs`:
 
 ```ts
-import {
-  mediaInputFromFormData,
-  sendMediaInputSchema,
-} from "@/features/chat/contract/chat.inputs";
+import { mediaInputFromFormData, sendMediaInputSchema } from "@/features/chat/contract/chat.inputs";
 
 describe("chat media input contract", () => {
   const CHAT_ID = "018f4e5a-7c2b-7c3d-8a1b-2c3d4e5f6a7b";
@@ -208,7 +209,12 @@ describe("chat media input contract", () => {
       chatId: CHAT_ID,
     });
 
-    expect(parsed).toMatchObject({ chatId: CHAT_ID, kind: "image", sizeBytes: 12, caption: "hello" });
+    expect(parsed).toMatchObject({
+      chatId: CHAT_ID,
+      kind: "image",
+      sizeBytes: 12,
+      caption: "hello",
+    });
     expect(parsed).not.toHaveProperty("extra");
   });
 
@@ -217,9 +223,13 @@ describe("chat media input contract", () => {
     form.set("kind", "document");
     form.set("sizeBytes", "12");
 
-    expect(() => sendMediaInputSchema.parse({ ...mediaInputFromFormData(form), chatId: CHAT_ID })).toThrow();
+    expect(() =>
+      sendMediaInputSchema.parse({ ...mediaInputFromFormData(form), chatId: CHAT_ID }),
+    ).toThrow();
     form.set("file", new File(["x"], "x.pdf", { type: "application/pdf" }));
-    expect(() => sendMediaInputSchema.parse({ ...mediaInputFromFormData(form), chatId: "not-a-uuid" })).toThrow();
+    expect(() =>
+      sendMediaInputSchema.parse({ ...mediaInputFromFormData(form), chatId: "not-a-uuid" }),
+    ).toThrow();
   });
 });
 ```
@@ -395,6 +405,7 @@ git commit -m "feat(chat): add media upload helpers and contract"
 ### Task 3: Media server gateway, command, and action
 
 **Files:**
+
 - Modify: `Frontend/features/chat/server/gateway.ts`
 - Modify: `Frontend/features/chat/server/commands.ts`
 - Modify: `Frontend/features/chat/actions/chats.ts`
@@ -402,6 +413,7 @@ git commit -m "feat(chat): add media upload helpers and contract"
 - Test: `Frontend/tests/chat/actions.test.ts`
 
 **Interfaces:**
+
 - Consumes: `sendMediaInputSchema`, `mediaInputFromFormData` from Task 2; `backendFetch`, `requireAccessToken`, `messageListDtoSchema`, `toMessage` from existing code.
 - Produces: `postUploadedMedia(chatId, formData)`, `sendUploadedMedia(chatId, formData)`, `sendMediaMessageAction(chatId, formData)`.
 
@@ -410,81 +422,79 @@ git commit -m "feat(chat): add media upload helpers and contract"
 In `Frontend/tests/chat/server.test.ts`, add `postUploadedMedia` to the gateway import list, then append this test inside `describe("chat gateway", ...)`:
 
 ```ts
-  it("uploads media with multipart body, bearer token, and no-store", async () => {
-    const form = new FormData();
-    form.set("kind", "image");
-    form.set("file", new File(["png"], "photo.png", { type: "image/png" }));
-    (backendFetch as jest.Mock).mockResolvedValueOnce({
-      ...messageDto,
-      type: "media",
-      media: {
-        mediaId: "018f4e5a-7c2b-7c3d-8a1b-2c3d4e5f6a90",
-        kind: "image",
-        contentType: "image/png",
-        sizeBytes: 3,
-        caption: null,
-        durationMs: null,
-        width: null,
-        height: null,
-        downloadUrl: "https://cdn.test/photo.png",
-        expiresAt: "2026-11-29T10:05:00.000Z",
-      },
-    });
-
-    await expect(postUploadedMedia(CHAT_ID, form)).resolves.toMatchObject({
-      type: "media",
-      media: { kind: "image" },
-    });
-
-    expect(backendFetch).toHaveBeenCalledWith(
-      `/api/chats/${CHAT_ID}/messages/media/upload`,
-      {
-        cache: "no-store",
-        token: "access",
-        method: "POST",
-        body: form,
-      },
-    );
+it("uploads media with multipart body, bearer token, and no-store", async () => {
+  const form = new FormData();
+  form.set("kind", "image");
+  form.set("file", new File(["png"], "photo.png", { type: "image/png" }));
+  (backendFetch as jest.Mock).mockResolvedValueOnce({
+    ...messageDto,
+    type: "media",
+    media: {
+      mediaId: "018f4e5a-7c2b-7c3d-8a1b-2c3d4e5f6a90",
+      kind: "image",
+      contentType: "image/png",
+      sizeBytes: 3,
+      caption: null,
+      durationMs: null,
+      width: null,
+      height: null,
+      downloadUrl: "https://cdn.test/photo.png",
+      expiresAt: "2026-11-29T10:05:00.000Z",
+    },
   });
+
+  await expect(postUploadedMedia(CHAT_ID, form)).resolves.toMatchObject({
+    type: "media",
+    media: { kind: "image" },
+  });
+
+  expect(backendFetch).toHaveBeenCalledWith(`/api/chats/${CHAT_ID}/messages/media/upload`, {
+    cache: "no-store",
+    token: "access",
+    method: "POST",
+    body: form,
+  });
+});
 ```
 
 In `Frontend/tests/chat/actions.test.ts`:
+
 1. Add `sendMediaMessageAction` to the import from `@/features/chat/actions/chats`.
 2. Add `sendUploadedMedia` to the import from `@/features/chat/server/commands`.
 3. Add `sendUploadedMedia: jest.fn()` to the `jest.mock("@/features/chat/server/commands", ...)` factory.
 4. Append these tests inside `describe("chat actions", ...)`:
 
 ```ts
-  it("validates and forwards a clean multipart payload", async () => {
-    const form = new FormData();
-    form.set("kind", "image");
-    form.set("sizeBytes", "12");
-    form.set("caption", " hello ");
-    form.set("extra", "must-not-forward");
-    form.set("file", new File(["bytes"], "photo.png", { type: "image/png" }));
-    (sendUploadedMedia as jest.Mock).mockResolvedValue({ ...message, type: "media" });
+it("validates and forwards a clean multipart payload", async () => {
+  const form = new FormData();
+  form.set("kind", "image");
+  form.set("sizeBytes", "12");
+  form.set("caption", " hello ");
+  form.set("extra", "must-not-forward");
+  form.set("file", new File(["bytes"], "photo.png", { type: "image/png" }));
+  (sendUploadedMedia as jest.Mock).mockResolvedValue({ ...message, type: "media" });
 
-    const result = await sendMediaMessageAction(CHAT_ID, form);
+  const result = await sendMediaMessageAction(CHAT_ID, form);
 
-    expect(result).toEqual({ ok: true, data: { ...message, type: "media" } });
-    const [chatId, upload] = (sendUploadedMedia as jest.Mock).mock.calls[0];
-    expect(chatId).toBe(CHAT_ID);
-    expect([...upload.keys()]).toEqual(["kind", "sizeBytes", "caption", "file"]);
-    expect(upload.get("caption")).toBe("hello");
-    expect(upload.get("extra")).toBeNull();
-  });
+  expect(result).toEqual({ ok: true, data: { ...message, type: "media" } });
+  const [chatId, upload] = (sendUploadedMedia as jest.Mock).mock.calls[0];
+  expect(chatId).toBe(CHAT_ID);
+  expect([...upload.keys()]).toEqual(["kind", "sizeBytes", "caption", "file"]);
+  expect(upload.get("caption")).toBe("hello");
+  expect(upload.get("extra")).toBeNull();
+});
 
-  it("returns VALIDATION when the upload has no file", async () => {
-    const form = new FormData();
-    form.set("kind", "document");
-    form.set("sizeBytes", "12");
+it("returns VALIDATION when the upload has no file", async () => {
+  const form = new FormData();
+  form.set("kind", "document");
+  form.set("sizeBytes", "12");
 
-    const result = await sendMediaMessageAction(CHAT_ID, form);
+  const result = await sendMediaMessageAction(CHAT_ID, form);
 
-    expect(result.ok).toBe(false);
-    if (!result.ok) expect(result.error.code).toBe("VALIDATION");
-    expect(sendUploadedMedia).not.toHaveBeenCalled();
-  });
+  expect(result.ok).toBe(false);
+  if (!result.ok) expect(result.error.code).toBe("VALIDATION");
+  expect(sendUploadedMedia).not.toHaveBeenCalled();
+});
 ```
 
 - [ ] **Step 2: Run the tests to verify they fail**
@@ -501,15 +511,12 @@ Append to `Frontend/features/chat/server/gateway.ts`:
 
 ```ts
 export async function postUploadedMedia(chatId: string, formData: FormData): Promise<Message> {
-  const raw = await backendFetch<unknown>(
-    `/api/chats/${chatId}/messages/media/upload`,
-    {
-      cache: "no-store" as const,
-      token: requireAccessToken(),
-      method: "POST",
-      body: formData,
-    },
-  );
+  const raw = await backendFetch<unknown>(`/api/chats/${chatId}/messages/media/upload`, {
+    cache: "no-store" as const,
+    token: requireAccessToken(),
+    method: "POST",
+    body: formData,
+  });
   return toMessage(parse(messageListDtoSchema, [raw])[0]);
 }
 ```
@@ -523,6 +530,7 @@ export async function sendUploadedMedia(chatId: string, formData: FormData) {
 ```
 
 In `Frontend/features/chat/actions/chats.ts`:
+
 1. Add `mediaInputFromFormData` and `sendMediaInputSchema` to the `../contract/chat.inputs` import.
 2. Add `sendUploadedMedia` to the `../server/commands` import.
 3. Append:
@@ -574,17 +582,20 @@ git commit -m "feat(chat): add media upload server action"
 ### Task 4: Polling transport and chat hook media writes
 
 **Files:**
+
 - Modify: `Frontend/features/chat/client/polling-transport.ts`
 - Modify: `Frontend/features/chat/client/hooks.ts`
 - Test: `Frontend/tests/chat/write-flows.test.tsx`
 
 **Interfaces:**
+
 - Consumes: `sendMediaMessageAction` from Task 3; `buildMediaFormData`, `optimisticMediaMessage`, `MediaUploadMetadata` from Task 2; `isUnauthorizedResult`, `handleChatUnauthorized` from existing code.
 - Produces: `PollingTransport.sendMedia(input)`, `useChatActions().sendMediaMessage(chatId, file, metadata?, previewUrl?)`.
 
 - [ ] **Step 1: Write the failing tests**
 
 In `Frontend/tests/chat/write-flows.test.tsx`:
+
 1. Add `sendMediaMessageAction` to the mocked actions import and mock factory.
 2. Add `import { toast } from "@/shared/ui/use-toast";` and `jest.mock("@/shared/ui/use-toast", () => ({ toast: jest.fn() }));`.
 3. Add a media fixture after `MESSAGE_ID`:
@@ -625,81 +636,79 @@ const MEDIA_MESSAGE = {
 4. Append these tests inside `describe("chat write flows", ...)`:
 
 ```ts
-  it("replaces an optimistic media message with the backend message", async () => {
-    (sendMediaMessageAction as jest.Mock).mockResolvedValue({ ok: true, data: MEDIA_MESSAGE });
+it("replaces an optimistic media message with the backend message", async () => {
+  (sendMediaMessageAction as jest.Mock).mockResolvedValue({ ok: true, data: MEDIA_MESSAGE });
+  const { result } = renderHook(() => useChatActions(null));
+  const file = new File(["bytes"], "photo.png", { type: "image/png" });
+
+  await act(async () => {
+    await result.current.sendMediaMessage(
+      CHAT_ID,
+      file,
+      { caption: "hello" },
+      "data:image/png;base64,AAA",
+    );
+  });
+
+  const messages = useChatStore.getState().getMessages(CHAT_ID);
+  expect(messages).toHaveLength(1);
+  expect(messages[0]).toMatchObject({
+    id: MEDIA_MESSAGE.id,
+    clientId: expect.any(String),
+    type: "media",
+    media: { caption: "hello", downloadUrl: "https://cdn.test/photo.png" },
+  });
+  expect(sendMediaMessageAction).toHaveBeenCalledTimes(1);
+});
+
+it("rolls back a failed media send and shows a destructive toast", async () => {
+  (sendMediaMessageAction as jest.Mock).mockResolvedValue({
+    ok: false,
+    error: { code: "HTTP_ERROR", message: "scan failed" },
+  });
+  const { result } = renderHook(() => useChatActions(null));
+  const file = new File(["bytes"], "photo.png", { type: "image/png" });
+
+  await act(async () => {
+    await result.current.sendMediaMessage(CHAT_ID, file);
+  });
+
+  expect(useChatStore.getState().getMessages(CHAT_ID)).toEqual([]);
+  expect(toast).toHaveBeenCalledWith({
+    title: "Upload failed",
+    description: "scan failed",
+    variant: "destructive",
+  });
+});
+
+it("logs out on unauthorized media send without showing an upload toast", async () => {
+  const originalLocation = Object.getOwnPropertyDescriptor(window, "location");
+  Object.defineProperty(window, "location", {
+    configurable: true,
+    value: { assign: jest.fn() },
+  });
+  const assignSpy = jest.spyOn(window.location, "assign");
+  try {
+    (logoutAction as jest.Mock).mockResolvedValue({ ok: true, data: null });
+    const error = { code: "UNAUTHORIZED" as const, message: "Login again" };
+    (sendMediaMessageAction as jest.Mock).mockResolvedValue({ ok: false, error });
     const { result } = renderHook(() => useChatActions(null));
-    const file = new File(["bytes"], "photo.png", { type: "image/png" });
 
     await act(async () => {
       await result.current.sendMediaMessage(
         CHAT_ID,
-        file,
-        { caption: "hello" },
-        "data:image/png;base64,AAA",
+        new File(["bytes"], "photo.png", { type: "image/png" }),
       );
     });
 
-    const messages = useChatStore.getState().getMessages(CHAT_ID);
-    expect(messages).toHaveLength(1);
-    expect(messages[0]).toMatchObject({
-      id: MEDIA_MESSAGE.id,
-      clientId: expect.any(String),
-      type: "media",
-      media: { caption: "hello", downloadUrl: "https://cdn.test/photo.png" },
-    });
-    expect(sendMediaMessageAction).toHaveBeenCalledTimes(1);
-  });
-
-  it("rolls back a failed media send and shows a destructive toast", async () => {
-    (sendMediaMessageAction as jest.Mock).mockResolvedValue({
-      ok: false,
-      error: { code: "HTTP_ERROR", message: "scan failed" },
-    });
-    const { result } = renderHook(() => useChatActions(null));
-    const file = new File(["bytes"], "photo.png", { type: "image/png" });
-
-    await act(async () => {
-      await result.current.sendMediaMessage(CHAT_ID, file);
-    });
-
-    expect(useChatStore.getState().getMessages(CHAT_ID)).toEqual([]);
-    expect(toast).toHaveBeenCalledWith({
-      title: "Upload failed",
-      description: "scan failed",
-      variant: "destructive",
-    });
-  });
-
-  it("logs out on unauthorized media send without showing an upload toast", async () => {
-    const originalLocation = Object.getOwnPropertyDescriptor(window, "location");
-    Object.defineProperty(window, "location", {
-      configurable: true,
-      value: { assign: jest.fn() },
-    });
-    const assignSpy = jest.spyOn(window.location, "assign");
-    try {
-      (logoutAction as jest.Mock).mockResolvedValue({ ok: true, data: null });
-      const error = { code: "UNAUTHORIZED" as const, message: "Login again" };
-      (sendMediaMessageAction as jest.Mock).mockResolvedValue({ ok: false, error });
-      const { result } = renderHook(() => useChatActions(null));
-
-      await act(async () => {
-        await result.current.sendMediaMessage(
-          CHAT_ID,
-          new File(["bytes"], "photo.png", { type: "image/png" }),
-        );
-      });
-
-      await waitFor(() => expect(logoutAction).toHaveBeenCalled());
-      expect(assignSpy).toHaveBeenCalledWith("/login");
-      expect(toast).not.toHaveBeenCalledWith(
-        expect.objectContaining({ title: "Upload failed" }),
-      );
-    } finally {
-      assignSpy.mockRestore();
-      if (originalLocation) Object.defineProperty(window, "location", originalLocation);
-    }
-  });
+    await waitFor(() => expect(logoutAction).toHaveBeenCalled());
+    expect(assignSpy).toHaveBeenCalledWith("/login");
+    expect(toast).not.toHaveBeenCalledWith(expect.objectContaining({ title: "Upload failed" }));
+  } finally {
+    assignSpy.mockRestore();
+    if (originalLocation) Object.defineProperty(window, "location", originalLocation);
+  }
+});
 ```
 
 No new mark-read test is needed here: `Frontend/tests/chat/client.test.ts` already covers “marks a backend message read instead of a trailing optimistic message”, which protects the `lastSynced` filter in `polling-transport.ts` that also excludes in-flight media messages.
@@ -715,6 +724,7 @@ Expected: FAIL because `sendMediaMessage` is not exported by `useChatActions`.
 - [ ] **Step 3: Write the minimal implementation**
 
 In `Frontend/features/chat/client/polling-transport.ts`:
+
 1. Add imports:
 
 ```ts
@@ -753,33 +763,33 @@ export type PollingTransport = SocketTransport & {
 3. Add this helper immediately after `const notify = ...`:
 
 ```ts
-  const settleSend = (
-    chatId: string,
-    clientId: string,
-    result: ActionResult<Message>,
-    toastOnFailure = false,
-  ) => {
-    if (!result.ok) {
-      for (const message of useChatStore.getState().getMessages(chatId)) {
-        if (message.clientId === clientId) {
-          useChatStore.getState().removeMessage(chatId, message.id);
-        }
+const settleSend = (
+  chatId: string,
+  clientId: string,
+  result: ActionResult<Message>,
+  toastOnFailure = false,
+) => {
+  if (!result.ok) {
+    for (const message of useChatStore.getState().getMessages(chatId)) {
+      if (message.clientId === clientId) {
+        useChatStore.getState().removeMessage(chatId, message.id);
       }
-      if (isUnauthorizedResult(result)) void handleChatUnauthorized();
-      else if (toastOnFailure) {
-        toast({
-          title: "Upload failed",
-          description: result.error.message,
-          variant: "destructive",
-        });
-      }
-      return;
     }
+    if (isUnauthorizedResult(result)) void handleChatUnauthorized();
+    else if (toastOnFailure) {
+      toast({
+        title: "Upload failed",
+        description: result.error.message,
+        variant: "destructive",
+      });
+    }
+    return;
+  }
 
-    const message: Message = { ...result.data, clientId };
-    useChatStore.getState().upsertMessage(chatId, message);
-    notify(message);
-  };
+  const message: Message = { ...result.data, clientId };
+  useChatStore.getState().upsertMessage(chatId, message);
+  notify(message);
+};
 ```
 
 4. Replace the existing `emit` block with:
@@ -825,6 +835,7 @@ export type PollingTransport = SocketTransport & {
 ```
 
 In `Frontend/features/chat/client/hooks.ts`:
+
 1. Replace `import { getSocket } from "@/shared/client/socket";` with:
 
 ```ts
@@ -843,32 +854,32 @@ import { getChatSocket, type PollingTransport } from "./polling-transport";
 4. Add this callback before `const loadOlder = ...`:
 
 ```ts
-  const sendMediaMessage = useCallback(
-    async (
-      chatId: string,
-      file: File,
-      metadata?: MediaUploadMetadata,
-      previewUrl?: string,
-    ): Promise<void> => {
-      const transport = getChatSocket() as Partial<PollingTransport>;
-      if (typeof transport.sendMedia !== "function") {
-        toast({
-          title: "Upload failed",
-          description: "Chat sync unavailable. Please reload and try again.",
-          variant: "destructive",
-        });
-        return;
-      }
-      await transport.sendMedia({
-        chatId,
-        senderId: viewer?.id ?? "",
-        file,
-        previewUrl,
-        metadata,
+const sendMediaMessage = useCallback(
+  async (
+    chatId: string,
+    file: File,
+    metadata?: MediaUploadMetadata,
+    previewUrl?: string,
+  ): Promise<void> => {
+    const transport = getChatSocket() as Partial<PollingTransport>;
+    if (typeof transport.sendMedia !== "function") {
+      toast({
+        title: "Upload failed",
+        description: "Chat sync unavailable. Please reload and try again.",
+        variant: "destructive",
       });
-    },
-    [viewer?.id],
-  );
+      return;
+    }
+    await transport.sendMedia({
+      chatId,
+      senderId: viewer?.id ?? "",
+      file,
+      previewUrl,
+      metadata,
+    });
+  },
+  [viewer?.id],
+);
 ```
 
 5. Add `sendMediaMessage` to the returned object in `useChatActions`.
@@ -893,12 +904,14 @@ git commit -m "feat(chat): route media sends through polling transport"
 ### Task 5: File and voice input wiring
 
 **Files:**
+
 - Modify: `Frontend/components/Chats/InputMessage/UploadingAlert.tsx`
 - Modify: `Frontend/components/Chats/InputMessage/VoiceNoteHandler.tsx`
 - Test: `Frontend/tests/components/InputMessage/UploadingAlert.test.tsx`
 - Test: `Frontend/tests/components/InputMessage/VoiceNoteHandler.test.tsx`
 
 **Interfaces:**
+
 - Consumes: `useChatActions().sendMediaMessage(chatId, file, metadata?, previewUrl?)` from Task 4; `uploadedFile`, `caption`, `url`, `audioURL`, `recordingTime` from existing component state.
 - Produces: user-triggered media sends with caption/file and voice note duration.
 
@@ -1042,57 +1055,59 @@ Expected: FAIL because the components still show “Unavailable” and lack the 
 - [ ] **Step 3: Write the minimal implementation**
 
 In `Frontend/components/Chats/InputMessage/UploadingAlert.tsx`:
+
 1. Change `import { useEffect } from "react";` to `import { useEffect, useState } from "react";`.
 2. Add `import { useChatActions, useChatStore } from "@/features/chat";`.
 3. Inside `UploadingAlert`, add after `const { settings } = useSettings();`:
 
 ```tsx
-    const { sendMediaMessage } = useChatActions();
-    const selectedChatRoom = useChatStore((state) => state.selectedChatRoom);
-    const [isSending, setIsSending] = useState(false);
+const { sendMediaMessage } = useChatActions();
+const selectedChatRoom = useChatStore((state) => state.selectedChatRoom);
+const [isSending, setIsSending] = useState(false);
 ```
 
 4. Replace `sendFile` with:
 
 ```tsx
-    async function sendFile() {
-        if (isSending) return;
-        setIsSending(true);
-        try {
-            if (!selectedChatRoom || !uploadedFile) {
-                toast({
-                    title: "Upload failed",
-                    description: "No file selected.",
-                    variant: "destructive",
-                });
-                return;
-            }
-            await sendMediaMessage(
-                selectedChatRoom.id,
-                uploadedFile,
-                { caption: caption || undefined },
-                url || undefined,
-            );
-        } finally {
-            unSetVariables();
-            setIsSending(false);
-        }
+async function sendFile() {
+  if (isSending) return;
+  setIsSending(true);
+  try {
+    if (!selectedChatRoom || !uploadedFile) {
+      toast({
+        title: "Upload failed",
+        description: "No file selected.",
+        variant: "destructive",
+      });
+      return;
     }
+    await sendMediaMessage(
+      selectedChatRoom.id,
+      uploadedFile,
+      { caption: caption || undefined },
+      url || undefined,
+    );
+  } finally {
+    unSetVariables();
+    setIsSending(false);
+  }
+}
 ```
 
 5. Change the send button to:
 
 ```tsx
-                    <AlertDialogAction
-                        className={`bg-blue-700 hover:bg-blue-500 dark:bg-purple-700 dark:hover:bg-purple-500 ${type === "" ? "hidden" : ""}`}
-                        disabled={isSending}
-                        onClick={() => void sendFile()}
-                    >
-                        SEND
-                    </AlertDialogAction>
+<AlertDialogAction
+  className={`bg-blue-700 hover:bg-blue-500 dark:bg-purple-700 dark:hover:bg-purple-500 ${type === "" ? "hidden" : ""}`}
+  disabled={isSending}
+  onClick={() => void sendFile()}
+>
+  SEND
+</AlertDialogAction>
 ```
 
 In `Frontend/components/Chats/InputMessage/VoiceNoteHandler.tsx`:
+
 1. Add imports:
 
 ```tsx
@@ -1102,53 +1117,53 @@ import { useChatActions, useChatStore } from "@/features/chat";
 2. Inside `VoiceNoteHandler`, add after the existing state declarations:
 
 ```tsx
-    const [recordedDurationMs, setRecordedDurationMs] = useState<number | null>(null);
-    const [isSending, setIsSending] = useState(false);
-    const { sendMediaMessage } = useChatActions();
-    const selectedChatRoom = useChatStore((state) => state.selectedChatRoom);
+const [recordedDurationMs, setRecordedDurationMs] = useState<number | null>(null);
+const [isSending, setIsSending] = useState(false);
+const { sendMediaMessage } = useChatActions();
+const selectedChatRoom = useChatStore((state) => state.selectedChatRoom);
 ```
 
 3. In `handleStopRecording`, replace `setRecordingTime(0); setIsRecording(false);` with:
 
 ```tsx
-            setRecordedDurationMs(Math.max(1, recordingTime * 1000));
-            setRecordingTime(0);
-            setIsRecording(false);
+setRecordedDurationMs(Math.max(1, recordingTime * 1000));
+setRecordingTime(0);
+setIsRecording(false);
 ```
 
 4. Replace `handleSendRecording` with:
 
 ```tsx
-    const handleSendRecording = async (event: React.MouseEvent<HTMLButtonElement>) => {
-        event.preventDefault();
-        if (isSending || !audioBlob) return;
-        if (!selectedChatRoom) {
-            toast({
-                title: "Upload failed",
-                description: "No chat selected.",
-                variant: "destructive",
-            });
-            return;
-        }
-        setIsSending(true);
-        try {
-            const file = new File([audioBlob], "voice-note.ogg", {
-                type: audioBlob.type || "audio/ogg",
-            });
-            await sendMediaMessage(
-                selectedChatRoom.id,
-                file,
-                { durationMs: recordedDurationMs ?? 1 },
-                audioURL ?? undefined,
-            );
-        } finally {
-            setAudioBlob(null);
-            setAudioURL(null);
-            setRecordedDurationMs(null);
-            setRecordingTime(0);
-            setIsSending(false);
-        }
-    };
+const handleSendRecording = async (event: React.MouseEvent<HTMLButtonElement>) => {
+  event.preventDefault();
+  if (isSending || !audioBlob) return;
+  if (!selectedChatRoom) {
+    toast({
+      title: "Upload failed",
+      description: "No chat selected.",
+      variant: "destructive",
+    });
+    return;
+  }
+  setIsSending(true);
+  try {
+    const file = new File([audioBlob], "voice-note.ogg", {
+      type: audioBlob.type || "audio/ogg",
+    });
+    await sendMediaMessage(
+      selectedChatRoom.id,
+      file,
+      { durationMs: recordedDurationMs ?? 1 },
+      audioURL ?? undefined,
+    );
+  } finally {
+    setAudioBlob(null);
+    setAudioURL(null);
+    setRecordedDurationMs(null);
+    setRecordingTime(0);
+    setIsSending(false);
+  }
+};
 ```
 
 5. Add test ids to the three buttons so the component test has stable selectors:
@@ -1204,9 +1219,11 @@ git commit -m "feat(chat): wire file and voice uploads"
 ### Task 6: Full verification and handoff
 
 **Files:**
+
 - No new files. Fix any failures inline in the owning task's files.
 
 **Interfaces:**
+
 - Consumes: all tasks above.
 - Produces: verified frontend tree ready for review.
 

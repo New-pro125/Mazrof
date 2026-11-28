@@ -24,7 +24,7 @@ type InviteLinkDialogProps = {
 export default function InviteLinkDialog({ chatId, isOpen, onClose }: InviteLinkDialogProps) {
   const { invite, issueInvite, revokeInvite } = useManagedChats(chatId);
   const [isCopied, setIsCopied] = useState(false);
-  const link = invite && "url" in invite ? invite.url : invite?.tokenHint ?? "";
+  const link = invite && "url" in invite ? invite.url : (invite?.tokenHint ?? "");
 
   useEffect(() => {
     if (isOpen) void issueInvite(chatId);

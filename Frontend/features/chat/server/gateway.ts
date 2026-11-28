@@ -43,10 +43,7 @@ export async function fetchMessages(chatId: string, cursor?: string): Promise<Pa
     request(requireAccessToken()),
   );
   const items = parse(messageListDtoSchema, data).map(toMessage);
-  const pagination = parse(
-    paginationMetaDtoSchema,
-    meta ?? { pagination: { nextCursor: null } },
-  );
+  const pagination = parse(paginationMetaDtoSchema, meta ?? { pagination: { nextCursor: null } });
   return { items, nextCursor: pagination.pagination.nextCursor };
 }
 
@@ -62,10 +59,7 @@ export async function searchMessages(
     request(requireAccessToken()),
   );
   const items = parse(messageListDtoSchema, data).map(toMessage);
-  const pagination = parse(
-    paginationMetaDtoSchema,
-    meta ?? { pagination: { nextCursor: null } },
-  );
+  const pagination = parse(paginationMetaDtoSchema, meta ?? { pagination: { nextCursor: null } });
   return { items, nextCursor: pagination.pagination.nextCursor };
 }
 
@@ -123,10 +117,7 @@ export async function postForward(
   return toMessage(parse(messageListDtoSchema, [raw])[0]);
 }
 
-export async function postMarkRead(
-  chatId: string,
-  messageId?: string,
-): Promise<ReadWatermark> {
+export async function postMarkRead(chatId: string, messageId?: string): Promise<ReadWatermark> {
   const raw = await backendFetch<unknown>(
     `/api/chats/${chatId}/read`,
     request(requireAccessToken(), "POST", messageId ? { messageId } : {}),
@@ -135,14 +126,11 @@ export async function postMarkRead(
 }
 
 export async function postUploadedMedia(chatId: string, formData: FormData): Promise<Message> {
-  const raw = await backendFetch<unknown>(
-    `/api/chats/${chatId}/messages/media/upload`,
-    {
-      cache: "no-store" as const,
-      token: requireAccessToken(),
-      method: "POST",
-      body: formData,
-    },
-  );
+  const raw = await backendFetch<unknown>(`/api/chats/${chatId}/messages/media/upload`, {
+    cache: "no-store" as const,
+    token: requireAccessToken(),
+    method: "POST",
+    body: formData,
+  });
   return toMessage(parse(messageListDtoSchema, [raw])[0]);
 }

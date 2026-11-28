@@ -3,7 +3,12 @@ import { createElement } from "react";
 import { act, render, renderHook, waitFor } from "@testing-library/react";
 
 import { logoutAction } from "@/features/auth";
-import { listChatsAction, listMessagesAction, markReadAction, sendMessageAction } from "@/features/chat/actions/chats";
+import {
+  listChatsAction,
+  listMessagesAction,
+  markReadAction,
+  sendMessageAction,
+} from "@/features/chat/actions/chats";
 import { useChatStore } from "@/features/chat/client/chat-store";
 import { ChatSyncProvider } from "@/features/chat/client/chat-sync-provider";
 import { useMessages } from "@/features/chat/client/hooks";
@@ -100,14 +105,22 @@ describe("chat client", () => {
     });
 
     await waitFor(() =>
-      expect(useChatStore.getState().messagesByChat[CHAT_ID].map((m) => m.id)).toEqual([MESSAGE_ID]),
+      expect(useChatStore.getState().messagesByChat[CHAT_ID].map((m) => m.id)).toEqual([
+        MESSAGE_ID,
+      ]),
     );
     transport.disconnect();
   });
 
   it("keeps last-good history when polling fails", async () => {
-    (listMessagesAction as jest.Mock).mockResolvedValue({ ok: false, error: { code: "UNAUTHORIZED", message: "Login again" } });
-    (listChatsAction as jest.Mock).mockResolvedValue({ ok: false, error: { code: "UNAUTHORIZED", message: "Login again" } });
+    (listMessagesAction as jest.Mock).mockResolvedValue({
+      ok: false,
+      error: { code: "UNAUTHORIZED", message: "Login again" },
+    });
+    (listChatsAction as jest.Mock).mockResolvedValue({
+      ok: false,
+      error: { code: "UNAUTHORIZED", message: "Login again" },
+    });
     act(() => {
       useChatStore.getState().upsertMessage(CHAT_ID, makeMessage(MESSAGE_ID, "Hello"));
     });

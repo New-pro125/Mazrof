@@ -65,7 +65,9 @@ export async function createChannelAction(input: {
   }
 }
 
-export async function subscribeChannelAction(input: { chatId: string }): Promise<ActionResult<Chat>> {
+export async function subscribeChannelAction(input: {
+  chatId: string;
+}): Promise<ActionResult<Chat>> {
   try {
     return { ok: true, data: await postSubscribe(chatIdInputSchema.parse(input).chatId) };
   } catch (error) {
@@ -85,7 +87,9 @@ export async function setVisibilityAction(input: {
   }
 }
 
-export async function getInviteAction(input: { chatId: string }): Promise<ActionResult<InviteMeta>> {
+export async function getInviteAction(input: {
+  chatId: string;
+}): Promise<ActionResult<InviteMeta>> {
   try {
     return { ok: true, data: await getInvite(chatIdInputSchema.parse(input).chatId) };
   } catch (error) {
@@ -93,7 +97,9 @@ export async function getInviteAction(input: { chatId: string }): Promise<Action
   }
 }
 
-export async function issueInviteAction(input: { chatId: string }): Promise<ActionResult<InviteIssue>> {
+export async function issueInviteAction(input: {
+  chatId: string;
+}): Promise<ActionResult<InviteIssue>> {
   try {
     return { ok: true, data: await postIssueInvite(chatIdInputSchema.parse(input).chatId) };
   } catch (error) {
@@ -117,7 +123,9 @@ export async function joinByInviteAction(input: { token: string }): Promise<Acti
   }
 }
 
-export async function listMembersAction(input: { chatId: string }): Promise<ActionResult<Member[]>> {
+export async function listMembersAction(input: {
+  chatId: string;
+}): Promise<ActionResult<Member[]>> {
   try {
     return { ok: true, data: await getMembers(chatIdInputSchema.parse(input).chatId) };
   } catch (error) {
@@ -187,9 +195,7 @@ export async function leaveChatAction(input: { chatId: string }): Promise<Action
   }
 }
 
-export async function deleteChatAction(input: {
-  chatId: string;
-}): Promise<ActionResult<null>> {
+export async function deleteChatAction(input: { chatId: string }): Promise<ActionResult<null>> {
   try {
     return { ok: true, data: await deleteManagedChat(chatIdInputSchema.parse(input).chatId) };
   } catch (error) {

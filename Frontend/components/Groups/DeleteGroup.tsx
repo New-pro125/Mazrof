@@ -2,70 +2,62 @@ import { useState } from "react";
 
 import { useManagedChats } from "@/features/chat";
 import { Button } from "@/shared/ui/button";
-import {
-    Dialog,
-    DialogContent,
-    DialogFooter,
-    DialogHeader,
-    DialogClose,
-} from "@/shared/ui/dialog";
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogClose } from "@/shared/ui/dialog";
 
 type DeleteGroupProps = {
-    chatId: string;
-    isOpen: boolean;
-    onClose: () => void;
+  chatId: string;
+  isOpen: boolean;
+  onClose: () => void;
 };
 
 export default function DeleteGroup({ chatId, isOpen, onClose }: DeleteGroupProps) {
-    const [error, setError] = useState<string | null>(null);
-    const [isSubmitting, setIsSubmitting] = useState(false);
-    const { deleteChat } = useManagedChats(chatId);
-    const handleDelete = async () => {
-        setIsSubmitting(true);
-        setError(null);
+  const [error, setError] = useState<string | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const { deleteChat } = useManagedChats(chatId);
+  const handleDelete = async () => {
+    setIsSubmitting(true);
+    setError(null);
 
-        try {
-            const result = await deleteChat(chatId);
-            if ("error" in result) {
-                setError(result.error.message);
-            } else {
-                onClose();
-            }
-        } catch (err) {
-            setError(`An unexpected error occurred: ${err}. Please try again later.`);
-        } finally {
-            setIsSubmitting(false);
-        }
-    };
+    try {
+      const result = await deleteChat(chatId);
+      if ("error" in result) {
+        setError(result.error.message);
+      } else {
+        onClose();
+      }
+    } catch (err) {
+      setError(`An unexpected error occurred: ${err}. Please try again later.`);
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
 
-    return (
-        <Dialog open={isOpen} onOpenChange={onClose}>
-            <DialogContent className="bg-white dark:bg-gray-900 sm:max-w-[425px]">
-                <DialogHeader>
-                    <h2 className="text-2xl font-bold text-gray-900 dark:text-white">
-                        Delete Group
-                    </h2>
-                    <p className="mt-1 text-sm text-gray-600 dark:text-gray-300">
-                        Are you sure you want to delete this group? This action is irreversible.
-                    </p>
-                </DialogHeader>
-                {error && <p className="mb-4 text-sm text-red-500">{error}</p>}
-                <DialogFooter>
-                    <DialogClose asChild>
-                        <Button type="button" variant="outline" className="mr-2">
-                            Cancel
-                        </Button>
-                    </DialogClose>
-                    <Button
-                        type="button"
-                        onClick={handleDelete}
-                        disabled={isSubmitting}
-                        className="bg-red-500 text-white hover:bg-red-600 dark:bg-red-700 dark:hover:bg-red-800"
-                    >
-                        {isSubmitting ? "Deleting..." : "Delete"}
-                    </Button>
-                </DialogFooter>
-            </DialogContent>
-        </Dialog>
-    );
+  return (
+    <Dialog open={isOpen} onOpenChange={onClose}>
+      <DialogContent className="bg-white dark:bg-gray-900 sm:max-w-[425px]">
+        <DialogHeader>
+          <h2 className="text-2xl font-bold text-gray-900 dark:text-white">Delete Group</h2>
+          <p className="mt-1 text-sm text-gray-600 dark:text-gray-300">
+            Are you sure you want to delete this group? This action is irreversible.
+          </p>
+        </DialogHeader>
+        {error && <p className="mb-4 text-sm text-red-500">{error}</p>}
+        <DialogFooter>
+          <DialogClose asChild>
+            <Button type="button" variant="outline" className="mr-2">
+              Cancel
+            </Button>
+          </DialogClose>
+          <Button
+            type="button"
+            onClick={handleDelete}
+            disabled={isSubmitting}
+            className="bg-red-500 text-white hover:bg-red-600 dark:bg-red-700 dark:hover:bg-red-800"
+          >
+            {isSubmitting ? "Deleting..." : "Delete"}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
 }

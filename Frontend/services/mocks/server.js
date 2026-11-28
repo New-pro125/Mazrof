@@ -6,17 +6,17 @@ const middlewares = jsonServer.defaults();
 
 server.use(middlewares);
 server.use((request, response, next) => {
-    console.log("Request Received");
-    response.setHeader("Access-Control-Allow-Origin", "*");
-    response.setHeader(
-        "Access-Control-Allow-Headers",
-        "Origin, X-Requested-With, Content-Type, Accept"
-    );
-    next();
+  console.log("Request Received");
+  response.setHeader("Access-Control-Allow-Origin", "*");
+  response.setHeader(
+    "Access-Control-Allow-Headers",
+    "Origin, X-Requested-With, Content-Type, Accept",
+  );
+  next();
 });
 
 server.use(router);
 
 server.listen(4000, () => {
-    console.log("JSON Server Running...");
+  console.log("JSON Server Running...");
 });

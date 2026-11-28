@@ -51,10 +51,12 @@
 ### Task 1: Search input contract
 
 **Files:**
+
 - Modify: `Frontend/features/chat/contract/chat.inputs.ts`
 - Test: `Frontend/tests/chat/contract.test.ts`
 
 **Interfaces:**
+
 - Consumes: existing private `uuid` schema in `chat.inputs.ts`.
 - Produces: `searchMessagesInputSchema` and `SearchMessagesInput` used by Task 3 and Task 4.
 
@@ -138,11 +140,13 @@ git commit -m "feat(chat): add message search input contract"
 ### Task 2: Search gateway and query
 
 **Files:**
+
 - Modify: `Frontend/features/chat/server/gateway.ts`
 - Modify: `Frontend/features/chat/server/queries.ts`
 - Test: `Frontend/tests/chat/server.test.ts`
 
 **Interfaces:**
+
 - Consumes: `messageListDtoSchema`, `paginationMetaDtoSchema`, `toMessage`, `request`, `parse`, `backendFetchEnvelope` from existing gateway code.
 - Produces: `searchMessages(chatId: string, q: string, cursor?: string): Promise<Paged<Message>>` and `searchMessagesPage` with the same signature.
 
@@ -168,36 +172,40 @@ import {
 Append before the final `});`:
 
 ```ts
-  it("searches messages with encoded query, no-store, and an optional cursor", async () => {
-    (backendFetchEnvelope as jest.Mock).mockResolvedValueOnce({
-      data: [messageDto],
-      meta: { pagination: { nextCursor: "018f4e5a-7c2b-7c3d-8a1b-2c3d4e5f6a81" } },
-    });
-
-    const page = await searchMessages(CHAT_ID, "hello world & more", "018f4e5a-7c2b-7c3d-8a1b-2c3d4e5f6a81");
-
-    expect(page.items[0].id).toBe(MESSAGE_ID);
-    expect(page.nextCursor).toBe("018f4e5a-7c2b-7c3d-8a1b-2c3d4e5f6a81");
-    expect(backendFetchEnvelope).toHaveBeenCalledWith(
-      `/api/chats/${CHAT_ID}/messages/search?q=hello+world+%26+more&limit=30&cursor=018f4e5a-7c2b-7c3d-8a1b-2c3d4e5f6a81`,
-      { cache: "no-store", token: "access" },
-    );
+it("searches messages with encoded query, no-store, and an optional cursor", async () => {
+  (backendFetchEnvelope as jest.Mock).mockResolvedValueOnce({
+    data: [messageDto],
+    meta: { pagination: { nextCursor: "018f4e5a-7c2b-7c3d-8a1b-2c3d4e5f6a81" } },
   });
 
-  it("treats missing search pagination metadata as a terminal page", async () => {
-    (backendFetchEnvelope as jest.Mock).mockResolvedValueOnce({ data: [messageDto] });
+  const page = await searchMessages(
+    CHAT_ID,
+    "hello world & more",
+    "018f4e5a-7c2b-7c3d-8a1b-2c3d4e5f6a81",
+  );
 
-    await expect(searchMessages(CHAT_ID, "hello")).resolves.toMatchObject({ nextCursor: null });
+  expect(page.items[0].id).toBe(MESSAGE_ID);
+  expect(page.nextCursor).toBe("018f4e5a-7c2b-7c3d-8a1b-2c3d4e5f6a81");
+  expect(backendFetchEnvelope).toHaveBeenCalledWith(
+    `/api/chats/${CHAT_ID}/messages/search?q=hello+world+%26+more&limit=30&cursor=018f4e5a-7c2b-7c3d-8a1b-2c3d4e5f6a81`,
+    { cache: "no-store", token: "access" },
+  );
+});
+
+it("treats missing search pagination metadata as a terminal page", async () => {
+  (backendFetchEnvelope as jest.Mock).mockResolvedValueOnce({ data: [messageDto] });
+
+  await expect(searchMessages(CHAT_ID, "hello")).resolves.toMatchObject({ nextCursor: null });
+});
+
+it("throws ContractError on an invalid search response", async () => {
+  (backendFetchEnvelope as jest.Mock).mockResolvedValueOnce({
+    data: [{ id: 1 }],
+    meta: { pagination: { nextCursor: null } },
   });
 
-  it("throws ContractError on an invalid search response", async () => {
-    (backendFetchEnvelope as jest.Mock).mockResolvedValueOnce({
-      data: [{ id: 1 }],
-      meta: { pagination: { nextCursor: null } },
-    });
-
-    await expect(searchMessages(CHAT_ID, "hello")).rejects.toBeInstanceOf(ContractError);
-  });
+  await expect(searchMessages(CHAT_ID, "hello")).rejects.toBeInstanceOf(ContractError);
+});
 ```
 
 - [ ] **Step 2: Run the test to verify it fails**
@@ -222,10 +230,7 @@ export async function searchMessages(
     request(requireAccessToken()),
   );
   const items = parse(messageListDtoSchema, data).map(toMessage);
-  const pagination = parse(
-    paginationMetaDtoSchema,
-    meta ?? { pagination: { nextCursor: null } },
-  );
+  const pagination = parse(paginationMetaDtoSchema, meta ?? { pagination: { nextCursor: null } });
   return { items, nextCursor: pagination.pagination.nextCursor };
 }
 ```
@@ -269,11 +274,13 @@ git commit -m "feat(chat): add message search gateway"
 ### Task 3: Search action
 
 **Files:**
+
 - Modify: `Frontend/features/chat/actions/chats.ts`
 - Modify: `Frontend/features/chat/index.ts`
 - Test: `Frontend/tests/chat/actions.test.ts`
 
 **Interfaces:**
+
 - Consumes: `searchMessagesInputSchema` from Task 1; `searchMessagesPage` from Task 2.
 - Produces: `searchMessagesAction(input: { chatId: string; q: string; cursor?: string }): Promise<ActionResult<Paged<Message>>>` used by Task 4.
 
@@ -305,46 +312,46 @@ jest.mock("@/features/chat/server/queries", () => ({
 Append before the final `});`:
 
 ```ts
-  it("searches messages with trimmed query and returns token-free domain data", async () => {
-    const page = { items: [message], nextCursor: "018f4e5a-7c2b-7c3d-8a1b-2c3d4e5f6a81" };
-    (searchMessagesPage as jest.Mock).mockResolvedValue(page);
+it("searches messages with trimmed query and returns token-free domain data", async () => {
+  const page = { items: [message], nextCursor: "018f4e5a-7c2b-7c3d-8a1b-2c3d4e5f6a81" };
+  (searchMessagesPage as jest.Mock).mockResolvedValue(page);
 
-    const result = await searchMessagesAction({
-      chatId: CHAT_ID,
-      q: "  hello  ",
-      cursor: "018f4e5a-7c2b-7c3d-8a1b-2c3d4e5f6a81",
-    });
+  const result = await searchMessagesAction({
+    chatId: CHAT_ID,
+    q: "  hello  ",
+    cursor: "018f4e5a-7c2b-7c3d-8a1b-2c3d4e5f6a81",
+  });
 
-    expect(result).toEqual({ ok: true, data: page });
-    expect(searchMessagesPage).toHaveBeenCalledWith(
-      CHAT_ID,
-      "hello",
-      "018f4e5a-7c2b-7c3d-8a1b-2c3d4e5f6a81",
-    );
+  expect(result).toEqual({ ok: true, data: page });
+  expect(searchMessagesPage).toHaveBeenCalledWith(
+    CHAT_ID,
+    "hello",
+    "018f4e5a-7c2b-7c3d-8a1b-2c3d4e5f6a81",
+  );
+  expect(JSON.stringify(result)).not.toContain("token");
+});
+
+it("rejects blank search queries before calling the query", async () => {
+  const result = await searchMessagesAction({ chatId: CHAT_ID, q: "   " });
+
+  expect(result.ok).toBe(false);
+  if ("error" in result) expect(result.error.code).toBe("VALIDATION");
+  expect(searchMessagesPage).not.toHaveBeenCalled();
+});
+
+it("surfaces unauthorized search errors without token details", async () => {
+  (searchMessagesPage as jest.Mock).mockRejectedValue(
+    new AppError("UNAUTHORIZED", "Authentication required", 401),
+  );
+
+  const result = await searchMessagesAction({ chatId: CHAT_ID, q: "hello" });
+
+  expect(result.ok).toBe(false);
+  if ("error" in result) {
+    expect(result.error.code).toBe("UNAUTHORIZED");
     expect(JSON.stringify(result)).not.toContain("token");
-  });
-
-  it("rejects blank search queries before calling the query", async () => {
-    const result = await searchMessagesAction({ chatId: CHAT_ID, q: "   " });
-
-    expect(result.ok).toBe(false);
-    if ("error" in result) expect(result.error.code).toBe("VALIDATION");
-    expect(searchMessagesPage).not.toHaveBeenCalled();
-  });
-
-  it("surfaces unauthorized search errors without token details", async () => {
-    (searchMessagesPage as jest.Mock).mockRejectedValue(
-      new AppError("UNAUTHORIZED", "Authentication required", 401),
-    );
-
-    const result = await searchMessagesAction({ chatId: CHAT_ID, q: "hello" });
-
-    expect(result.ok).toBe(false);
-    if ("error" in result) {
-      expect(result.error.code).toBe("UNAUTHORIZED");
-      expect(JSON.stringify(result)).not.toContain("token");
-    }
-  });
+  }
+});
 ```
 
 - [ ] **Step 2: Run the test to verify it fails**
@@ -411,10 +418,12 @@ git commit -m "feat(chat): add message search action"
 ### Task 4: Room-local search hook
 
 **Files:**
+
 - Create: `Frontend/features/chat/client/use-chat-search.ts`
 - Test: `Frontend/tests/chat/chat-search-hook.test.tsx`
 
 **Interfaces:**
+
 - Consumes: `searchMessagesAction` from Task 3, `useChatStore` and `session-expiry` helpers.
 - Produces: `useChatSearch(chatId)` returning `ChatSearchController` with `isOpen`, `query`, `results`, `nextCursor`, `status`, `error`, `highlightedMessageId`, `outsideLoadedIds`, `setQuery`, `open`, `close`, `submit`, `loadMore`, `jumpTo`, and `clearHighlight`.
 
@@ -825,11 +834,13 @@ git commit -m "feat(chat): add room-local message search hook"
 ### Task 5: Shared message presentation and highlightable history
 
 **Files:**
+
 - Create: `Frontend/components/Chats/message-presentation.ts`
 - Modify: `Frontend/components/Chats/ChatLayout.tsx`
 - Test: `Frontend/tests/components/Chats/ChatLayout.test.tsx`
 
 **Interfaces:**
+
 - Consumes: `Message` from `@/features/chat` and `MessageType` from `@/types/Message`.
 - Produces: `presentationalFields(message)` for Task 6; `ChatLayout` accepts optional `highlightedMessageId`.
 
@@ -844,11 +855,11 @@ const MESSAGE_ID = "018f4e5a-7c2b-7c3d-8a1b-2c3d4e5f6a80";
 Update the beforeEach and add a test before the final `});`:
 
 ```ts
-  beforeEach(() => {
-    jest.clearAllMocks();
-    Element.prototype.scrollIntoView = jest.fn();
-    useChatStore.setState({ selectedChatRoom: chat });
-  });
+beforeEach(() => {
+  jest.clearAllMocks();
+  Element.prototype.scrollIntoView = jest.fn();
+  useChatStore.setState({ selectedChatRoom: chat });
+});
 ```
 
 ```ts
@@ -945,7 +956,7 @@ type ChatLayoutProps = {
 function ChatLayout({ highlightedMessageId = null }: ChatLayoutProps) {
   const session = useSession();
   const chatId = useChatStore((state) => state.selectedChatRoom?.id ?? null);
-  const cursor = useChatStore((state) => (chatId ? state.cursorByChat[chatId] ?? null : null));
+  const cursor = useChatStore((state) => (chatId ? (state.cursorByChat[chatId] ?? null) : null));
   const messages = useMessages(chatId ?? undefined);
   const { loadOlder } = useChatActions();
 
@@ -977,7 +988,9 @@ function ChatLayout({ highlightedMessageId = null }: ChatLayoutProps) {
           {isTombstone(message) ? (
             <p className="text-sm text-gray-400">Deleted message</p>
           ) : (
-            <Message message={{ id: message.id, chatId: message.chatId, ...presentationalFields(message) }}>
+            <Message
+              message={{ id: message.id, chatId: message.chatId, ...presentationalFields(message) }}
+            >
               <MessageImage />
               <MessageVideo />
               <VoiceMessage />
@@ -1012,10 +1025,12 @@ git commit -m "feat(chat): share message presentation and support highlights"
 ### Task 6: Search results component
 
 **Files:**
+
 - Create: `Frontend/components/Chats/ChatSearchResults.tsx`
 - Test: `Frontend/tests/components/Chats/ChatSearchResults.test.tsx`
 
 **Interfaces:**
+
 - Consumes: `ChatSearchStatus` from Task 4, `presentationalFields` from Task 5, `ChatParticipant` and `Message` from `@/features/chat`.
 - Produces: `ChatSearchResults` used by Task 8.
 
@@ -1185,7 +1200,9 @@ export default function ChatSearchResults({
   }
 
   if (status === "ready" && results.length === 0) {
-    return <div className="p-4 text-center text-gray-500 dark:text-gray-400">No messages found.</div>;
+    return (
+      <div className="p-4 text-center text-gray-500 dark:text-gray-400">No messages found.</div>
+    );
   }
 
   return (
@@ -1193,7 +1210,9 @@ export default function ChatSearchResults({
       {status === "loading" && <p className="p-2 text-sm text-gray-500">Searching…</p>}
       <ul data-testid="chat-search-results">
         {results.map((message) => {
-          const sender = participants.find((participant) => participant.userId === message.senderId);
+          const sender = participants.find(
+            (participant) => participant.userId === message.senderId,
+          );
           const fields = presentationalFields(message);
           const preview = fields.text || fields.name || "";
           return (
@@ -1203,7 +1222,9 @@ export default function ChatSearchResults({
                 className="w-full text-left"
                 onClick={() => onSelect(message.id)}
               >
-                <span className="block text-xs text-gray-500">{sender?.displayName ?? message.senderId}</span>
+                <span className="block text-xs text-gray-500">
+                  {sender?.displayName ?? message.senderId}
+                </span>
                 <span className="block text-sm">{preview}</span>
                 <span className="block text-xs text-gray-400">{message.createdAt}</span>
               </button>
@@ -1224,7 +1245,9 @@ export default function ChatSearchResults({
           Load more results
         </button>
       )}
-      {!nextCursor && results.length > 0 && <p className="p-2 text-xs text-gray-400">End of results.</p>}
+      {!nextCursor && results.length > 0 && (
+        <p className="p-2 text-xs text-gray-400">End of results.</p>
+      )}
     </div>
   );
 }
@@ -1247,10 +1270,12 @@ git commit -m "feat(chat): add chat search results view"
 ### Task 7: Search control in InfoChatBar
 
 **Files:**
+
 - Modify: `Frontend/components/Chats/InfoChatBar.tsx`
 - Test: `Frontend/tests/components/Chats/InfoChatBar.test.tsx`
 
 **Interfaces:**
+
 - Consumes: no new code dependencies; optional `search` prop is passed by Task 8.
 - Produces: `InfoChatBar` accepts `search?: { value; onChange; onSubmit; onClose; busy; disabled?; disabledReason? }`.
 
@@ -1375,65 +1400,65 @@ Add `search` to the destructured parameters:
 Replace the right-hand controls block with:
 
 ```tsx
-                <div className="flex items-center gap-2">
-                    {search && (
-                        <form
-                            className="flex items-center gap-1"
-                            onSubmit={(event) => {
-                                event.preventDefault();
-                                search.onSubmit();
-                            }}
-                        >
-                            <input
-                                aria-label="Search messages"
-                                title={search.disabledReason}
-                                type="text"
-                                placeholder="Search messages"
-                                value={search.value}
-                                disabled={search.disabled}
-                                onChange={(event) => search.onChange(event.target.value)}
-                                className="w-40 rounded-full bg-[#f3f2f2] px-3 py-1 text-sm text-black focus:outline-none dark:bg-[#3E4146] dark:text-white"
-                                data-test="chat-search-input"
-                            />
-                            <button
-                                type="submit"
-                                aria-label="Submit search"
-                                disabled={search.disabled || search.busy}
-                                className="text-gray-400 hover:text-blue-500 disabled:opacity-50"
-                                data-test="chat-search-submit"
-                            >
-                                🔍
-                            </button>
-                            <button
-                                type="button"
-                                aria-label="Close search"
-                                onClick={search.onClose}
-                                className="text-gray-400 hover:text-blue-500"
-                                data-test="chat-search-close"
-                            >
-                                ✕
-                            </button>
-                            {search.disabled && search.disabledReason && (
-                                <span className="sr-only">{search.disabledReason}</span>
-                            )}
-                        </form>
-                    )}
-                    <div className="call-bar" onClick={handleVideoCallClick}>
-                        <a>
-                            <span>
-                                <VideoCallIcon color="black" />
-                            </span>
-                        </a>
-                    </div>
-                    <div className="call-bar" onClick={handleVoiceCallClick}>
-                        <a>
-                            <span>
-                                <VoiceCallIcon />
-                            </span>
-                        </a>
-                    </div>
-                    {children && <div className="call-bar">{children}</div>}
-                </div>
+<div className="flex items-center gap-2">
+  {search && (
+    <form
+      className="flex items-center gap-1"
+      onSubmit={(event) => {
+        event.preventDefault();
+        search.onSubmit();
+      }}
+    >
+      <input
+        aria-label="Search messages"
+        title={search.disabledReason}
+        type="text"
+        placeholder="Search messages"
+        value={search.value}
+        disabled={search.disabled}
+        onChange={(event) => search.onChange(event.target.value)}
+        className="w-40 rounded-full bg-[#f3f2f2] px-3 py-1 text-sm text-black focus:outline-none dark:bg-[#3E4146] dark:text-white"
+        data-test="chat-search-input"
+      />
+      <button
+        type="submit"
+        aria-label="Submit search"
+        disabled={search.disabled || search.busy}
+        className="text-gray-400 hover:text-blue-500 disabled:opacity-50"
+        data-test="chat-search-submit"
+      >
+        🔍
+      </button>
+      <button
+        type="button"
+        aria-label="Close search"
+        onClick={search.onClose}
+        className="text-gray-400 hover:text-blue-500"
+        data-test="chat-search-close"
+      >
+        ✕
+      </button>
+      {search.disabled && search.disabledReason && (
+        <span className="sr-only">{search.disabledReason}</span>
+      )}
+    </form>
+  )}
+  <div className="call-bar" onClick={handleVideoCallClick}>
+    <a>
+      <span>
+        <VideoCallIcon color="black" />
+      </span>
+    </a>
+  </div>
+  <div className="call-bar" onClick={handleVoiceCallClick}>
+    <a>
+      <span>
+        <VoiceCallIcon />
+      </span>
+    </a>
+  </div>
+  {children && <div className="call-bar">{children}</div>}
+</div>
 ```
 
 - [ ] **Step 4: Run the test to verify it passes**
@@ -1453,11 +1478,13 @@ git commit -m "feat(chat): add header search control"
 ### Task 8: Wire search into chat rooms
 
 **Files:**
+
 - Modify: `Frontend/components/PersonalChats/PersonalChat.tsx`
 - Modify: `Frontend/components/Chats/ManagedChatRoom.tsx`
 - Test: `Frontend/tests/components/Chats/ChatSearchRoom.test.tsx`
 
 **Interfaces:**
+
 - Consumes: `useChatSearch` from Task 4, `ChatSearchResults` from Task 6, `InfoChatBar` search props from Task 7, `presentationalFields` indirectly through `ChatLayout`.
 - Produces: both room components render results while `status !== "idle"` and history otherwise; secret chats pass a disabled search control.
 
@@ -1647,7 +1674,9 @@ function PersonalChat() {
   }, [search.highlightedMessageId, search.clearHighlight]);
 
   if (!selectedChatRoom) return <div>Loading...</div>;
-  const peer = selectedChatRoom.participants.find((participant) => participant.userId !== session?.id);
+  const peer = selectedChatRoom.participants.find(
+    (participant) => participant.userId !== session?.id,
+  );
 
   return (
     <div>

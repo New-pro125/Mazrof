@@ -23,15 +23,29 @@ jest.mock("@/shared/server/auth", () => ({ requireAccessToken: jest.fn(() => "ac
 const ID = "018f4e5a-7c2b-7c3d-8a1b-2c3d4e5f6a7b";
 const USER = "018f4e5a-7c2b-7c3d-8a1b-2c3d4e5f6a7c";
 const chatDto = {
-  id: ID, type: "group", visibility: "private", description: null, title: "Team",
-  unreadCount: 0, participants: [], createdAt: "2026-11-28T10:00:00.000Z",
+  id: ID,
+  type: "group",
+  visibility: "private",
+  description: null,
+  title: "Team",
+  unreadCount: 0,
+  participants: [],
+  createdAt: "2026-11-28T10:00:00.000Z",
   updatedAt: "2026-11-28T10:00:00.000Z",
 };
 const memberDto = {
-  userId: USER, username: "alice01", displayName: "Alice", avatarKey: null,
-  role: "admin", joinedAt: "2026-11-28T10:00:00.000Z",
+  userId: USER,
+  username: "alice01",
+  displayName: "Alice",
+  avatarKey: null,
+  role: "admin",
+  joinedAt: "2026-11-28T10:00:00.000Z",
 };
-const inviteDto = { tokenHint: "abcd", createdAt: "2026-11-28T10:00:00.000Z", updatedAt: "2026-11-28T10:00:00.000Z" };
+const inviteDto = {
+  tokenHint: "abcd",
+  createdAt: "2026-11-28T10:00:00.000Z",
+  updatedAt: "2026-11-28T10:00:00.000Z",
+};
 const muteDto = { chatId: ID, muted: true, muteExpiresAt: null };
 
 function expectCall(path: string, method?: string, body?: unknown) {
@@ -65,7 +79,12 @@ describe("managed chat gateway", () => {
     (backendFetch as jest.Mock).mockResolvedValueOnce(inviteDto);
     await getInvite(ID);
     expectCall(`/api/chats/${ID}/invite`);
-    (backendFetch as jest.Mock).mockResolvedValueOnce({ ...inviteDto, token: "tok", url: "https://app/invite/tok", rotated: true });
+    (backendFetch as jest.Mock).mockResolvedValueOnce({
+      ...inviteDto,
+      token: "tok",
+      url: "https://app/invite/tok",
+      rotated: true,
+    });
     await postIssueInvite(ID);
     expectCall(`/api/chats/${ID}/invite`, "POST");
   });

@@ -42,16 +42,23 @@ describe("useManagedChats", () => {
   it("adds and selects a newly created chat", async () => {
     (createGroupAction as jest.Mock).mockResolvedValue({ ok: true, data: chat });
     const { result } = renderHook(() => useManagedChats());
-    await act(async () => { await result.current.createGroup({ title: "Team", members: [] }); });
+    await act(async () => {
+      await result.current.createGroup({ title: "Team", members: [] });
+    });
     expect(useChatStore.getState().chats).toEqual([chat]);
     expect(useChatStore.getState().selectedChatRoom).toEqual(chat);
     expect(result.current.pending).toBe(false);
   });
 
   it("leaves store state unchanged when a mutation fails", async () => {
-    (createGroupAction as jest.Mock).mockResolvedValue({ ok: false, error: { code: "FORBIDDEN", message: "No" } });
+    (createGroupAction as jest.Mock).mockResolvedValue({
+      ok: false,
+      error: { code: "FORBIDDEN", message: "No" },
+    });
     const { result } = renderHook(() => useManagedChats());
-    await act(async () => { await result.current.createGroup({ title: "Team", members: [] }); });
+    await act(async () => {
+      await result.current.createGroup({ title: "Team", members: [] });
+    });
     expect(useChatStore.getState().chats).toEqual([]);
     expect(useChatStore.getState().selectedChatRoom).toBeNull();
   });
@@ -67,7 +74,9 @@ describe("useManagedChats", () => {
     });
     (deleteChatAction as jest.Mock).mockResolvedValue({ ok: true, data: null });
     const { result } = renderHook(() => useManagedChats());
-    await act(async () => { await result.current.deleteChat(ID); });
+    await act(async () => {
+      await result.current.deleteChat(ID);
+    });
     const state = useChatStore.getState();
     expect(state.chats).toEqual([]);
     expect(state.selectedChatRoom).toBeNull();
@@ -80,7 +89,9 @@ describe("useManagedChats", () => {
   it("loads members for a selected chat", async () => {
     (listMembersAction as jest.Mock).mockResolvedValue({ ok: true, data: [] });
     const { result } = renderHook(() => useManagedChats(ID));
-    await act(async () => { await result.current.refreshMembers(); });
+    await act(async () => {
+      await result.current.refreshMembers();
+    });
     expect(listMembersAction).toHaveBeenCalledWith({ chatId: ID });
     expect(result.current.members).toEqual([]);
   });

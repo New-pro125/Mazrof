@@ -3,233 +3,228 @@
 @tailwind utilities;
 
 body {
-    font-family: Arial, Helvetica, sans-serif, "Apple Color Emoji", "Segoe UI Emoji",
-        "Noto Color Emoji";
+  font-family:
+    Arial, Helvetica, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji";
 }
 
 .bg-light-gradient {
-    background: radial-gradient(
-        circle,
-        #1c4b82 0%,
-        #285182 25%,
-        #325683 50%,
-        #285182 75%,
-        #1c4b82 100%
-    );
+  background: radial-gradient(
+    circle,
+    #1c4b82 0%,
+    #285182 25%,
+    #325683 50%,
+    #285182 75%,
+    #1c4b82 100%
+  );
 }
 
 .glass {
-    background: rgba(255, 255, 255, 0.3);
-    box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.37);
-    backdrop-filter: blur(2.5px);
-    -webkit-backdrop-filter: blur(2.5px);
-    border-radius: 10px;
-    border: 1px solid rgba(255, 255, 255, 0.18);
+  background: rgba(255, 255, 255, 0.3);
+  box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.37);
+  backdrop-filter: blur(2.5px);
+  -webkit-backdrop-filter: blur(2.5px);
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
 }
 
 .custom-scrollbar::-webkit-scrollbar {
-    width: 6px;
+  width: 6px;
 }
 
 .custom-scrollbar::-webkit-scrollbar-track {
-    background: transparent;
+  background: transparent;
 }
 
 .custom-scrollbar::-webkit-scrollbar {
-    width: 6px;
+  width: 6px;
 }
 
 .custom-scrollbar::-webkit-scrollbar-track {
-    background: transparent;
+  background: transparent;
 }
 
 .custom-scrollbar::-webkit-scrollbar-thumb {
-    background-color: rgba(128, 118, 118, 0.4);
-    border-radius: 10px;
+  background-color: rgba(128, 118, 118, 0.4);
+  border-radius: 10px;
 }
 
 .custom-scrollbar::-webkit-scrollbar-thumb:hover {
-    background-color: rgba(193, 168, 168, 0.6);
+  background-color: rgba(193, 168, 168, 0.6);
 }
 @layer base {
-    :root {
-        --background: 0 0% 100%;
-        --foreground: 0 0% 3.9%;
-        --card: 0 0% 100%;
-        --card-foreground: 0 0% 3.9%;
-        --popover: 0 0% 100%;
-        --popover-foreground: 0 0% 3.9%;
-        --primary: 0 0% 9%;
-        --primary-foreground: 0 0% 98%;
-        --secondary: 0 0% 96.1%;
-        --secondary-foreground: 0 0% 9%;
-        --muted: 0 0% 96.1%;
-        --muted-foreground: 0 0% 45.1%;
-        --accent: 0 0% 96.1%;
-        --accent-foreground: 0 0% 9%;
-        --destructive: 0 84.2% 60.2%;
-        --destructive-foreground: 0 0% 98%;
-        --border: 0 0% 89.8%;
-        --input: 0 0% 89.8%;
-        --ring: 0 0% 3.9%;
-        --chart-1: 12 76% 61%;
-        --chart-2: 173 58% 39%;
-        --chart-3: 197 37% 24%;
-        --chart-4: 43 74% 66%;
-        --chart-5: 27 87% 67%;
-        --radius: 0.5rem;
-    }
+  :root {
+    --background: 0 0% 100%;
+    --foreground: 0 0% 3.9%;
+    --card: 0 0% 100%;
+    --card-foreground: 0 0% 3.9%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 0 0% 3.9%;
+    --primary: 0 0% 9%;
+    --primary-foreground: 0 0% 98%;
+    --secondary: 0 0% 96.1%;
+    --secondary-foreground: 0 0% 9%;
+    --muted: 0 0% 96.1%;
+    --muted-foreground: 0 0% 45.1%;
+    --accent: 0 0% 96.1%;
+    --accent-foreground: 0 0% 9%;
+    --destructive: 0 84.2% 60.2%;
+    --destructive-foreground: 0 0% 98%;
+    --border: 0 0% 89.8%;
+    --input: 0 0% 89.8%;
+    --ring: 0 0% 3.9%;
+    --chart-1: 12 76% 61%;
+    --chart-2: 173 58% 39%;
+    --chart-3: 197 37% 24%;
+    --chart-4: 43 74% 66%;
+    --chart-5: 27 87% 67%;
+    --radius: 0.5rem;
+  }
 
-    .dark {
-        --background: 0 0% 3.9%;
-        --foreground: 0 0% 98%;
-        --card: 0 0% 3.9%;
-        --card-foreground: 0 0% 98%;
-        --popover: 0 0% 3.9%;
-        --popover-foreground: 0 0% 98%;
-        --primary: 0 0% 98%;
-        --primary-foreground: 0 0% 9%;
-        --secondary: 0 0% 14.9%;
-        --secondary-foreground: 0 0% 98%;
-        --muted: 0 0% 14.9%;
-        --muted-foreground: 0 0% 63.9%;
-        --accent: 0 0% 14.9%;
-        --accent-foreground: 0 0% 98%;
-        --destructive: 0 62.8% 30.6%;
-        --destructive-foreground: 0 0% 98%;
-        --border: 0 0% 14.9%;
-        --input: 0 0% 14.9%;
-        --ring: 0 0% 83.1%;
-        --chart-1: 220 70% 50%;
-        --chart-2: 160 60% 45%;
-        --chart-3: 30 80% 55%;
-        --chart-4: 280 65% 60%;
-        --chart-5: 340 75% 55%;
-    }
+  .dark {
+    --background: 0 0% 3.9%;
+    --foreground: 0 0% 98%;
+    --card: 0 0% 3.9%;
+    --card-foreground: 0 0% 98%;
+    --popover: 0 0% 3.9%;
+    --popover-foreground: 0 0% 98%;
+    --primary: 0 0% 98%;
+    --primary-foreground: 0 0% 9%;
+    --secondary: 0 0% 14.9%;
+    --secondary-foreground: 0 0% 98%;
+    --muted: 0 0% 14.9%;
+    --muted-foreground: 0 0% 63.9%;
+    --accent: 0 0% 14.9%;
+    --accent-foreground: 0 0% 98%;
+    --destructive: 0 62.8% 30.6%;
+    --destructive-foreground: 0 0% 98%;
+    --border: 0 0% 14.9%;
+    --input: 0 0% 14.9%;
+    --ring: 0 0% 83.1%;
+    --chart-1: 220 70% 50%;
+    --chart-2: 160 60% 45%;
+    --chart-3: 30 80% 55%;
+    --chart-4: 280 65% 60%;
+    --chart-5: 340 75% 55%;
+  }
 }
 
 @layer base {
-    * {
-        @apply border-border;
-    }
+  * {
+    @apply border-border;
+  }
 
-    body {
-        @apply bg-background text-foreground;
-    }
+  body {
+    @apply bg-background text-foreground;
+  }
 
-    .button-colors {
-        @apply bg-blue-700 dark:bg-purple-700;
-    }
+  .button-colors {
+    @apply bg-blue-700 dark:bg-purple-700;
+  }
 
-    .input-message-button {
-        @apply absolute right-0 flex h-14 w-14 translate-x-28 items-center justify-center rounded-full bg-blue-700 dark:bg-purple-700 lg:h-16 lg:w-16;
-    }
+  .input-message-button {
+    @apply absolute right-0 flex h-14 w-14 translate-x-28 items-center justify-center rounded-full bg-blue-700 dark:bg-purple-700 lg:h-16 lg:w-16;
+  }
 
-    .file-option-container {
-        @apply flex w-full hover:bg-zinc-400;
-    }
+  .file-option-container {
+    @apply flex w-full hover:bg-zinc-400;
+  }
 
-    .file-option-label {
-        @apply flex w-full cursor-pointer items-center justify-between rounded px-4 py-2 text-black dark:text-white;
-    }
+  .file-option-label {
+    @apply flex w-full cursor-pointer items-center justify-between rounded px-4 py-2 text-black dark:text-white;
+  }
 
-    .bg-light {
-        background-image: url("../public/images/light-bg.png"),
-            linear-gradient(
-                to bottom right,
-                #dce68ce4 10%,
-                #b7e398f2 30%,
-                #a1c397e4 70%,
-                #cccfad 90%
-            );
-    }
+  .bg-light {
+    background-image:
+      url("../public/images/light-bg.png"),
+      linear-gradient(to bottom right, #dce68ce4 10%, #b7e398f2 30%, #a1c397e4 70%, #cccfad 90%);
+  }
 
-    .bg-dark {
-        background-image: url("../public/images/dark-bg.png");
-        background-color: rgba(65, 35, 52, 0.9);
-    }
+  .bg-dark {
+    background-image: url("../public/images/dark-bg.png");
+    background-color: rgba(65, 35, 52, 0.9);
+  }
 
-    .auth-buttons {
-        @apply flex w-full items-center justify-center rounded-md border border-gray-300 py-2 hover:bg-blue-700 hover:text-white;
-    }
+  .auth-buttons {
+    @apply flex w-full items-center justify-center rounded-md border border-gray-300 py-2 hover:bg-blue-700 hover:text-white;
+  }
 
-    .auth-background {
-        background-image: url("/images/ebf26b673403a57679da9025449a2ada.jpg");
-        background-repeat: no-repeat;
-        background-size: 100%;
-        background-attachment: fixed;
-    }
+  .auth-background {
+    background-image: url("/images/ebf26b673403a57679da9025449a2ada.jpg");
+    background-repeat: no-repeat;
+    background-size: 100%;
+    background-attachment: fixed;
+  }
 
-    .field {
-        @apply flex flex-col items-start justify-between text-gray-400;
-    }
+  .field {
+    @apply flex flex-col items-start justify-between text-gray-400;
+  }
 
-    .input-field {
-        @apply mt-1 block w-full rounded-md border border-gray-300 px-4 py-2 !text-gray-400 shadow-sm focus:border-blue-500 focus:outline-none;
-    }
+  .input-field {
+    @apply mt-1 block w-full rounded-md border border-gray-300 px-4 py-2 !text-gray-400 shadow-sm focus:border-blue-500 focus:outline-none;
+  }
 
-    .input-field::placeholder {
-        @apply text-gray-400;
-    }
+  .input-field::placeholder {
+    @apply text-gray-400;
+  }
 
-    .label {
-        @apply absolute -top-2.5 left-3 bg-white px-1 text-sm text-blue-900;
-    }
+  .label {
+    @apply absolute -top-2.5 left-3 bg-white px-1 text-sm text-blue-900;
+  }
 
-    .btn {
-        @apply w-full rounded-md bg-blue-900 py-2 text-white hover:bg-blue-950;
-    }
+  .btn {
+    @apply w-full rounded-md bg-blue-900 py-2 text-white hover:bg-blue-950;
+  }
 
-    .call-bar {
-        @apply cursor-pointer items-center justify-center rounded-full p-3 transition-colors duration-300 ease-in hover:bg-gray-200;
-    }
+  .call-bar {
+    @apply cursor-pointer items-center justify-center rounded-full p-3 transition-colors duration-300 ease-in hover:bg-gray-200;
+  }
 
-    input:focus ~ .input {
-        @apply translate-x-[-1rem] translate-y-[-1.75rem] scale-75 transform bg-white text-blue-500;
-    }
-    .active {
-        @apply translate-x-[-1rem] translate-y-[-1.75rem] scale-75 transform bg-white text-blue-500;
-    }
-    .password-toggle-button {
-        @apply absolute bottom-1 right-5;
-    }
-    input:is(:-webkit-autofill, :autofill) {
-        @apply bg-black !important;
-    }
+  input:focus ~ .input {
+    @apply translate-x-[-1rem] translate-y-[-1.75rem] scale-75 transform bg-white text-blue-500;
+  }
+  .active {
+    @apply translate-x-[-1rem] translate-y-[-1.75rem] scale-75 transform bg-white text-blue-500;
+  }
+  .password-toggle-button {
+    @apply absolute bottom-1 right-5;
+  }
+  input:is(:-webkit-autofill, :autofill) {
+    @apply bg-black !important;
+  }
 
-    .error.active {
-        @apply text-red-700;
-    }
-    .error-input {
-        @apply !border-red-500;
-    }
-    .settings-layout {
-        @apply flex h-screen w-full flex-col items-start gap-8;
-    }
+  .error.active {
+    @apply text-red-700;
+  }
+  .error-input {
+    @apply !border-red-500;
+  }
+  .settings-layout {
+    @apply flex h-screen w-full flex-col items-start gap-8;
+  }
 
-    .settings-icons {
-        @apply h-6 w-6 text-gray-500;
-    }
-    .settings-who-can {
-        @apply flex w-full flex-col items-start px-5 hover:rounded-md hover:bg-gray-500;
-    }
-    .settings-who-can h3 {
-        @apply text-gray-700;
-    }
-    .profile-form-field {
-        @apply flex w-full gap-4 align-middle;
-    }
+  .settings-icons {
+    @apply h-6 w-6 text-gray-500;
+  }
+  .settings-who-can {
+    @apply flex w-full flex-col items-start px-5 hover:rounded-md hover:bg-gray-500;
+  }
+  .settings-who-can h3 {
+    @apply text-gray-700;
+  }
+  .profile-form-field {
+    @apply flex w-full gap-4 align-middle;
+  }
 
-    .profile-form-input {
-        @apply w-3/4 rounded-lg border-2 border-gray-500 bg-white px-2 py-1 text-black dark:bg-black dark:text-white;
-    }
+  .profile-form-input {
+    @apply w-3/4 rounded-lg border-2 border-gray-500 bg-white px-2 py-1 text-black dark:bg-black dark:text-white;
+  }
 
-    .no-scrollbar {
-        scrollbar-width: none;
-        -ms-overflow-style: none;
-    }
+  .no-scrollbar {
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
 
-    .no-scrollbar::-webkit-scrollbar {
-        display: none;
-    }
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
 }

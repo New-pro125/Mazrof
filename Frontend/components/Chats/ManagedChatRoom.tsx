@@ -18,7 +18,6 @@ import {
 } from "@/features/chat";
 import { useSession } from "@/shared/client/session";
 
-
 import ManagedComposer from "./ManagedComposer";
 
 export default function ManagedChatRoom({ chatType }: { chatType: "group" | "channel" }) {

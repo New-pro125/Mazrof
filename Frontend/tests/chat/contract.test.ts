@@ -101,7 +101,12 @@ describe("chat media input contract", () => {
       chatId: CHAT_ID,
     });
 
-    expect(parsed).toMatchObject({ chatId: CHAT_ID, kind: "image", sizeBytes: 12, caption: "hello" });
+    expect(parsed).toMatchObject({
+      chatId: CHAT_ID,
+      kind: "image",
+      sizeBytes: 12,
+      caption: "hello",
+    });
     expect(parsed).not.toHaveProperty("extra");
   });
 
@@ -110,9 +115,13 @@ describe("chat media input contract", () => {
     form.set("kind", "document");
     form.set("sizeBytes", "12");
 
-    expect(() => sendMediaInputSchema.parse({ ...mediaInputFromFormData(form), chatId: CHAT_ID })).toThrow();
+    expect(() =>
+      sendMediaInputSchema.parse({ ...mediaInputFromFormData(form), chatId: CHAT_ID }),
+    ).toThrow();
     form.set("file", new File(["x"], "x.pdf", { type: "application/pdf" }));
-    expect(() => sendMediaInputSchema.parse({ ...mediaInputFromFormData(form), chatId: "not-a-uuid" })).toThrow();
+    expect(() =>
+      sendMediaInputSchema.parse({ ...mediaInputFromFormData(form), chatId: "not-a-uuid" }),
+    ).toThrow();
   });
 });
 

@@ -1,98 +1,98 @@
 import { SettingsObject } from "./settings";
 export type PickTwoKeys<T, K1 extends keyof T, K2 extends keyof T> = {
-    [Key in K1 | K2]: T[Key];
+  [Key in K1 | K2]: T[Key];
 };
 
 export type UserType = {
-    id: string;
+  id: string;
 };
 
 export type WhoAmI = {
-    user: {
-        id: string;
-        userType: string;
-    };
+  user: {
+    id: string;
+    userType: string;
+  };
 };
 export type useWhoAmIType = {
-    user: WhoAmI | null;
-    setWhoAmI: (newUser: WhoAmI) => void;
+  user: WhoAmI | null;
+  setWhoAmI: (newUser: WhoAmI) => void;
 };
 export type BlockUser = {
-    id: string;
-    photo: string;
-    username: string;
-    phone?: string;
+  id: string;
+  photo: string;
+  username: string;
+  phone?: string;
 };
 export type BlockListResponse = {
-    blockList: { blockedUser: BlockUser }[];
-    phone?: string;
+  blockList: { blockedUser: BlockUser }[];
+  phone?: string;
 };
 export type BlockUsers = {
-    blockUsers: BlockUser[] | null;
-    setBlockUsers: (userList: BlockUser[]) => void;
-    removeBlockUser: (user: BlockUser) => void;
+  blockUsers: BlockUser[] | null;
+  setBlockUsers: (userList: BlockUser[]) => void;
+  removeBlockUser: (user: BlockUser) => void;
 };
 
 export type User = PickTwoKeys<SettingsObject, "id", "username">;
 export type MemberRole = {
-    role: "member" | "admin";
+  role: "member" | "admin";
 };
 
 type Member = {
-    active: boolean;
-    hasDownloadPermissions: boolean;
-    role: "member" | "admin";
-    userId: number;
-    users: {
-        username: string;
-    };
+  active: boolean;
+  hasDownloadPermissions: boolean;
+  role: "member" | "admin";
+  userId: number;
+  users: {
+    username: string;
+  };
 };
 export type ChannelMember = Member & {
-    channelId: number;
+  channelId: number;
 };
 export type GroupMember = Member & {
-    groupId: number;
-    hasMessagePermissions: boolean;
+  groupId: number;
+  hasMessagePermissions: boolean;
 };
 
 export type SecondUser = {
-    id: string;
-    username: string;
-    email?: string;
-    photo?: string;
-    screenName: null | string;
-    phone: string;
-    publicKey: string;
-    lastSeen?: null | string;
-    activeNow?: boolean | null;
+  id: string;
+  username: string;
+  email?: string;
+  photo?: string;
+  screenName: null | string;
+  phone: string;
+  publicKey: string;
+  lastSeen?: null | string;
+  activeNow?: boolean | null;
 };
 
 export type FirstTimeChat = {
-    isFirstTime: boolean;
-    setIsFirstTime: (newIsFirst: boolean) => void;
+  isFirstTime: boolean;
+  setIsFirstTime: (newIsFirst: boolean) => void;
 };
 
 export type user = {
-    id: string;
-    username: string;
-    status: boolean;
-    email: string;
-    bio: string;
-    activeNow: boolean;
-    phone: string;
+  id: string;
+  username: string;
+  status: boolean;
+  email: string;
+  bio: string;
+  activeNow: boolean;
+  phone: string;
 };
 
 export type Group = {
-    id: string;
-    groupSize: number;
-    hasFilter: boolean;
-    community: {
-        name: string;
-        privacy: boolean;
-    };
+  id: string;
+  groupSize: number;
+  hasFilter: boolean;
+  community: {
+    name: string;
+    privacy: boolean;
+  };
 };
 
 export type Keys = {
-    publicKey: string;
-    privateKey: string;
+  publicKey: string;
+  privateKey: string;
 };

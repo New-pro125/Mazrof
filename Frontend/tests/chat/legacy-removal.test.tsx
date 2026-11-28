@@ -7,7 +7,9 @@ import GroupChats from "@/components/Groups/GroupChats/GroupChats";
 
 jest.mock("@/components/Chats/ManagedChatRoom", () => ({
   __esModule: true,
-  default: ({ chatType }: { chatType: string }) => <div data-testid="managed-chat-room">{chatType}</div>,
+  default: ({ chatType }: { chatType: string }) => (
+    <div data-testid="managed-chat-room">{chatType}</div>
+  ),
 }));
 
 describe("deferred chat views", () => {

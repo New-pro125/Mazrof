@@ -13,7 +13,9 @@ describe("login return-to", () => {
   it("redirects signed-out invite links to login with a validated next", () => {
     const response = middleware(requestWithoutSession("http://localhost/invite/tok"));
     expect(response.headers.get("location")).toBe("http://localhost/login?next=%2Finvite%2Ftok");
-    expect(decodeURIComponent(response.cookies.get("invite_next")?.value ?? "")).toBe("/invite/tok");
+    expect(decodeURIComponent(response.cookies.get("invite_next")?.value ?? "")).toBe(
+      "/invite/tok",
+    );
   });
 
   it("rejects off-origin next values", () => {

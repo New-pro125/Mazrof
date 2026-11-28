@@ -34,15 +34,15 @@ This spec extends `2026-11-26-frontend-api-refactor-design.md`; where that spec 
 
 ## 3. Decisions (agreed with the human partner)
 
-| Decision | Choice |
-| --- | --- |
-| Scope | Core 1:1 messaging only: list/open direct chats, history, send/edit/delete/forward, mark read |
-| Type migration | Migrate backend UUID/structured types through store and UI; no adapter shims for numeric IDs |
-| UI constraint | Minimal data-driven UI changes allowed; no visual redesign |
-| Freshness | Poll the open chat (~5s) and the chat list (~15s), plus window focus |
-| Polling auth | Server actions read the httpOnly access token; no client token and no proxy route handler |
+| Decision       | Choice                                                                                                |
+| -------------- | ----------------------------------------------------------------------------------------------------- |
+| Scope          | Core 1:1 messaging only: list/open direct chats, history, send/edit/delete/forward, mark read         |
+| Type migration | Migrate backend UUID/structured types through store and UI; no adapter shims for numeric IDs          |
+| UI constraint  | Minimal data-driven UI changes allowed; no visual redesign                                            |
+| Freshness      | Poll the open chat (~5s) and the chat list (~15s), plus window focus                                  |
+| Polling auth   | Server actions read the httpOnly access token; no client token and no proxy route handler             |
 | Legacy cutover | Remove legacy chat/message services and Socket.IO singleton now; deferred views get safe empty states |
-| Approach | Dedicated `features/chat` slice + server actions + polling `SocketTransport` |
+| Approach       | Dedicated `features/chat` slice + server actions + polling `SocketTransport`                          |
 
 ## 4. Architecture
 
@@ -103,16 +103,16 @@ Every server file starts with `import "server-only"`; actions with `"use server"
 
 ## 5. Endpoint mapping
 
-| Legacy call / UI action | Backend endpoint | Notes |
-| --- | --- | --- |
-| `getChatsListtest()` | `GET /api/chats` | Returns `Chat[]`; sidebar uses participant display name/title, `unreadCount`, latest message body |
-| `openDirectAction` (no UI entry point in this slice) | `POST /api/chats` with `{ participantId }` | 200 existing / 201 new; returns the direct `Chat`; `USER_BLOCKED` disables the action; wired when contacts arrive |
-| `getMessages({ id, page, limit })` | `GET /api/chats/:chatId/messages?limit=30&cursor=...` | Newest-first pages; `nextCursor` drives older-page loads; listing does not mark read |
-| `sendMessageBE` / `InputMessage` | `POST /api/chats/:chatId/messages` | Body `{ body, replyToMessageId? }`; returns the created message view |
-| Placeholder edit | `PATCH /api/chats/:chatId/messages/:messageId` | Sender-only; updates body in store from action result |
-| Placeholder delete | `DELETE /api/chats/:chatId/messages/:messageId` | 204; keep tombstone (`body: null`, `deletedAt`) in store |
-| Placeholder forward | `POST /api/chats/:chatId/messages/:messageId/forward` | `{ targetChatId }` chosen from loaded UUID chats; no numeric target ids |
-| Mark read on open/refresh | `POST /api/chats/:chatId/read` | Optional `{ messageId }`; watermark never moves backwards; updates `readAt`/`unreadCount` via refresh |
+| Legacy call / UI action                              | Backend endpoint                                      | Notes                                                                                                             |
+| ---------------------------------------------------- | ----------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `getChatsListtest()`                                 | `GET /api/chats`                                      | Returns `Chat[]`; sidebar uses participant display name/title, `unreadCount`, latest message body                 |
+| `openDirectAction` (no UI entry point in this slice) | `POST /api/chats` with `{ participantId }`            | 200 existing / 201 new; returns the direct `Chat`; `USER_BLOCKED` disables the action; wired when contacts arrive |
+| `getMessages({ id, page, limit })`                   | `GET /api/chats/:chatId/messages?limit=30&cursor=...` | Newest-first pages; `nextCursor` drives older-page loads; listing does not mark read                              |
+| `sendMessageBE` / `InputMessage`                     | `POST /api/chats/:chatId/messages`                    | Body `{ body, replyToMessageId? }`; returns the created message view                                              |
+| Placeholder edit                                     | `PATCH /api/chats/:chatId/messages/:messageId`        | Sender-only; updates body in store from action result                                                             |
+| Placeholder delete                                   | `DELETE /api/chats/:chatId/messages/:messageId`       | 204; keep tombstone (`body: null`, `deletedAt`) in store                                                          |
+| Placeholder forward                                  | `POST /api/chats/:chatId/messages/:messageId/forward` | `{ targetChatId }` chosen from loaded UUID chats; no numeric target ids                                           |
+| Mark read on open/refresh                            | `POST /api/chats/:chatId/read`                        | Optional `{ messageId }`; watermark never moves backwards; updates `readAt`/`unreadCount` via refresh             |
 
 No group/channel/invite/pin/draft/mention/media/secret-chat endpoints are called in this slice.
 
@@ -156,15 +156,15 @@ Opening a chat and each successful poll call `markReadAction` with the latest vi
 
 ## 9. Risks and mitigations
 
-| Risk | Mitigation |
-| --- | --- |
-| Backend has no realtime server | Typed polling transport preserves component event contracts; no Socket.IO dependency |
-| Server actions are POST-only and called frequently by polling | Poll intervals are bounded; reads exempt from the messages write limiter; no token in client |
-| Removing legacy services breaks group/channel/contact views | Those shells keep rendering but use safe empty states with no chat API calls; later slices migrate them |
-| UUID viewer id was previously cast to number | Chat consumes `useSession()`/`SessionContext`; cast remains only in legacy non-chat shells until migrated |
-| Keyset pages are newest-first while UI expects oldest-first | Explicit reverse on first page and prepend on older pages; cursor stored per chat UUID |
-| Optimistic send may collide with polling | `clientId` replacement and id-based diffing prevent duplicates; failures roll back |
-| Pagination cursor for a chat can go stale after new messages | Cursor is derived from the last returned id; poll refresh replaces the current page and does not extend an in-progress older-page chain automatically |
+| Risk                                                          | Mitigation                                                                                                                                            |
+| ------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Backend has no realtime server                                | Typed polling transport preserves component event contracts; no Socket.IO dependency                                                                  |
+| Server actions are POST-only and called frequently by polling | Poll intervals are bounded; reads exempt from the messages write limiter; no token in client                                                          |
+| Removing legacy services breaks group/channel/contact views   | Those shells keep rendering but use safe empty states with no chat API calls; later slices migrate them                                               |
+| UUID viewer id was previously cast to number                  | Chat consumes `useSession()`/`SessionContext`; cast remains only in legacy non-chat shells until migrated                                             |
+| Keyset pages are newest-first while UI expects oldest-first   | Explicit reverse on first page and prepend on older pages; cursor stored per chat UUID                                                                |
+| Optimistic send may collide with polling                      | `clientId` replacement and id-based diffing prevent duplicates; failures roll back                                                                    |
+| Pagination cursor for a chat can go stale after new messages  | Cursor is derived from the last returned id; poll refresh replaces the current page and does not extend an in-progress older-page chain automatically |
 
 ## 10. Out of scope
 

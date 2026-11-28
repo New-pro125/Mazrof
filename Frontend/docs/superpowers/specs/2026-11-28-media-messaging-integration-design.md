@@ -35,16 +35,16 @@ This spec extends `2026-11-28-backend-chat-design.md`. Where that spec defers me
 
 ## 3. Decisions
 
-| Decision | Choice |
-| --- | --- |
-| Scope | Frontend-only direct-chat media send/read using the combined multipart endpoint |
-| Write owner | Keep `polling-transport.ts` as the sole send/reconcile/rollback/notifier; expose a typed media method on `PollingTransport` rather than a function-valued socket event |
-| Upload mode | One request: `FormData` from UI → server action → backend `messages/uploadMedia` |
-| Kind mapping | `image/jpeg|png|webp → image`, `video/mp4|webm → video`, allowed audio → `voice_note`, other types → `document`; `image/gif` is rejected with “GIFs are not available yet.” |
-| Validation | Client does MIME/kind and size UX checks; backend remains authoritative for final validation and scanning |
-| Optimistic UI | Insert a media `Message` with a client id and local preview; replace on success, remove on failure |
-| Errors | Non-401 failures show destructive toasts; 401 uses `handleChatUnauthorized()` |
-| Deferred | Sticker/GIF picker, ready-`mediaId` attachment, dimension extraction, signed-URL refresh outside selected-chat polling |
+| Decision      | Choice                                                                                                                                                                 |
+| ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Scope         | Frontend-only direct-chat media send/read using the combined multipart endpoint                                                                                        |
+| Write owner   | Keep `polling-transport.ts` as the sole send/reconcile/rollback/notifier; expose a typed media method on `PollingTransport` rather than a function-valued socket event |
+| Upload mode   | One request: `FormData` from UI → server action → backend `messages/uploadMedia`                                                                                       |
+| Kind mapping  | `image/jpeg                                                                                                                                                            | png | webp → image`, `video/mp4 | webm → video`, allowed audio → `voice_note`, other types → `document`; `image/gif` is rejected with “GIFs are not available yet.” |
+| Validation    | Client does MIME/kind and size UX checks; backend remains authoritative for final validation and scanning                                                              |
+| Optimistic UI | Insert a media `Message` with a client id and local preview; replace on success, remove on failure                                                                     |
+| Errors        | Non-401 failures show destructive toasts; 401 uses `handleChatUnauthorized()`                                                                                          |
+| Deferred      | Sticker/GIF picker, ready-`mediaId` attachment, dimension extraction, signed-URL refresh outside selected-chat polling                                                 |
 
 The typed transport method is a refinement of the approved client write flow: it preserves the approved ownership boundary while avoiding a callback in a socket event payload.
 
@@ -142,16 +142,16 @@ Polling of the selected chat continues every ~5s and refreshes the signed downlo
 
 ## 8. Risks and mitigations
 
-| Risk | Mitigation |
-| --- | --- |
-| Multipart boundary lost by helper | Omit `Content-Type` only for `FormData`; assert in test |
-| Backend field order limit | Rebuild `FormData` in the action with text fields before `file` |
-| GIF silently rejected by backend kind policy | Map `image/gif` to `null` and show a local toast before sending |
-| Recorder MIME contains codecs | Strip parameters and construct a normalized `File` before upload |
-| Zero-length recording violates `durationMs` minimum | Clamp to at least 1 ms and keep it as an integer |
-| Optimistic media duplicates or lingers | `clientId` replacement/removal shared with text send; polling ignores optimistic ids |
-| No transport installed in a test or partial mount | Guard `sendMedia` availability, roll back, and show “Chat sync unavailable” |
-| Signed URL expiration in older pages | Selected-chat polling refreshes page 1; explicit refresh for older pages is deferred |
+| Risk                                                | Mitigation                                                                           |
+| --------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| Multipart boundary lost by helper                   | Omit `Content-Type` only for `FormData`; assert in test                              |
+| Backend field order limit                           | Rebuild `FormData` in the action with text fields before `file`                      |
+| GIF silently rejected by backend kind policy        | Map `image/gif` to `null` and show a local toast before sending                      |
+| Recorder MIME contains codecs                       | Strip parameters and construct a normalized `File` before upload                     |
+| Zero-length recording violates `durationMs` minimum | Clamp to at least 1 ms and keep it as an integer                                     |
+| Optimistic media duplicates or lingers              | `clientId` replacement/removal shared with text send; polling ignores optimistic ids |
+| No transport installed in a test or partial mount   | Guard `sendMedia` availability, roll back, and show “Chat sync unavailable”          |
+| Signed URL expiration in older pages                | Selected-chat polling refreshes page 1; explicit refresh for older pages is deferred |
 
 ## 9. Out of scope
 

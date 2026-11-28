@@ -147,18 +147,18 @@ cleared by the room after the jump.
 
 ## 7. Error handling and edge states
 
-| Condition | Behavior |
-| --- | --- |
-| Blank or whitespace query | No request; submit remains disabled. |
-| Secret chat | Search control disabled with an explanatory reason; no request. |
-| Loading | Submit and load-more disabled; current results remain visible during pagination. |
-| No matches | “No messages found” row; cursor is null. |
-| `UNAUTHORIZED` | Existing `handleChatUnauthorized` flow. |
-| `NOT_CHAT_MEMBER`, `USER_BLOCKED`, `E2EE_NOT_ALLOWED` | Inline “Search is unavailable for this chat”; no raw backend code shown. |
-| `RATE_LIMITED`, `CONFLICT` | Inline generic retryable message in the results pane plus one toast via the existing toast helper. |
-| Invalid backend shape | `ContractError` becomes a generic action error through `toActionFailure`. |
-| Stale response | Ignored when chat id or request sequence no longer matches. |
-| Result outside loaded history | Result row stays visible with an explanatory note; no automatic history load. |
+| Condition                                             | Behavior                                                                                           |
+| ----------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| Blank or whitespace query                             | No request; submit remains disabled.                                                               |
+| Secret chat                                           | Search control disabled with an explanatory reason; no request.                                    |
+| Loading                                               | Submit and load-more disabled; current results remain visible during pagination.                   |
+| No matches                                            | “No messages found” row; cursor is null.                                                           |
+| `UNAUTHORIZED`                                        | Existing `handleChatUnauthorized` flow.                                                            |
+| `NOT_CHAT_MEMBER`, `USER_BLOCKED`, `E2EE_NOT_ALLOWED` | Inline “Search is unavailable for this chat”; no raw backend code shown.                           |
+| `RATE_LIMITED`, `CONFLICT`                            | Inline generic retryable message in the results pane plus one toast via the existing toast helper. |
+| Invalid backend shape                                 | `ContractError` becomes a generic action error through `toActionFailure`.                          |
+| Stale response                                        | Ignored when chat id or request sequence no longer matches.                                        |
+| Result outside loaded history                         | Result row stays visible with an explanatory note; no automatic history load.                      |
 
 ## 8. Testing and verification
 
@@ -178,13 +178,13 @@ cleared by the room after the jump.
 
 ## 9. Risks and mitigations
 
-| Risk | Mitigation |
-| --- | --- |
-| Search cursor goes stale after new messages | Cursor comes from the backend response; a new submit starts a fresh page 1. |
-| Result rendering diverges from history | Share `presentationalFields` between `ChatLayout` and `ChatSearchResults`. |
-| Jump target is not in loaded history | Keep the result visible with an explicit note instead of silently failing or fetching unbounded history. |
-| Expired media signed URLs | Signed-URL refresh remains out of scope; reuse the URL returned by search. |
-| Out-of-order responses | Request sequence and chat-id checks discard stale results. |
+| Risk                                        | Mitigation                                                                                               |
+| ------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| Search cursor goes stale after new messages | Cursor comes from the backend response; a new submit starts a fresh page 1.                              |
+| Result rendering diverges from history      | Share `presentationalFields` between `ChatLayout` and `ChatSearchResults`.                               |
+| Jump target is not in loaded history        | Keep the result visible with an explicit note instead of silently failing or fetching unbounded history. |
+| Expired media signed URLs                   | Signed-URL refresh remains out of scope; reuse the URL returned by search.                               |
+| Out-of-order responses                      | Request sequence and chat-id checks discard stale results.                                               |
 
 ## 10. Planning constraints
 

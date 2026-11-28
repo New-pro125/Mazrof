@@ -37,7 +37,7 @@ const EMPTY_MESSAGES: Message[] = [];
 
 export function useMessages(chatId?: string): Message[] {
   return useChatStore((state) =>
-    chatId ? state.messagesByChat[chatId] ?? EMPTY_MESSAGES : EMPTY_MESSAGES,
+    chatId ? (state.messagesByChat[chatId] ?? EMPTY_MESSAGES) : EMPTY_MESSAGES,
   );
 }
 
@@ -113,19 +113,25 @@ export function useChatActions(session?: SessionUser | null) {
   const loadOlder = useCallback(async (chatId: string) => {
     const cursor = useChatStore.getState().cursorByChat[chatId];
     if (!cursor) return;
-    const result: { ok: boolean; data?: Paged<Message> } = await listMessagesAction({ chatId, cursor });
+    const result: { ok: boolean; data?: Paged<Message> } = await listMessagesAction({
+      chatId,
+      cursor,
+    });
     if (result.ok && result.data) {
       useChatStore.getState().prependMessages(chatId, result.data.items);
       useChatStore.getState().setCursor(chatId, result.data.nextCursor);
     } else if (isUnauthorizedResult(result)) void handleChatUnauthorized();
   }, []);
 
-  const markRead = useCallback(async (chatId: string, messageId?: string): Promise<ActionResult<ReadWatermark>> => {
-    const result = await markReadAction({ chatId, messageId });
-    if (result.ok) useChatStore.getState().setWatermark(result.data);
-    else if (isUnauthorizedResult(result)) void handleChatUnauthorized();
-    return result;
-  }, []);
+  const markRead = useCallback(
+    async (chatId: string, messageId?: string): Promise<ActionResult<ReadWatermark>> => {
+      const result = await markReadAction({ chatId, messageId });
+      if (result.ok) useChatStore.getState().setWatermark(result.data);
+      else if (isUnauthorizedResult(result)) void handleChatUnauthorized();
+      return result;
+    },
+    [],
+  );
 
   const editMessage = useCallback(
     async (chatId: string, messageId: string, body: string): Promise<ActionResult<Message>> => {
@@ -137,21 +143,31 @@ export function useChatActions(session?: SessionUser | null) {
     [],
   );
 
-  const deleteMessage = useCallback(async (chatId: string, messageId: string): Promise<ActionResult<null>> => {
-    const result = await deleteMessageAction({ chatId, messageId });
-    if (result.ok) {
-      const message = useChatStore.getState().getMessages(chatId).find((m) => m.id === messageId);
-      if (message) {
-        useChatStore
+  const deleteMessage = useCallback(
+    async (chatId: string, messageId: string): Promise<ActionResult<null>> => {
+      const result = await deleteMessageAction({ chatId, messageId });
+      if (result.ok) {
+        const message = useChatStore
           .getState()
-          .upsertMessage(chatId, { ...message, body: null, deletedAt: new Date().toISOString() });
-      }
-    } else if (isUnauthorizedResult(result)) void handleChatUnauthorized();
-    return result;
-  }, []);
+          .getMessages(chatId)
+          .find((m) => m.id === messageId);
+        if (message) {
+          useChatStore
+            .getState()
+            .upsertMessage(chatId, { ...message, body: null, deletedAt: new Date().toISOString() });
+        }
+      } else if (isUnauthorizedResult(result)) void handleChatUnauthorized();
+      return result;
+    },
+    [],
+  );
 
   const forwardMessage = useCallback(
-    async (chatId: string, messageId: string, targetChatId: string): Promise<ActionResult<Message>> => {
+    async (
+      chatId: string,
+      messageId: string,
+      targetChatId: string,
+    ): Promise<ActionResult<Message>> => {
       const result = await forwardMessageAction({ chatId, messageId, targetChatId });
       if (result.ok) useChatStore.getState().upsertMessage(result.data.chatId, result.data);
       else if (isUnauthorizedResult(result)) void handleChatUnauthorized();

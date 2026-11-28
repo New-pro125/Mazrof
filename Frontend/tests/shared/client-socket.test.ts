@@ -1,8 +1,4 @@
-import {
-  createDisconnectedTransport,
-  getSocket,
-  setSocketTransport,
-} from "@/shared/client/socket";
+import { createDisconnectedTransport, getSocket, setSocketTransport } from "@/shared/client/socket";
 
 describe("typed socket adapter", () => {
   afterEach(() => setSocketTransport(createDisconnectedTransport()));

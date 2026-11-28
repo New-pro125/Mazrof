@@ -54,6 +54,7 @@
 ### Task 1: Shared envelope meta and chat contract/domain
 
 **Files:**
+
 - Modify: `Frontend/shared/server/http.ts`
 - Modify test: `Frontend/tests/shared/server-http.test.ts`
 - Create: `Frontend/features/chat/domain/chat.ts`
@@ -64,6 +65,7 @@
 - Test: `Frontend/tests/chat/domain.test.ts`
 
 **Interfaces:**
+
 - Consumes: `backendFetchEnvelope` from `shared/server/http.ts`.
 - Produces: `Chat`, `Message`, `ReadWatermark`, `Paged<T>`, `displayNameFor`, `isTombstone`, `mergeMessages`, DTO schemas, `toChat`, `toMessage`, input schemas.
 
@@ -79,15 +81,16 @@ it("exposes pagination metadata from the envelope", async () => {
     json: async () => ({
       success: true,
       data: [],
-      meta: { requestId: "r1", pagination: { limit: 30, nextCursor: "018f4e5a-7c2b-7c3d-8a1b-2c3d4e5f6a7b" } },
+      meta: {
+        requestId: "r1",
+        pagination: { limit: 30, nextCursor: "018f4e5a-7c2b-7c3d-8a1b-2c3d4e5f6a7b" },
+      },
     }),
   });
 
   const result = await backendFetchEnvelope("/api/chats/abc/messages", { cache: "no-store" });
 
-  expect(result.meta?.pagination?.nextCursor).toBe(
-    "018f4e5a-7c2b-7c3d-8a1b-2c3d4e5f6a7b",
-  );
+  expect(result.meta?.pagination?.nextCursor).toBe("018f4e5a-7c2b-7c3d-8a1b-2c3d4e5f6a7b");
 });
 ```
 
@@ -128,11 +131,11 @@ export type BackendResponse<T> = { data: T | null; message?: string; meta?: Enve
 Replace the final return of `backendFetchEnvelope` with:
 
 ```ts
-  return {
-    data: (payload.data ?? null) as T | null,
-    message: payload.message,
-    ...(payload.meta ? { meta: payload.meta } : {}),
-  };
+return {
+  data: (payload.data ?? null) as T | null,
+  message: payload.message,
+  ...(payload.meta ? { meta: payload.meta } : {}),
+};
 ```
 
 Leave `backendFetch` unchanged; it still returns only `data`.
@@ -233,7 +236,12 @@ describe("chat contract", () => {
 Create `Frontend/tests/chat/domain.test.ts`:
 
 ```ts
-import { displayNameFor, isTombstone, mergeMessages, nextCursorFrom } from "@/features/chat/domain/chat";
+import {
+  displayNameFor,
+  isTombstone,
+  mergeMessages,
+  nextCursorFrom,
+} from "@/features/chat/domain/chat";
 
 const peer = {
   userId: "018f4e5a-7c2b-7c3d-8a1b-2c3d4e5f6a7c",
@@ -282,7 +290,12 @@ describe("chat domain", () => {
   it("replaces an optimistic message by clientId and preserves tombstones", () => {
     const optimistic = { ...baseMessage, id: "client-1", clientId: "client-1" };
     const serverMessage = { ...baseMessage, id: "m-server", clientId: "client-1" };
-    const tombstone = { ...baseMessage, id: "m-old", body: null, deletedAt: "2026-11-28T10:06:00.000Z" };
+    const tombstone = {
+      ...baseMessage,
+      id: "m-old",
+      body: null,
+      deletedAt: "2026-11-28T10:06:00.000Z",
+    };
 
     const merged = mergeMessages([optimistic, tombstone], [serverMessage]);
 
@@ -419,8 +432,7 @@ Create `Frontend/features/chat/contract/chat.dto.ts`:
 ```ts
 import { z } from "zod";
 
-const uuidRegex =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 export const chatIdDtoSchema = z.string().regex(uuidRegex);
 
@@ -494,9 +506,7 @@ export const messageListDtoSchema = z.array(messageViewDtoSchema);
 
 export const paginationMetaDtoSchema = z
   .object({
-    pagination: z
-      .object({ nextCursor: z.string().nullable() })
-      .passthrough(),
+    pagination: z.object({ nextCursor: z.string().nullable() }).passthrough(),
   })
   .passthrough();
 
@@ -513,11 +523,7 @@ Create `Frontend/features/chat/contract/chat.mapper.ts`:
 
 ```ts
 import type { Chat, Message, ReadWatermark } from "../domain/chat";
-import type {
-  chatViewDtoSchema,
-  messageViewDtoSchema,
-  readWatermarkDtoSchema,
-} from "./chat.dto";
+import type { chatViewDtoSchema, messageViewDtoSchema, readWatermarkDtoSchema } from "./chat.dto";
 
 type ChatDto = ReturnType<typeof chatViewDtoSchema.parse>;
 type MessageDto = ReturnType<typeof messageViewDtoSchema.parse>;
@@ -578,9 +584,9 @@ Create `Frontend/features/chat/contract/chat.inputs.ts`:
 ```ts
 import { z } from "zod";
 
-const uuid = z.string().regex(
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i,
-);
+const uuid = z
+  .string()
+  .regex(/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i);
 const body = z.string().trim().min(1).max(4096);
 
 export const openDirectInputSchema = z.object({ participantId: uuid });
@@ -633,12 +639,14 @@ git commit -m "feat(chat): add backend envelope meta and chat contracts"
 ### Task 2: Chat server gateway, queries, and commands
 
 **Files:**
+
 - Create: `Frontend/features/chat/server/gateway.ts`
 - Create: `Frontend/features/chat/server/queries.ts`
 - Create: `Frontend/features/chat/server/commands.ts`
 - Test: `Frontend/tests/chat/server.test.ts`
 
 **Interfaces:**
+
 - Consumes: DTO schemas/mappers from Task 1, `backendFetch`/`backendFetchEnvelope`, `requireAccessToken`.
 - Produces: `listChats`, `listMessagesPage`, `openDirect`, `sendText`, `editText`, `removeMessage`, `forwardText`, `markChatRead`.
 
@@ -864,10 +872,7 @@ export async function fetchMessages(chatId: string, cursor?: string): Promise<Pa
     request(requireAccessToken()),
   );
   const items = parse(messageListDtoSchema, data).map(toMessage);
-  const pagination = parse(
-    paginationMetaDtoSchema,
-    meta ?? { pagination: { nextCursor: null } },
-  );
+  const pagination = parse(paginationMetaDtoSchema, meta ?? { pagination: { nextCursor: null } });
   return { items, nextCursor: pagination.pagination.nextCursor };
 }
 
@@ -925,10 +930,7 @@ export async function postForward(
   return toMessage(parse(messageListDtoSchema, [raw])[0]);
 }
 
-export async function postMarkRead(
-  chatId: string,
-  messageId?: string,
-): Promise<ReadWatermark> {
+export async function postMarkRead(chatId: string, messageId?: string): Promise<ReadWatermark> {
   const raw = await backendFetch<unknown>(
     `/api/chats/${chatId}/read`,
     request(requireAccessToken(), "POST", messageId ? { messageId } : {}),
@@ -1011,10 +1013,12 @@ git commit -m "feat(chat): add backend chat gateway, queries and commands"
 ### Task 3: Server actions with hidden bearer token
 
 **Files:**
+
 - Create: `Frontend/features/chat/actions/chats.ts`
 - Test: `Frontend/tests/chat/actions.test.ts`
 
 **Interfaces:**
+
 - Consumes: `ActionResult`, `toActionError`, input schemas, queries/commands from Task 2.
 - Produces: `listChatsAction`, `listMessagesAction`, `openDirectAction`, `sendMessageAction`, `editMessageAction`, `deleteMessageAction`, `forwardMessageAction`, `markReadAction`.
 
@@ -1110,9 +1114,9 @@ describe("chat actions", () => {
       ok: true,
       data: null,
     });
-    await expect(
-      markReadAction({ chatId: CHAT_ID, messageId: MESSAGE_ID }),
-    ).resolves.toMatchObject({ ok: true, data: { chatId: CHAT_ID } });
+    await expect(markReadAction({ chatId: CHAT_ID, messageId: MESSAGE_ID })).resolves.toMatchObject(
+      { ok: true, data: { chatId: CHAT_ID } },
+    );
   });
 });
 ```
@@ -1269,6 +1273,7 @@ git commit -m "feat(chat): add server actions for direct chats and messages"
 ### Task 4: Client store, polling transport, provider, and hooks
 
 **Files:**
+
 - Create: `Frontend/features/chat/client/chat-store.ts`
 - Create: `Frontend/features/chat/client/polling-transport.ts`
 - Create: `Frontend/features/chat/client/chat-sync-provider.tsx`
@@ -1276,6 +1281,7 @@ git commit -m "feat(chat): add server actions for direct chats and messages"
 - Test: `Frontend/tests/chat/client.test.ts`
 
 **Interfaces:**
+
 - Consumes: actions from Task 3, domain `mergeMessages`, `shared/client/socket`.
 - Produces: `useChatStore`, `createPollingTransport`, `ChatSyncProvider`, `useChats`, `useMessages`, `useChatActions`.
 
@@ -1287,7 +1293,11 @@ Create `Frontend/tests/chat/client.test.ts`:
 import { act, renderHook } from "@testing-library/react";
 import { createPollingTransport } from "@/features/chat/client/polling-transport";
 import { useChatStore } from "@/features/chat/client/chat-store";
-import { listChatsAction, listMessagesAction, sendMessageAction } from "@/features/chat/actions/chats";
+import {
+  listChatsAction,
+  listMessagesAction,
+  sendMessageAction,
+} from "@/features/chat/actions/chats";
 
 jest.mock("@/features/chat/actions/chats", () => ({
   listChatsAction: jest.fn(),
@@ -1357,8 +1367,14 @@ describe("chat client", () => {
   });
 
   it("keeps last-good history when polling fails", async () => {
-    (listMessagesAction as jest.Mock).mockResolvedValue({ ok: false, error: { code: "UNAUTHORIZED", message: "Login again" } });
-    (listChatsAction as jest.Mock).mockResolvedValue({ ok: false, error: { code: "UNAUTHORIZED", message: "Login again" } });
+    (listMessagesAction as jest.Mock).mockResolvedValue({
+      ok: false,
+      error: { code: "UNAUTHORIZED", message: "Login again" },
+    });
+    (listChatsAction as jest.Mock).mockResolvedValue({
+      ok: false,
+      error: { code: "UNAUTHORIZED", message: "Login again" },
+    });
     act(() => {
       useChatStore.getState().upsertMessage(CHAT_ID, makeMessage(MESSAGE_ID, "Hello"));
     });
@@ -1474,7 +1490,9 @@ export const useChatStore = create<ChatStore>((set, get) => ({
   setCursor: (chatId, cursor) =>
     set((state) => ({ cursorByChat: { ...state.cursorByChat, [chatId]: cursor } })),
   setWatermark: (watermark) =>
-    set((state) => ({ watermarkByChat: { ...state.watermarkByChat, [watermark.chatId]: watermark } })),
+    set((state) => ({
+      watermarkByChat: { ...state.watermarkByChat, [watermark.chatId]: watermark },
+    })),
   getChat: (chatId) => get().chats.find((chat) => chat.id === chatId),
   getMessages: (chatId) => get().messagesByChat[chatId] ?? [],
 }));
@@ -1499,10 +1517,12 @@ export type PollingTransport = SocketTransport & {
   pollListNow: () => Promise<void>;
 };
 
-export function createPollingTransport(options: {
-  chatIntervalMs?: number;
-  listIntervalMs?: number;
-} = {}): PollingTransport {
+export function createPollingTransport(
+  options: {
+    chatIntervalMs?: number;
+    listIntervalMs?: number;
+  } = {},
+): PollingTransport {
   const listeners = new Map<"message:receive", Set<(payload: Message) => void>>();
   const chatTimer = options.chatIntervalMs ?? 5000;
   const listTimer = options.listIntervalMs ?? 15000;
@@ -1676,7 +1696,7 @@ export function useChats(): Chat[] {
 }
 
 export function useMessages(chatId?: string): Message[] {
-  return useChatStore((state) => (chatId ? state.messagesByChat[chatId] ?? [] : []));
+  return useChatStore((state) => (chatId ? (state.messagesByChat[chatId] ?? []) : []));
 }
 
 function optimisticMessage(chatId: string, body: string, senderId: string): Message {
@@ -1724,7 +1744,10 @@ export function useChatActions(session?: SessionUser | null) {
   const loadOlder = useCallback(async (chatId: string) => {
     const cursor = useChatStore.getState().cursorByChat[chatId];
     if (!cursor) return;
-    const result: { ok: boolean; data?: Paged<Message> } = await listMessagesAction({ chatId, cursor });
+    const result: { ok: boolean; data?: Paged<Message> } = await listMessagesAction({
+      chatId,
+      cursor,
+    });
     if (result.ok && result.data) {
       useChatStore.getState().prependMessages(chatId, result.data.items);
       useChatStore.getState().setCursor(chatId, result.data.nextCursor);
@@ -1757,6 +1780,7 @@ git commit -m "feat(chat): add UUID chat store and polling socket transport"
 ### Task 5: Public API, session wiring, sidebar, and history rendering
 
 **Files:**
+
 - Create: `Frontend/features/chat/index.ts`
 - Create: `Frontend/features/chat/index.server.ts`
 - Modify: `Frontend/app/page.tsx`
@@ -1770,6 +1794,7 @@ git commit -m "feat(chat): add UUID chat store and polling socket transport"
 - Test: `Frontend/tests/components/Chats/ChatLayout.test.tsx`
 
 **Interfaces:**
+
 - Consumes: Task 4 store/hooks and Task 1 domain helpers.
 - Produces: `@/features/chat` public API; `SessionContext` provider on the home page.
 
@@ -1852,12 +1877,7 @@ export { useChats, useMessages, useChatActions } from "./client/hooks";
 export { useChatStore } from "./client/chat-store";
 export { ChatSyncProvider } from "./client/chat-sync-provider";
 export { createPollingTransport } from "./client/polling-transport";
-export {
-  displayNameFor,
-  isTombstone,
-  mergeMessages,
-  nextCursorFrom,
-} from "./domain/chat";
+export { displayNameFor, isTombstone, mergeMessages, nextCursorFrom } from "./domain/chat";
 export type {
   Chat,
   ChatParticipant,
@@ -1914,35 +1934,35 @@ const [viewer, setViewer] = useState<SessionUser | null>(null);
 Replace the `setWhoAmI({...})` call with:
 
 ```tsx
-    setViewer(result.data);
-    setWhoAmI({
-      user: {
-        id: result.data.id,
-        userType: "user",
-      },
-    });
+setViewer(result.data);
+setWhoAmI({
+  user: {
+    id: result.data.id,
+    userType: "user",
+  },
+});
 ```
 
 Replace the returned wrapper with:
 
 ```tsx
-  return (
-    <SessionContext.Provider value={viewer}>
-      <ChatSyncProvider>
-        <div className={`min-w-screen flex max-h-screen max-w-full ${darkMode && "dark"} `}>
-          {showContacts ? (
-            <ContactsSideBar {...sideBarProp} />
-          ) : showGlobalSearch ? (
-            <GlobalSearchSideBar {...sideBarProp} />
-          ) : (
-            <SideBar {...sideBarProp} />
-          )}
-          <Settings />
-          <ChatRoom />
-        </div>
-      </ChatSyncProvider>
-    </SessionContext.Provider>
-  );
+return (
+  <SessionContext.Provider value={viewer}>
+    <ChatSyncProvider>
+      <div className={`min-w-screen flex max-h-screen max-w-full ${darkMode && "dark"} `}>
+        {showContacts ? (
+          <ContactsSideBar {...sideBarProp} />
+        ) : showGlobalSearch ? (
+          <GlobalSearchSideBar {...sideBarProp} />
+        ) : (
+          <SideBar {...sideBarProp} />
+        )}
+        <Settings />
+        <ChatRoom />
+      </div>
+    </ChatSyncProvider>
+  </SessionContext.Provider>
+);
 ```
 
 In `Frontend/types/user.ts`, change only the viewer id type so no numeric cast is needed:
@@ -2148,10 +2168,13 @@ export function useMessageContext() {
 In `Frontend/components/Chats/Message/Message.tsx`, make a type-only change so the provider carries the full view context; do not alter its JSX:
 
 ```ts
-import { MessageContext, type MessageViewContext } from "@/provider/MessageProvider/MessageProvider";
+import {
+  MessageContext,
+  type MessageViewContext,
+} from "@/provider/MessageProvider/MessageProvider";
 
 type MessageProps = PropsWithChildren & {
-    message: MessageViewContext;
+  message: MessageViewContext;
 };
 ```
 
@@ -2202,7 +2225,7 @@ function presentationalFields(message: {
 function ChatLayout() {
   const session = useSession();
   const chatId = useChatStore((state) => state.selectedChatRoom?.id ?? null);
-  const cursor = useChatStore((state) => (chatId ? state.cursorByChat[chatId] ?? null : null));
+  const cursor = useChatStore((state) => (chatId ? (state.cursorByChat[chatId] ?? null) : null));
   const messages = useMessages(chatId ?? undefined);
   const { loadOlder } = useChatActions();
 
@@ -2227,7 +2250,9 @@ function ChatLayout() {
           {isTombstone(message) ? (
             <p className="text-sm text-gray-400">Deleted message</p>
           ) : (
-            <Message message={{ id: message.id, chatId: message.chatId, ...presentationalFields(message) }}>
+            <Message
+              message={{ id: message.id, chatId: message.chatId, ...presentationalFields(message) }}
+            >
               <MessageImage />
               <MessageVideo />
               <VoiceMessage />
@@ -2271,6 +2296,7 @@ git commit -m "feat(chat): wire backend chat list and history into existing UI"
 ### Task 6: Message write flows and read receipts
 
 **Files:**
+
 - Modify: `Frontend/features/chat/client/hooks.ts`
 - Modify: `Frontend/components/Chats/InputMessage/InputMessageButtons.tsx`
 - Modify: `Frontend/components/Chats/InputMessage/UploadingAlert.tsx`
@@ -2283,6 +2309,7 @@ git commit -m "feat(chat): wire backend chat list and history into existing UI"
 - Test: `Frontend/tests/chat/write-flows.test.tsx`
 
 **Interfaces:**
+
 - Consumes: `useChatStore`, `useChatActions`, public actions from Task 5.
 - Produces: `useChatActions` gains `editMessage`, `deleteMessage`, `forwardMessage`; read watermark updates on open.
 
@@ -2301,10 +2328,7 @@ import {
 } from "@/features/chat/actions/chats";
 import { useChatStore } from "@/features/chat/client/chat-store";
 import { createPollingTransport } from "@/features/chat/client/polling-transport";
-import {
-  createDisconnectedTransport,
-  setSocketTransport,
-} from "@/shared/client/socket";
+import { createDisconnectedTransport, setSocketTransport } from "@/shared/client/socket";
 
 jest.mock("@/shared/client/session", () => ({ useSession: jest.fn(() => ({ id: "viewer-1" })) }));
 jest.mock("@/features/chat/actions/chats", () => ({
@@ -2323,9 +2347,7 @@ const MESSAGE_ID = "018f4e5a-7c2b-7c3d-8a1b-2c3d4e5f6a80";
 describe("chat write flows", () => {
   beforeEach(() => {
     jest.clearAllMocks();
-    setSocketTransport(
-      createPollingTransport({ chatIntervalMs: 100000, listIntervalMs: 100000 }),
-    );
+    setSocketTransport(createPollingTransport({ chatIntervalMs: 100000, listIntervalMs: 100000 }));
     useChatStore.setState({ messagesByChat: {}, chats: [], cursorByChat: {}, watermarkByChat: {} });
   });
 
@@ -2334,7 +2356,10 @@ describe("chat write flows", () => {
   });
 
   it("optimistically adds a message and rolls back when send fails", async () => {
-    (sendMessageAction as jest.Mock).mockResolvedValue({ ok: false, error: { code: "HTTP_ERROR", message: "failed" } });
+    (sendMessageAction as jest.Mock).mockResolvedValue({
+      ok: false,
+      error: { code: "HTTP_ERROR", message: "failed" },
+    });
     const { result } = renderHook(() => useChatActions(null));
 
     await act(async () => {
@@ -2401,7 +2426,9 @@ describe("chat write flows", () => {
       await result.current.forwardMessage(CHAT_ID, MESSAGE_ID, forwarded.chatId);
     });
 
-    expect(useChatStore.getState().getMessages(forwarded.chatId)[0].forwardedFromChatId).toBe(CHAT_ID);
+    expect(useChatStore.getState().getMessages(forwarded.chatId)[0].forwardedFromChatId).toBe(
+      CHAT_ID,
+    );
     expect(forwardMessageAction).toHaveBeenCalledWith({
       chatId: CHAT_ID,
       messageId: MESSAGE_ID,
@@ -2466,38 +2493,38 @@ import {
 Replace the return statement of `useChatActions` with:
 
 ```ts
-  const editMessage = useCallback(
-    async (chatId: string, messageId: string, body: string) => {
-      const result = await editMessageAction({ chatId, messageId, body });
-      if (result.ok) useChatStore.getState().upsertMessage(chatId, result.data);
-      return result;
-    },
-    [],
-  );
+const editMessage = useCallback(async (chatId: string, messageId: string, body: string) => {
+  const result = await editMessageAction({ chatId, messageId, body });
+  if (result.ok) useChatStore.getState().upsertMessage(chatId, result.data);
+  return result;
+}, []);
 
-  const deleteMessage = useCallback(async (chatId: string, messageId: string) => {
-    const result = await deleteMessageAction({ chatId, messageId });
-    if (result.ok) {
-      const message = useChatStore.getState().getMessages(chatId).find((m) => m.id === messageId);
-      if (message) {
-        useChatStore
-          .getState()
-          .upsertMessage(chatId, { ...message, body: null, deletedAt: new Date().toISOString() });
-      }
+const deleteMessage = useCallback(async (chatId: string, messageId: string) => {
+  const result = await deleteMessageAction({ chatId, messageId });
+  if (result.ok) {
+    const message = useChatStore
+      .getState()
+      .getMessages(chatId)
+      .find((m) => m.id === messageId);
+    if (message) {
+      useChatStore
+        .getState()
+        .upsertMessage(chatId, { ...message, body: null, deletedAt: new Date().toISOString() });
     }
+  }
+  return result;
+}, []);
+
+const forwardMessage = useCallback(
+  async (chatId: string, messageId: string, targetChatId: string) => {
+    const result = await forwardMessageAction({ chatId, messageId, targetChatId });
+    if (result.ok) useChatStore.getState().upsertMessage(result.data.chatId, result.data);
     return result;
-  }, []);
+  },
+  [],
+);
 
-  const forwardMessage = useCallback(
-    async (chatId: string, messageId: string, targetChatId: string) => {
-      const result = await forwardMessageAction({ chatId, messageId, targetChatId });
-      if (result.ok) useChatStore.getState().upsertMessage(result.data.chatId, result.data);
-      return result;
-    },
-    [],
-  );
-
-  return { sendMessage, loadOlder, markRead, editMessage, deleteMessage, forwardMessage };
+return { sendMessage, loadOlder, markRead, editMessage, deleteMessage, forwardMessage };
 ```
 
 - [ ] **Step 4: Wire the text input**
@@ -2555,15 +2582,15 @@ import { useChatActions } from "@/features/chat";
 ```
 
 ```ts
-  const { id, chatId, text } = useMessageContext();
-  const { editMessage } = useChatActions();
+const { id, chatId, text } = useMessageContext();
+const { editMessage } = useChatActions();
 ```
 
 ```ts
-    const result = await editMessage(chatId, id, data.messageText);
-    if (!result.ok) throw new Error(result.error.message);
-    reset();
-    setIsOpen(false);
+const result = await editMessage(chatId, id, data.messageText);
+if (!result.ok) throw new Error(result.error.message);
+reset();
+setIsOpen(false);
 ```
 
 In `Frontend/components/Chats/Message/DeleteMessage.tsx`, add:
@@ -2604,11 +2631,11 @@ import { useSession } from "@/shared/client/session";
 ```
 
 ```ts
-  const chats = useChatStore((state) => state.chats);
-  const session = useSession();
-  const { forwardMessage } = useChatActions();
-  const { id, chatId } = useMessageContext();
-  const isLoading = false;
+const chats = useChatStore((state) => state.chats);
+const session = useSession();
+const { forwardMessage } = useChatActions();
+const { id, chatId } = useMessageContext();
+const isLoading = false;
 ```
 
 Add the missing import:
@@ -2620,79 +2647,84 @@ import { useMessageContext } from "@/provider/MessageProvider/MessageProvider";
 Replace the `onSubmit` body with:
 
 ```ts
-    const targetChatId = data.recipients[0];
-    const result = await forwardMessage(chatId, id, targetChatId);
-    if (!result.ok) {
-      setErrorRoot(result.error.message);
-      return;
-    }
-    reset();
-    setIsOpen(false);
+const targetChatId = data.recipients[0];
+const result = await forwardMessage(chatId, id, targetChatId);
+if (!result.ok) {
+  setErrorRoot(result.error.message);
+  return;
+}
+reset();
+setIsOpen(false);
 ```
 
 Replace the recipient loop source:
 
 ```tsx
-{chats
-  .filter((chat) => chat.id !== chatId)
-  .map((chat) => (
-    <div key={chat.id} className="flex items-center space-x-2">
-      <Checkbox
-        {...register("recipients")}
-        value={chat.id}
-        id={`recipient-${chat.id}`}
-        className="text-blue-500 dark:text-blue-400"
-        data-test="recipient-select"
-      />
-      <Label htmlFor={`recipient-${chat.id}`} className="text-gray-700 dark:text-gray-300">
-        {displayNameFor(chat, session?.id ?? "")}
-      </Label>
-    </div>
-  ))}
+{
+  chats
+    .filter((chat) => chat.id !== chatId)
+    .map((chat) => (
+      <div key={chat.id} className="flex items-center space-x-2">
+        <Checkbox
+          {...register("recipients")}
+          value={chat.id}
+          id={`recipient-${chat.id}`}
+          className="text-blue-500 dark:text-blue-400"
+          data-test="recipient-select"
+        />
+        <Label htmlFor={`recipient-${chat.id}`} className="text-gray-700 dark:text-gray-300">
+          {displayNameFor(chat, session?.id ?? "")}
+        </Label>
+      </div>
+    ));
+}
 ```
 
 - [ ] **Step 6: Replace media/sticker/voice sends with safe no-ops**
 
 In `Frontend/components/Chats/InputMessage/UploadingAlert.tsx`:
+
 - Remove imports of `sendMessageBE`, `useMessagesStore`, `useSelectedChatRoom`, and `useWhoAmI`.
 - Replace `function sendFile() { ... }` with:
 
 ```ts
-    function sendFile() {
-      toast({
-        title: "Unavailable",
-        description: "File messages are not available yet.",
-      });
-      unSetVariables();
-    }
+function sendFile() {
+  toast({
+    title: "Unavailable",
+    description: "File messages are not available yet.",
+  });
+  unSetVariables();
+}
 ```
 
 Add `import { toast } from "@/shared/ui/use-toast";` unconditionally.
 
 In `Frontend/components/Chats/InputMessage/StickersGifs.tsx`:
+
 - Remove imports of `sendMessageBE`, `convertToBase64`, `useMessagesStore`, `useSelectedChatRoom`, and `useWhoAmI`.
 - Replace `onSendStickers` with:
 
 ```ts
-    function onSendStickers() {
-      toast({ title: "Unavailable", description: "Stickers and GIFs are not available yet." });
-    }
+function onSendStickers() {
+  toast({ title: "Unavailable", description: "Stickers and GIFs are not available yet." });
+}
 ```
 
 - Remove the `handleImage`/`fetch` body and call `onSendStickers()` from the existing click handler. Add `import { toast } from "@/shared/ui/use-toast";` unconditionally.
 
 In `Frontend/components/Chats/InputMessage/VoiceNoteHandler.tsx`:
+
 - Replace `import { getSocket } from "@/lib/socket";` with `import { toast } from "@/shared/ui/use-toast";`.
 - Replace lines 66–86 with:
 
 ```ts
-  const handleSendRecording = (event: React.MouseEvent<HTMLButtonElement>) => {
-    event.preventDefault();
-    toast({ title: "Unavailable", description: "Voice notes are not available yet." });
-    setAudioBlob(null);
-    setAudioURL(null);
-    setRecordingTime(0);
-  };
+const handleSendRecording = (event: React.MouseEvent<HTMLButtonElement>) => {
+  event.preventDefault();
+  toast({ title: "Unavailable", description: "Voice notes are not available yet." });
+  setAudioBlob(null);
+  setAudioURL(null);
+  setRecordingTime(0);
+};
 ```
 
 - [ ] **Step 7: Rewrite `ChatRoom.tsx` for backend direct chats**
@@ -2759,6 +2791,7 @@ git commit -m "feat(chat): wire backend send, edit, delete, forward and read"
 ### Task 7: Legacy removal, isolated consumers, deferred empty states, and final gates
 
 **Files:**
+
 - Delete: `Frontend/services/Messages/index.ts`
 - Delete: `Frontend/services/Contacts/Contacts.ts`
 - Delete: `Frontend/lib/socket.ts`
@@ -2782,6 +2815,7 @@ git commit -m "feat(chat): wire backend send, edit, delete, forward and read"
 - Test: `Frontend/tests/chat/legacy-removal.test.tsx`
 
 **Interfaces:**
+
 - Consumes: public `@/features/chat` API, `shared/client/session`, `shared/client/socket`.
 - Produces: no legacy chat/message service imports; no `useSelectedChatRoom`/`useMessagesStore` consumers; deferred views render empty states.
 
@@ -2933,6 +2967,7 @@ useEffect(() => {
 - [ ] **Step 5: Stub deferred group/channel shells**
 
 In `Frontend/components/Groups/DeleteGroup.tsx`, `Frontend/components/Groups/LeaveGroup.tsx`, `Frontend/components/Channels/DeleteChannel.tsx`, and `Frontend/components/Channels/LeaveChannel.tsx`:
+
 - Remove the `useSelectedChatRoom` import and `const { setChatRoom } = useSelectedChatRoom();` line.
 - Replace each `setChatRoom(null);` call with `onClose();`.
 - Keep the existing dialog markup and legacy group/channel service calls unchanged.
@@ -2959,9 +2994,7 @@ Replace `Frontend/components/Contacts/ContactsList.tsx` with:
 "use client";
 
 export default function ContactsList() {
-  return (
-    <div className="p-4 text-center text-gray-500 dark:text-gray-400">No contacts found.</div>
-  );
+  return <div className="p-4 text-center text-gray-500 dark:text-gray-400">No contacts found.</div>;
 }
 ```
 
@@ -2996,15 +3029,15 @@ export default function ContactsList({
 In `Frontend/components/GlobalSearch/ContactsSearchBar.tsx`, remove `import { sendQuery } from "@/services/Contacts/Contacts";` and replace `handleSendQuery` with:
 
 ```ts
-  async function handleSendQuery() {
-    if (!query.trim()) return;
-    setIsLoading(true);
-    try {
-      onSearch({ users: [], groups: [], channels: [] });
-    } finally {
-      setIsLoading(false);
-    }
+async function handleSendQuery() {
+  if (!query.trim()) return;
+  setIsLoading(true);
+  try {
+    onSearch({ users: [], groups: [], channels: [] });
+  } finally {
+    setIsLoading(false);
   }
+}
 ```
 
 Leave the rest of the search-bar markup and its `SecondUser`/`GroupData`/`ChannelData` prop types unchanged.
@@ -3026,15 +3059,15 @@ Replace `Frontend/types/Message.d.ts` with only the presentational type:
 
 ```ts
 export type MessageType = {
-    text?: string | undefined;
-    imageUrl?: string[] | undefined;
-    createdAt?: string | undefined;
-    videoUrl?: string[] | undefined;
-    size?: string;
-    documentUrl?: string | undefined;
-    audioUrl?: string | undefined;
-    type: "message" | "announcement";
-    name?: string;
+  text?: string | undefined;
+  imageUrl?: string[] | undefined;
+  createdAt?: string | undefined;
+  videoUrl?: string[] | undefined;
+  size?: string;
+  documentUrl?: string | undefined;
+  audioUrl?: string | undefined;
+  type: "message" | "announcement";
+  name?: string;
 };
 ```
 
@@ -3045,6 +3078,7 @@ export { useBlockUsers, useIsFirstTimeChat, useWhoAmI };
 ```
 
 In `Frontend/types/user.ts`:
+
 - Set `WhoAmI.user.id` to `string` (already applied in Task 5).
 - Set `SecondUser.id` to `string`.
 - Delete `SelectedChatRoom`, `ChatRoom`, `ChannelGroupChatRoom`, `MyChats`, and the `MessageTypeBE` import.

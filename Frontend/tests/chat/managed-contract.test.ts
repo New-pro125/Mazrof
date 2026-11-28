@@ -25,7 +25,10 @@ describe("managed chat contracts", () => {
       members: ["alice01"],
     });
     expect(createGroupInputSchema.safeParse({ title: "", members: [] }).success).toBe(false);
-    expect(createGroupInputSchema.safeParse({ title: "Team", members: Array(257).fill("@alice01") }).success).toBe(false);
+    expect(
+      createGroupInputSchema.safeParse({ title: "Team", members: Array(257).fill("@alice01") })
+        .success,
+    ).toBe(false);
   });
 
   it("enforces add-member and mute input bounds", () => {

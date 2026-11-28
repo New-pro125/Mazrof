@@ -32,10 +32,12 @@ export type PollingTransport = SocketTransport & {
   sendMedia: (input: MediaSendInput) => Promise<void>;
 };
 
-export function createPollingTransport(options: {
-  chatIntervalMs?: number;
-  listIntervalMs?: number;
-} = {}): PollingTransport {
+export function createPollingTransport(
+  options: {
+    chatIntervalMs?: number;
+    listIntervalMs?: number;
+  } = {},
+): PollingTransport {
   const listeners = new Map<"message:receive", Set<(payload: Message) => void>>();
   const chatTimer = options.chatIntervalMs ?? 5000;
   const listTimer = options.listIntervalMs ?? 15000;

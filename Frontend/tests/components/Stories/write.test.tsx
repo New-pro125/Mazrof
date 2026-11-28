@@ -26,7 +26,7 @@ describe("CreateStoryWithText Component", () => {
 
   it("changes the text in the textarea when user types", () => {
     render(<CreateStoryWithText />);
-    
+
     const textArea = screen.getByPlaceholderText("Write your story here...");
     fireEvent.change(textArea, { target: { value: "Hello World" } });
 
@@ -35,9 +35,9 @@ describe("CreateStoryWithText Component", () => {
 
   it("submits the form successfully", async () => {
     (sendStory as jest.Mock).mockResolvedValueOnce({});
-    
+
     render(<CreateStoryWithText />);
-    
+
     const textArea = screen.getByPlaceholderText("Write your story here...");
     fireEvent.change(textArea, { target: { value: "This is a story" } });
 
@@ -45,12 +45,14 @@ describe("CreateStoryWithText Component", () => {
     fireEvent.click(submitButton);
 
     await waitFor(() => {
-      expect(sendStory).toHaveBeenCalledWith(expect.objectContaining({
-        content: "This is a story",
-        mediaType: "photo",
-        color: "blue",
-        storyMedia: undefined,
-      }));
+      expect(sendStory).toHaveBeenCalledWith(
+        expect.objectContaining({
+          content: "This is a story",
+          mediaType: "photo",
+          color: "blue",
+          storyMedia: undefined,
+        }),
+      );
     });
 
     expect(routerPushMock).toHaveBeenCalledWith("/stories");

@@ -37,7 +37,10 @@ describe("invite page", () => {
   });
 
   it("shows an error and does not navigate on failure", async () => {
-    mockJoin.mockResolvedValue({ ok: false, error: { code: "NOT_FOUND", message: "Invite expired" } });
+    mockJoin.mockResolvedValue({
+      ok: false,
+      error: { code: "NOT_FOUND", message: "Invite expired" },
+    });
     render(<InvitePage />);
     await userEvent.click(screen.getByRole("button", { name: "Join chat" }));
     expect(screen.getByText("Invite expired")).toBeInTheDocument();

@@ -34,18 +34,18 @@ Where those specs defer groups/channels, this slice defines the frontend integra
 All routes are under `/api/chats`, require bearer auth and verified email, and return the standard envelope.
 Every frontend call must use `backendFetch` with explicit `cache: "no-store"`.
 
-| Capability | Endpoint | Notes |
-| --- | --- | --- |
-| Create group | `POST /group` | `{ title, members: ref[] }`, max 256 refs |
-| Create channel | `POST /channel` | `{ title, description? }` |
-| Subscribe | `POST /:chatId/subscribe` | Channel only |
-| Visibility | `PATCH /:chatId/visibility` | `{ visibility: "private" \| "public" }`, owner |
-| Invite | `GET\|POST\|DELETE /:chatId/invite` | Metadata / issue-rotate / revoke, owner |
-| Join by invite | `POST /invite/:token/join` | Verified, authenticated user |
-| Members | `GET\|POST /:chatId/members`, `GET /:chatId/members/search` | Add by refs; search `q` 1–100 |
-| Member changes | `DELETE /:chatId/members/:userId`, `POST\|DELETE /:chatId/members/:userId/admin` | Owner-only remove/promote/demote |
-| Leave / delete | `POST /:chatId/leave`, `DELETE /:chatId` | Non-owner leave; owner delete |
-| Mute | `PATCH /:chatId/mute` | Preset `8h\|7d\|forever\|null`, caller-private |
+| Capability     | Endpoint                                                                         | Notes                                          |
+| -------------- | -------------------------------------------------------------------------------- | ---------------------------------------------- |
+| Create group   | `POST /group`                                                                    | `{ title, members: ref[] }`, max 256 refs      |
+| Create channel | `POST /channel`                                                                  | `{ title, description? }`                      |
+| Subscribe      | `POST /:chatId/subscribe`                                                        | Channel only                                   |
+| Visibility     | `PATCH /:chatId/visibility`                                                      | `{ visibility: "private" \| "public" }`, owner |
+| Invite         | `GET\|POST\|DELETE /:chatId/invite`                                              | Metadata / issue-rotate / revoke, owner        |
+| Join by invite | `POST /invite/:token/join`                                                       | Verified, authenticated user                   |
+| Members        | `GET\|POST /:chatId/members`, `GET /:chatId/members/search`                      | Add by refs; search `q` 1–100                  |
+| Member changes | `DELETE /:chatId/members/:userId`, `POST\|DELETE /:chatId/members/:userId/admin` | Owner-only remove/promote/demote               |
+| Leave / delete | `POST /:chatId/leave`, `DELETE /:chatId`                                         | Non-owner leave; owner delete                  |
+| Mute           | `PATCH /:chatId/mute`                                                            | Preset `8h\|7d\|forever\|null`, caller-private |
 
 Shared messaging endpoints already integrated for direct chats (`GET /:chatId/messages`,
 `POST /:chatId/messages`, media upload/send, `POST /:chatId/read`, `GET /`) apply to groups and channels
@@ -74,14 +74,14 @@ top-level posts; subscribers may reply via `replyToMessageId` but cannot create 
 
 One managed-chat subsystem inside `features/chat/`:
 
-| Layer | Location | Responsibility |
-| --- | --- | --- |
-| Contract | `features/chat/contract/managed-chat.dto.ts`, `managed-chat.inputs.ts` | DTO/input Zod schemas mirroring backend fields |
-| Domain | `features/chat/domain/managed-chat.ts` | UUID-typed `Member`, `InviteMeta`, `InviteIssue`, `MuteSetting`, `MemberRef` |
-| Mapper | `features/chat/contract/managed-chat.mapper.ts` | DTO → domain conversion |
-| Server | `features/chat/server/managed-chats.ts` | Gateway/query/command functions over `backendFetch` |
-| Actions | `features/chat/actions/managed-chats.ts` | `"use server"` action wrappers returning `ActionResult` |
-| Client | `features/chat/client/managed-chats.ts` | Hooks calling actions and reconciling the chat store |
+| Layer    | Location                                                               | Responsibility                                                               |
+| -------- | ---------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| Contract | `features/chat/contract/managed-chat.dto.ts`, `managed-chat.inputs.ts` | DTO/input Zod schemas mirroring backend fields                               |
+| Domain   | `features/chat/domain/managed-chat.ts`                                 | UUID-typed `Member`, `InviteMeta`, `InviteIssue`, `MuteSetting`, `MemberRef` |
+| Mapper   | `features/chat/contract/managed-chat.mapper.ts`                        | DTO → domain conversion                                                      |
+| Server   | `features/chat/server/managed-chats.ts`                                | Gateway/query/command functions over `backendFetch`                          |
+| Actions  | `features/chat/actions/managed-chats.ts`                               | `"use server"` action wrappers returning `ActionResult`                      |
+| Client   | `features/chat/client/managed-chats.ts`                                | Hooks calling actions and reconciling the chat store                         |
 
 The shared chat store, `useChats`, `useMessages`, `useChatActions`, `ChatSyncProvider`, and
 `polling-transport.ts` remain the single owners of chat list, history, optimistic writes, read state, and
@@ -104,19 +104,19 @@ transport or a second message cache.
 
 `features/chat/server/managed-chats.ts` exposes one function per endpoint in §4.1, each unwrapping the envelope and passing `cache: "no-store"`. `features/chat/actions/managed-chats.ts` exports:
 
-| Action | Arguments | Result data |
-| --- | --- | --- |
-| `createGroupAction` | `{ title, members: MemberRef[] }` | `Chat` |
-| `createChannelAction` | `{ title, description? }` | `Chat` |
-| `subscribeChannelAction` | `chatId` | `Chat` |
-| `setVisibilityAction` | `chatId, visibility` | `Chat` |
-| `getInviteAction` / `issueInviteAction` / `revokeInviteAction` | `chatId` | `InviteMeta` / `InviteIssue` / `void` |
-| `joinByInviteAction` | `token` | `Chat` |
-| `listMembersAction` / `searchMembersAction` | `chatId` / `chatId, query` | `Member[]` |
-| `addMembersAction` / `removeMemberAction` | `chatId, refs` / `chatId, userId` | `Member[]` / `void` |
-| `setMemberRoleAction` | `chatId, userId, promote: boolean` | `Member` |
-| `leaveChatAction` / `deleteChatAction` | `chatId` | `void` |
-| `setChatMuteAction` | `chatId, preset` | `MuteSetting` |
+| Action                                                         | Arguments                          | Result data                           |
+| -------------------------------------------------------------- | ---------------------------------- | ------------------------------------- |
+| `createGroupAction`                                            | `{ title, members: MemberRef[] }`  | `Chat`                                |
+| `createChannelAction`                                          | `{ title, description? }`          | `Chat`                                |
+| `subscribeChannelAction`                                       | `chatId`                           | `Chat`                                |
+| `setVisibilityAction`                                          | `chatId, visibility`               | `Chat`                                |
+| `getInviteAction` / `issueInviteAction` / `revokeInviteAction` | `chatId`                           | `InviteMeta` / `InviteIssue` / `void` |
+| `joinByInviteAction`                                           | `token`                            | `Chat`                                |
+| `listMembersAction` / `searchMembersAction`                    | `chatId` / `chatId, query`         | `Member[]`                            |
+| `addMembersAction` / `removeMemberAction`                      | `chatId, refs` / `chatId, userId`  | `Member[]` / `void`                   |
+| `setMemberRoleAction`                                          | `chatId, userId, promote: boolean` | `Member`                              |
+| `leaveChatAction` / `deleteChatAction`                         | `chatId`                           | `void`                                |
+| `setChatMuteAction`                                            | `chatId, preset`                   | `MuteSetting`                         |
 
 Actions use the existing `toActionError` mapping and session-expiry handling from `features/chat`.
 
@@ -172,15 +172,15 @@ TDD per task, with these layers:
 
 ## 13. Risks and mitigations
 
-| Risk | Mitigation |
-| --- | --- |
-| No backend rename/description endpoint | Settings UI exposes only implemented capabilities; no local-only persistence illusion. |
-| No global user search | UUID/`@username` ref input mirrors backend `groupMemberRefSchema`; validate locally. |
-| Channel posting permission mismatch | UI derives composer mode from member role; backend remains authoritative and errors are surfaced. |
-| Open redirect via `next` | Strict relative-path validation plus httpOnly cookie; tests for absolute/protocol-relative values. |
-| Legacy test churn | Preserve selectors and rewrite only assertions tied to placeholders or deleted services. |
-| Second cache/transport accidentally introduced | Managed hooks reuse `features/chat` store and transport; boundary tests assert no new singleton. |
-| Unverified-email errors on management actions | Envelope error mapping surfaces `EMAIL_NOT_VERIFIED` through the existing action error path. |
+| Risk                                           | Mitigation                                                                                         |
+| ---------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| No backend rename/description endpoint         | Settings UI exposes only implemented capabilities; no local-only persistence illusion.             |
+| No global user search                          | UUID/`@username` ref input mirrors backend `groupMemberRefSchema`; validate locally.               |
+| Channel posting permission mismatch            | UI derives composer mode from member role; backend remains authoritative and errors are surfaced.  |
+| Open redirect via `next`                       | Strict relative-path validation plus httpOnly cookie; tests for absolute/protocol-relative values. |
+| Legacy test churn                              | Preserve selectors and rewrite only assertions tied to placeholders or deleted services.           |
+| Second cache/transport accidentally introduced | Managed hooks reuse `features/chat` store and transport; boundary tests assert no new singleton.   |
+| Unverified-email errors on management actions  | Envelope error mapping surfaces `EMAIL_NOT_VERIFIED` through the existing action error path.       |
 
 ## 14. Planning constraints
 

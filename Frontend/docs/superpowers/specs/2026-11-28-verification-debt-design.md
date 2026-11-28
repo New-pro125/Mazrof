@@ -85,15 +85,15 @@ Full lint reports `import/no-restricted-paths` violations where app/legacy compo
 
 The refactor is done only when all of these pass from `Frontend/`:
 
-| Gate | Command | Notes |
-| --- | --- | --- |
-| Tests | `npm test -- --runInBand --silent` | Existing acceptance gate. |
-| Scoped lint | `npm run lint` | Existing `next lint --dir tests`. |
-| Scoped typecheck | `npm run typecheck` | Tests-only config, after shims are removed. |
-| Full lint | `npm run lint:full` | Expanded to all source directories listed in §6.2. |
-| Full typecheck | `npm run typecheck:full` | Root config with Cypress excluded and Jest/Node types. |
-| Format | `npm run format:check` | In scope by explicit user decision. |
-| Build | `npm run build` | With build-time lint/type checks enabled. |
+| Gate             | Command                            | Notes                                                  |
+| ---------------- | ---------------------------------- | ------------------------------------------------------ |
+| Tests            | `npm test -- --runInBand --silent` | Existing acceptance gate.                              |
+| Scoped lint      | `npm run lint`                     | Existing `next lint --dir tests`.                      |
+| Scoped typecheck | `npm run typecheck`                | Tests-only config, after shims are removed.            |
+| Full lint        | `npm run lint:full`                | Expanded to all source directories listed in §6.2.     |
+| Full typecheck   | `npm run typecheck:full`           | Root config with Cypress excluded and Jest/Node types. |
+| Format           | `npm run format:check`             | In scope by explicit user decision.                    |
+| Build            | `npm run build`                    | With build-time lint/type checks enabled.              |
 
 ## 6. Design
 
@@ -161,13 +161,13 @@ The refactor is done only when all of these pass from `Frontend/`:
 
 ## 8. Risks and mitigations
 
-| Risk | Mitigation |
-| --- | --- |
-| ESLint auto-fix touches many files. | Run fix in a dedicated change set; review diff; keep no behavior edits mixed into mechanical fixes. |
-| Prettier sweep is large. | Run once after other edits; confirm only formatting changes; verify all tests afterward. |
-| New public exports leak server-only code into client barrel. | Export only client-safe domain/contract/hook symbols; `lint:full` and `next build` must pass. |
-| Hook dependency fixes change behavior. | Fix at the source with behavior-preserving dependencies; no disable comments. |
-| Unrelated user changes exist in the working tree. | Record them before starting; stage/commit only exact paths from this slice. |
+| Risk                                                         | Mitigation                                                                                          |
+| ------------------------------------------------------------ | --------------------------------------------------------------------------------------------------- |
+| ESLint auto-fix touches many files.                          | Run fix in a dedicated change set; review diff; keep no behavior edits mixed into mechanical fixes. |
+| Prettier sweep is large.                                     | Run once after other edits; confirm only formatting changes; verify all tests afterward.            |
+| New public exports leak server-only code into client barrel. | Export only client-safe domain/contract/hook symbols; `lint:full` and `next build` must pass.       |
+| Hook dependency fixes change behavior.                       | Fix at the source with behavior-preserving dependencies; no disable comments.                       |
+| Unrelated user changes exist in the working tree.            | Record them before starting; stage/commit only exact paths from this slice.                         |
 
 ## 9. Decision log
 

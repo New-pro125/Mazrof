@@ -127,5 +127,4 @@ describe("ViewStories Component", () => {
     // Check that we're back to the first story
     expect(screen.getByText("Story 1")).toBeInTheDocument();
   });
-  
 });

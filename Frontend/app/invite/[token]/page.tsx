@@ -34,7 +34,11 @@ export default function InvitePage() {
       <Button onClick={onJoin} disabled={pending} data-test="invite-join">
         {pending ? "Joining..." : "Join chat"}
       </Button>
-      {error && <p className="text-sm text-red-500" data-test="invite-error">{error}</p>}
+      {error && (
+        <p className="text-sm text-red-500" data-test="invite-error">
+          {error}
+        </p>
+      )}
     </main>
   );
 }

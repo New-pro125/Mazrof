@@ -1,7 +1,13 @@
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 
-import GlobalSearchSideBar from "@/components/GlobalSearch/GlobalSearchSideBar"; 
-import { Contact, DarkMode, SetDarkMode, SetShowGlobalSearch, ShowGlobalSearch } from "@/types/SideBar";
+import GlobalSearchSideBar from "@/components/GlobalSearch/GlobalSearchSideBar";
+import {
+  Contact,
+  DarkMode,
+  SetDarkMode,
+  SetShowGlobalSearch,
+  ShowGlobalSearch,
+} from "@/types/SideBar";
 
 // Mock ContactsList and ContactsSearchBar components
 jest.mock("../../../components/GlobalSearch/ContactsList", () => ({
@@ -46,11 +52,10 @@ describe("GlobalSearchSideBar", () => {
 
     // Trigger the onSearch callback with the mock data
     mockOnSearch(mockContacts);
-    
+
     // Verify that the groupedContacts state is updated with the mock data
     await waitFor(() => {
       expect(mockOnSearch).toHaveBeenCalledWith(mockContacts);
     });
   });
-
 });

@@ -2,7 +2,13 @@ import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { useRouter } from "next/navigation";
 
 import ChatsSearchBar from "@/components/SideBar/ChatsSearchBar";
-import { SetDarkMode, SetShowContacts, ShowContacts, SetShowGlobalSearch, ShowGlobalSearch } from "@/types/SideBar";
+import {
+  SetDarkMode,
+  SetShowContacts,
+  ShowContacts,
+  SetShowGlobalSearch,
+  ShowGlobalSearch,
+} from "@/types/SideBar";
 
 // Mocking Next.js router
 jest.mock("next/navigation", () => ({

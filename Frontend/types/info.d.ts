@@ -1,4 +1,4 @@
 export type ShowInfo = {
-    isShown: boolean;
-    setIsShown: (arg: boolean) => void;
+  isShown: boolean;
+  setIsShown: (arg: boolean) => void;
 };

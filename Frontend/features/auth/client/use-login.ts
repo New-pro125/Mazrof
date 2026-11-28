@@ -7,9 +7,10 @@ import type { MfaChallenge, SessionUser } from "../domain/session";
 
 import { useOtpStore } from "./otp-store";
 
-type LoginSubmit = (
-  values: { email: string; password: string }
-) => Promise<ActionResult<SessionUser | MfaChallenge>>;
+type LoginSubmit = (values: {
+  email: string;
+  password: string;
+}) => Promise<ActionResult<SessionUser | MfaChallenge>>;
 
 export function useLogin(): LoginSubmit {
   const setOTPContext = useOtpStore((state) => state.setOTPContext);

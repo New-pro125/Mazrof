@@ -79,7 +79,9 @@ export const useChatStore = create<ChatStore>((set, get) => ({
   setCursor: (chatId, cursor) =>
     set((state) => ({ cursorByChat: { ...state.cursorByChat, [chatId]: cursor } })),
   setWatermark: (watermark) =>
-    set((state) => ({ watermarkByChat: { ...state.watermarkByChat, [watermark.chatId]: watermark } })),
+    set((state) => ({
+      watermarkByChat: { ...state.watermarkByChat, [watermark.chatId]: watermark },
+    })),
   getChat: (chatId) => get().chats.find((chat) => chat.id === chatId),
   getMessages: (chatId) => get().messagesByChat[chatId] ?? [],
 }));

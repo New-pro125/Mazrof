@@ -1,17 +1,17 @@
-type statusType = "fail" | "success"|"error";
+type statusType = "fail" | "success" | "error";
 type failResponse = {
-    message: string;
+  message: string;
+  status: statusType;
+  stack: "string";
+  error: {
+    statusCode: number;
     status: statusType;
-    stack: "string";
-    error: {
-        statusCode: number;
-        status: statusType;
-        isOperational: boolean;
-    };
+    isOperational: boolean;
+  };
 };
 type successResponse<T> = {
-    status: statusType;
-    data: T;
+  status: statusType;
+  data: T;
 };
 
 export type genericResponse<T> = failResponse | successResponse<T>;

@@ -1,4 +1,8 @@
-import { createGroupAction, joinByInviteAction, setChatMuteAction } from "@/features/chat/actions/managed-chats";
+import {
+  createGroupAction,
+  joinByInviteAction,
+  setChatMuteAction,
+} from "@/features/chat/actions/managed-chats";
 import { postCreateGroup, postJoinInvite, patchMute } from "@/features/chat/server/managed-chats";
 import { AppError } from "@/shared/lib/errors";
 
@@ -30,7 +34,9 @@ describe("managed chat actions", () => {
   });
 
   it("maps unauthorized invite failures without token details", async () => {
-    (postJoinInvite as jest.Mock).mockRejectedValue(new AppError("UNAUTHORIZED", "Login required", 401));
+    (postJoinInvite as jest.Mock).mockRejectedValue(
+      new AppError("UNAUTHORIZED", "Login required", 401),
+    );
     const result = await joinByInviteAction({ token: "tok" });
     expect(result.ok).toBe(false);
     if ("error" in result) {

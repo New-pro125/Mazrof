@@ -38,12 +38,14 @@ These five inputs/failure modes are not fully exercised by any single task's hap
 ### Task 1: Freeze current behavior and repair stale tests
 
 **Files:**
+
 - Create: `tests/auth/characterization.test.tsx`
 - Modify: `tests/utils/apihandler.test.ts:50-80`
 - Modify: `tests/components/SideBar/ChatsList.test.tsx`, `tests/components/Contacts/ContactsList.test.tsx`, `tests/components/GlobalSearch/ContactsList.test.tsx` (stale store mocks)
 - Modify: `package.json:5-17`
 
 **Interfaces:**
+
 - Consumes: current legacy components/services.
 - Produces: a green baseline test suite and `npm run typecheck`, `npm run format`, `npm run format:check` scripts.
 
@@ -81,7 +83,7 @@ describe("auth UI characterization (DOM must not change)", () => {
     render(
       <LoginForm>
         <Oauth operation="Login" />
-      </LoginForm>
+      </LoginForm>,
     );
     expect(screen.getByTestId("email")).toHaveAttribute("data-test", "login-email");
     expect(screen.getByTestId("password")).toHaveAttribute("data-test", "login-password");
@@ -96,7 +98,7 @@ describe("auth UI characterization (DOM must not change)", () => {
     render(
       <SignUpForm>
         <Oauth operation="Sign up" />
-      </SignUpForm>
+      </SignUpForm>,
     );
     for (const id of ["name", "username", "email", "password", "repeatPassword"]) {
       expect(screen.getByTestId(id)).toBeInTheDocument();
@@ -115,7 +117,7 @@ describe("auth UI characterization (DOM must not change)", () => {
     render(
       <LoginForm>
         <Oauth operation="Login" />
-      </LoginForm>
+      </LoginForm>,
     );
     await userEvent.type(screen.getByTestId("email"), "example@");
     await userEvent.click(screen.getByRole("button", { name: "Login" }));
@@ -208,12 +210,14 @@ Commit: `git add tests package.json && git commit -m "test: characterize auth UI
 ### Task 2: Seed `shared/lib` and `shared/config`
 
 **Files:**
+
 - Create: `shared/lib/action-result.ts`, `shared/lib/errors.ts`, `shared/lib/session.ts`
 - Move: `lib/utils.ts` → `shared/lib/utils.ts`
 - Create: `shared/config/env.ts`
 - Create: `tests/shared/env.test.ts`, `tests/shared/errors.test.ts`
 
 **Interfaces:**
+
 - Consumes: nothing (foundation).
 - Produces: `ActionResult<T>`, `ActionError`, `AppError`/`ContractError`/`HttpError`/`UnauthorizedError`, `SessionUser`, `publicConfig.apiBaseUrl`, `cn`.
 
@@ -221,12 +225,7 @@ Commit: `git add tests package.json && git commit -m "test: characterize auth UI
 
 ```ts
 // tests/shared/errors.test.ts
-import {
-  AppError,
-  ContractError,
-  HttpError,
-  UnauthorizedError,
-} from "@/shared/lib/errors";
+import { AppError, ContractError, HttpError, UnauthorizedError } from "@/shared/lib/errors";
 
 describe("typed errors", () => {
   it("carries code and status", () => {
@@ -238,7 +237,9 @@ describe("typed errors", () => {
     expect(new AppError("X", "x", 500)).toBeInstanceOf(Error);
     expect(new ContractError()).toMatchObject({ code: "CONTRACT_ERROR" });
     expect(new UnauthorizedError()).toMatchObject({ code: "UNAUTHORIZED", status: 401 });
-    expect(new HttpError("VALIDATION_ERROR", "bad", 400, [{ path: "email", message: "invalid" }])).toMatchObject({
+    expect(
+      new HttpError("VALIDATION_ERROR", "bad", 400, [{ path: "email", message: "invalid" }]),
+    ).toMatchObject({
       details: [{ path: "email", message: "invalid" }],
     });
   });
@@ -341,7 +342,7 @@ export class AppError extends Error {
     public readonly code: string,
     message: string,
     public readonly status = 500,
-    public readonly details?: unknown
+    public readonly details?: unknown,
   ) {
     super(message);
     this.name = "AppError";
@@ -356,7 +357,10 @@ export class HttpError extends AppError {
 }
 
 export class ContractError extends AppError {
-  constructor(message = "Invalid API response", public readonly issues: unknown = null) {
+  constructor(
+    message = "Invalid API response",
+    public readonly issues: unknown = null,
+  ) {
     super("CONTRACT_ERROR", message, 500);
     this.name = "ContractError";
   }
@@ -412,6 +416,7 @@ Verify no remaining references:
 ```bash
 grep -r '@/lib/utils' --include='*.ts' --include='*.tsx' . --exclude-dir=node_modules --exclude-dir=.next
 ```
+
 Expected: no output.
 
 - [ ] **Step 5: Run tests and commit**
@@ -425,10 +430,12 @@ Commit: `git add shared tests package.json && git commit -m "refactor: seed shar
 ### Task 3: Seed server HTTP and the cookie-backed session bridge
 
 **Files:**
+
 - Create: `shared/server/env.ts`, `shared/server/http.ts`, `shared/server/auth.ts`
 - Create: `tests/shared/server-http.test.ts`, `tests/shared/server-auth.test.ts`
 
 **Interfaces:**
+
 - Consumes: `publicConfig`, typed errors, `SessionUser` from Task 2.
 - Produces: `backendFetch<T>(path, { cache, token?, ...init })`, `getSession()`, `requireSession()`, `setSessionCookies(tokens)`, `clearSessionCookies()`, `SESSION_COOKIES`, `IssuedTokens`.
 
@@ -488,15 +495,15 @@ describe("backendFetch", () => {
         cache: "no-store",
         method: "POST",
         body: JSON.stringify({ email: "a@b.test" }),
-      })
+      }),
     ).resolves.toEqual({ data: null, message: "If the email is registered..." });
   });
 
   it("returns null for 204 responses", async () => {
     (fetch as jest.Mock).mockResolvedValue({ ok: true, status: 204, json: jest.fn() });
-    await expect(
-      backendFetchEnvelope("/api/auth/logout", { cache: "no-store" })
-    ).resolves.toEqual({ data: null });
+    await expect(backendFetchEnvelope("/api/auth/logout", { cache: "no-store" })).resolves.toEqual({
+      data: null,
+    });
     await expect(backendFetch("/api/auth/logout", { cache: "no-store" })).resolves.toBeNull();
   });
 
@@ -507,7 +514,7 @@ describe("backendFetch", () => {
       json: async () => ({ success: false, error: { code: "UNAUTHORIZED", message: "no" } }),
     });
     await expect(backendFetch("/api/auth/me", { cache: "no-store" })).rejects.toBeInstanceOf(
-      UnauthorizedError
+      UnauthorizedError,
     );
 
     (fetch as jest.Mock).mockResolvedValueOnce({
@@ -707,7 +714,7 @@ export type BackendResponse<T> = { data: T | null; message?: string };
 
 export async function backendFetchEnvelope<T>(
   path: string,
-  { cache, token, ...init }: BackendFetchOptions
+  { cache, token, ...init }: BackendFetchOptions,
 ): Promise<BackendResponse<T>> {
   const headers = new Headers(init.headers);
   headers.set("Accept", "application/json");
@@ -735,17 +742,14 @@ export async function backendFetchEnvelope<T>(
       payload?.error?.code ?? "HTTP_ERROR",
       message,
       response.status,
-      payload?.error?.details
+      payload?.error?.details,
     );
   }
 
   return { data: (payload.data ?? null) as T | null, message: payload.message };
 }
 
-export async function backendFetch<T>(
-  path: string,
-  options: BackendFetchOptions
-): Promise<T> {
+export async function backendFetch<T>(path: string, options: BackendFetchOptions): Promise<T> {
   const { data } = await backendFetchEnvelope<T>(path, options);
   return data as T;
 }
@@ -830,7 +834,10 @@ export const getSession = cache(async (): Promise<SessionUser | null> => {
   if (!accessToken) return null;
 
   try {
-    return await backendFetch<SessionUser>("/api/auth/me", { cache: "no-store", token: accessToken });
+    return await backendFetch<SessionUser>("/api/auth/me", {
+      cache: "no-store",
+      token: accessToken,
+    });
   } catch (error) {
     if (error instanceof UnauthorizedError || (error as { status?: number }).status === 401) {
       const tokens = await refreshSession();
@@ -869,12 +876,14 @@ Commit: `git add shared tests && git commit -m "refactor: add backendFetch and c
 ### Task 4: Seed `shared/client` (http, session, socket adapter, keys)
 
 **Files:**
+
 - Create: `shared/client/http.ts`, `shared/client/session.tsx`, `shared/client/socket.ts`
 - Move: `lib/encryption.ts` → `shared/client/keys.ts`; `hooks/use-toast.ts` → `shared/ui/use-toast.ts`; `components/ui/toast.tsx` → `shared/ui/toast.tsx`
 - Create: `tests/shared/client-socket.test.ts`
 - Modify: all imports of `@/hooks/use-toast`, `@/components/ui/toast` and `@/lib/encryption`
 
 **Interfaces:**
+
 - Consumes: `publicConfig`, `SessionUser`.
 - Produces: `clientFetch<T>(path, init)`, `useSession()`, `getSocket()`, `setSocketTransport()`, `createDisconnectedTransport()`, `ChatSocketEvents`, `SocketTransport`, `generateKeyPair()`, `toast()` and `useToast()` from `@/shared/ui/use-toast`. The toast hook lives in `shared/ui` because it owns Radix toast types; `shared/client` must not import `shared/ui`.
 
@@ -882,11 +891,7 @@ Commit: `git add shared tests && git commit -m "refactor: add backendFetch and c
 
 ```ts
 // tests/shared/client-socket.test.ts
-import {
-  createDisconnectedTransport,
-  getSocket,
-  setSocketTransport,
-} from "@/shared/client/socket";
+import { createDisconnectedTransport, getSocket, setSocketTransport } from "@/shared/client/socket";
 
 describe("typed socket adapter", () => {
   afterEach(() => setSocketTransport(createDisconnectedTransport()));
@@ -959,7 +964,7 @@ export type SocketTransport = {
   emit: <K extends keyof ChatSocketEvents>(event: K, payload: ChatSocketEvents[K]) => void;
   on: <K extends keyof ChatSocketEvents>(
     event: K,
-    handler: (payload: ChatSocketEvents[K]) => void
+    handler: (payload: ChatSocketEvents[K]) => void,
   ) => () => void;
 };
 
@@ -1049,6 +1054,7 @@ Verify no stale imports remain:
 ```bash
 grep -r -e '@/hooks/use-toast' -e '@/components/ui/toast' -e '@/lib/encryption' --include='*.ts' --include='*.tsx' . --exclude-dir=node_modules --exclude-dir=.next
 ```
+
 Expected: no output.
 
 - [ ] **Step 5: Run tests and commit**
@@ -1070,11 +1076,13 @@ Commit: `git add shared tests components hooks lib && git commit -m "refactor: s
 ### Task 5: Move design-system primitives into `shared/ui`
 
 **Files:**
+
 - Move: `components/ui/*` → `shared/ui/*`
 - Create: `shared/ui/auth-icons.tsx`
 - Modify: `features/auth` components do not exist yet; update legacy imports of `@/components/ui/`
 
 **Interfaces:**
+
 - Consumes: Radix/cva wrappers in `components/ui`.
 - Produces: `@/shared/ui/*` wrappers and `@/shared/ui/auth-icons` exporting `EyeIcon`, `EyeOffIcon`, `CheckIcon`, `ChevronUpDownIcon`, `GitHubIcon` and `GoogleIcon`.
 
@@ -1135,12 +1143,14 @@ Commit: `git add shared components && git commit -m "refactor: move UI primitive
 ### Task 6: Build `features/auth/domain` and `contract`
 
 **Files:**
+
 - Create: `features/auth/domain/session.ts`
 - Create: `features/auth/contract/session.dto.ts`, `features/auth/contract/session.mapper.ts`, `features/auth/contract/register.inputs.ts`, `features/auth/contract/login.inputs.ts`, `features/auth/contract/otp.inputs.ts`, `features/auth/contract/password.inputs.ts`
 - Create: `tests/auth/contract.test.ts`
 - Modify: `.eslintrc.cjs` (filename ignore for contract suffixes)
 
 **Interfaces:**
+
 - Consumes: zod 3, `SessionUser` from `shared/lib/session`.
 - Produces: `AuthResult`, `MfaChallenge`, `SessionUser`, `toDomainUser`, `toDomainUserFromShared`, `toRegisterBody`, `toProfilePatchBody`, `registerInputSchema` + `RegisterInput`, `registerActionInputSchema`, `loginInputSchema` + `LoginInput`, `otpInputSchema`, `verifyMfaInputSchema`, `forgotPasswordInputSchema`, `resetPasswordInputSchema`.
 
@@ -1222,16 +1232,18 @@ describe("auth contract", () => {
         phoneNumber: "+201090423433",
         password: "Valid@1234",
         repeatPassword: "Valid@1234",
-      }).success
+      }).success,
     ).toBe(false);
-    expect(registerInputSchema.safeParse({
-      name: "Alice",
-      username: "alice01",
-      email: "a@b.test",
-      phoneNumber: "+201090423433",
-      password: "short",
-      repeatPassword: "short",
-    }).success).toBe(false);
+    expect(
+      registerInputSchema.safeParse({
+        name: "Alice",
+        username: "alice01",
+        email: "a@b.test",
+        phoneNumber: "+201090423433",
+        password: "short",
+        repeatPassword: "short",
+      }).success,
+    ).toBe(false);
     expect(otpInputSchema.safeParse({ code: "12345" }).success).toBe(false);
     expect(otpInputSchema.safeParse({ code: "123456" }).success).toBe(true);
   });
@@ -1278,7 +1290,9 @@ import { z } from "zod";
 
 export const authenticatedUserDtoSchema = z
   .object({
-    id: z.string().regex(/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i),
+    id: z
+      .string()
+      .regex(/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i),
     email: z.string().email(),
     displayName: z.string().min(1),
     createdAt: z.string(),
@@ -1345,21 +1359,17 @@ export function toDomainUserFromShared(user: SharedSessionUser): SessionUser {
 // features/auth/contract/register.inputs.ts
 import { z } from "zod";
 
-const registerFields = z
-  .object({
-    name: z.string().min(3).max(100),
-    username: z
-      .string()
-      .regex(/^[a-z][a-z0-9_]{4,31}$/, {
-        message: "Username must be 5-32 lowercase letters, numbers or underscores and start with a letter",
-      }),
-    email: z.string().email(),
-    phoneNumber: z
-      .string()
-      .regex(/^\+[1-9]\d{7,14}$/, { message: "Invalid phone number" }),
-    password: z.string().min(12, { message: "Password must be at least 12 characters" }).max(128),
-    repeatPassword: z.string(),
-  });
+const registerFields = z.object({
+  name: z.string().min(3).max(100),
+  username: z.string().regex(/^[a-z][a-z0-9_]{4,31}$/, {
+    message:
+      "Username must be 5-32 lowercase letters, numbers or underscores and start with a letter",
+  }),
+  email: z.string().email(),
+  phoneNumber: z.string().regex(/^\+[1-9]\d{7,14}$/, { message: "Invalid phone number" }),
+  password: z.string().min(12, { message: "Password must be at least 12 characters" }).max(128),
+  repeatPassword: z.string(),
+});
 
 const matchesPasswords = <T extends { password: string; repeatPassword: string }>(data: T) =>
   data.password === data.repeatPassword;
@@ -1454,10 +1464,12 @@ Commit: `git add .eslintrc.cjs features/auth tests/auth && git commit -m "feat(a
 ### Task 7: Build `features/auth/server` (gateway, cache, queries, commands)
 
 **Files:**
+
 - Create: `features/auth/server/gateway.ts`, `features/auth/server/cache.ts`, `features/auth/server/queries.ts`, `features/auth/server/commands.ts`
 - Create: `tests/auth/server.test.ts`
 
 **Interfaces:**
+
 - Consumes: `backendFetch`, `backendFetchEnvelope`, `ContractError`, DTO schemas/mappers, `RegisterActionInput`.
 - Produces: `registerUser` (register + profile patch), `loginWithPassword`, `verifyEmailCode`, `resendVerificationEmail`, `forgotPassword`, `resetPassword`, `verifyMfaCode`, `logoutUser`, `exchangeOAuthCode`, `getViewer`, `invalidateAuth`.
 
@@ -1487,7 +1499,12 @@ jest.mock("@/shared/server/auth", () => ({
 
 import { backendFetch, backendFetchEnvelope } from "@/shared/server/http";
 import { ContractError } from "@/shared/lib/errors";
-import { forgotPassword, loginWithPassword, logoutUser, registerUser } from "@/features/auth/server/gateway";
+import {
+  forgotPassword,
+  loginWithPassword,
+  logoutUser,
+  registerUser,
+} from "@/features/auth/server/gateway";
 import { getViewer } from "@/features/auth/server/queries";
 import { invalidateAuth } from "@/features/auth/server/cache";
 
@@ -1567,9 +1584,9 @@ describe("auth gateway", () => {
 
   it("throws ContractError for malformed responses", async () => {
     (backendFetch as jest.Mock).mockResolvedValue({ user: { id: 1 }, tokens });
-    await expect(loginWithPassword({ email: "a@b.test", password: "Valid@1234" })).rejects.toBeInstanceOf(
-      ContractError
-    );
+    await expect(
+      loginWithPassword({ email: "a@b.test", password: "Valid@1234" }),
+    ).rejects.toBeInstanceOf(ContractError);
   });
 
   it("invalidates the current-user tag with the user id", async () => {
@@ -1597,7 +1614,7 @@ describe("auth gateway", () => {
       message: "If the email is registered, a reset code has been sent.",
     });
     await expect(forgotPassword("a@b.test")).resolves.toBe(
-      "If the email is registered, a reset code has been sent."
+      "If the email is registered, a reset code has been sent.",
     );
   });
 
@@ -1663,7 +1680,7 @@ export async function registerUser(input: RegisterInput): Promise<AuthResult> {
       method: "PATCH",
       token: parsed.tokens.accessToken,
       body: JSON.stringify(toProfilePatchBody(input)),
-    })
+    }),
   );
   return { user: toDomainUser(profile), tokens: parsed.tokens };
 }
@@ -1859,10 +1876,12 @@ Commit: `git add features/auth tests/auth && git commit -m "feat(auth): add serv
 ### Task 8: Add `"use server"` actions
 
 **Files:**
+
 - Create: `features/auth/actions/login.ts`, `register.ts`, `verification.ts`, `password.ts`, `session.ts`, `oauth.ts`
 - Create: `tests/auth/actions.test.ts`
 
 **Interfaces:**
+
 - Consumes: command functions from Task 7, `getAccessToken`/`getRefreshToken`/`setSessionCookies`/`clearSessionCookies`, `toActionError`, `invalidateAuth`.
 - Produces: `loginAction`, `registerAction`, `verifyEmailAction`, `verifyMfaAction`, `resendVerificationAction`, `forgotPasswordAction`, `resetPasswordAction`, `logoutAction`, `getViewerAction`, `exchangeOAuthCodeAction`.
 
@@ -1928,7 +1947,10 @@ describe("auth actions", () => {
   });
 
   it("sets cookies and invalidates the tag on successful login", async () => {
-    (require("@/features/auth/server/commands").login as jest.Mock).mockResolvedValue({ user, tokens });
+    (require("@/features/auth/server/commands").login as jest.Mock).mockResolvedValue({
+      user,
+      tokens,
+    });
     const result = await loginAction({ email: "a@b.test", password: "Valid@1234" });
     expect(result.ok).toBe(true);
     expect(setSessionCookies).toHaveBeenCalledWith(tokens);
@@ -1937,12 +1959,13 @@ describe("auth actions", () => {
 
   it("surfaces backend field validation for register (Review Focus #3)", async () => {
     (register as jest.Mock).mockRejectedValue(
-      new HttpError(
-        "VALIDATION_ERROR",
-        "Invalid request",
-        400,
-        [{ path: "username", message: "Username must be 5-32 lowercase letters, numbers or underscores and start with a letter" }]
-      )
+      new HttpError("VALIDATION_ERROR", "Invalid request", 400, [
+        {
+          path: "username",
+          message:
+            "Username must be 5-32 lowercase letters, numbers or underscores and start with a letter",
+        },
+      ]),
     );
     const result = await registerAction({
       name: "Alice",
@@ -1964,7 +1987,7 @@ describe("auth actions", () => {
 
   it("returns a typed error result for failed login", async () => {
     (require("@/features/auth/server/commands").login as jest.Mock).mockRejectedValue(
-      new HttpError("INVALID_CREDENTIALS", "Email or password is incorrect", 401)
+      new HttpError("INVALID_CREDENTIALS", "Email or password is incorrect", 401),
     );
     const result = await loginAction({ email: "a@b.test", password: "Valid@1234" });
     expect(result.ok).toBe(false);
@@ -2197,10 +2220,12 @@ Commit: `git add features/auth tests/auth && git commit -m "feat(auth): add serv
 ### Task 9: Build `features/auth/client` hooks, store and form resolvers
 
 **Files:**
+
 - Create: `features/auth/client/otp-store.ts`, `features/auth/client/forms.ts`, `features/auth/client/use-login.ts`, `use-register.ts`, `use-verification.ts`, `use-password-reset.ts`
 - Create: `tests/auth/client-hooks.test.ts`
 
 **Interfaces:**
+
 - Consumes: actions from Task 8, `generateKeyPair` from `shared/client/keys`, contract input types.
 - Produces: `useOtpStore`, `loginResolver`, `registerResolver`, `forgetResolver`, `resetResolver`, `LoginFormValues`, `SignupFormValues`, `ForgetPasswordFormValues`, `ResetPasswordFormValues`, `useLogin()`, `useRegister()`, `useVerification()`, `usePasswordReset()`.
 
@@ -2283,7 +2308,7 @@ describe("auth client hooks", () => {
         name: "Alice",
         publicKey: "pub",
         privateKey: "priv",
-      })
+      }),
     );
     expect(sessionStorage.getItem("key")).toBe("priv");
     expect(useOtpStore.getState().OTPContext).toBe("verifyAccount");
@@ -2370,9 +2395,10 @@ import type { ActionResult } from "@/shared/lib/action-result";
 
 import { useOtpStore } from "./otp-store";
 
-type LoginSubmit = (
-  values: { email: string; password: string }
-) => Promise<ActionResult<AuthResult | MfaChallenge>>;
+type LoginSubmit = (values: {
+  email: string;
+  password: string;
+}) => Promise<ActionResult<AuthResult | MfaChallenge>>;
 
 export function useLogin(): LoginSubmit {
   const setOTPContext = useOtpStore((state) => state.setOTPContext);
@@ -2421,7 +2447,11 @@ export function useRegister(): RegisterSubmit {
 
 import type { ActionResult } from "@/shared/lib/action-result";
 
-import { resendVerificationAction, verifyEmailAction, verifyMfaAction } from "../actions/verification";
+import {
+  resendVerificationAction,
+  verifyEmailAction,
+  verifyMfaAction,
+} from "../actions/verification";
 
 import { useOtpStore } from "./otp-store";
 
@@ -2480,6 +2510,7 @@ Commit: `git add features/auth tests/auth && git commit -m "feat(auth): add clie
 ### Task 10: Move UI into components/containers, wire routes, middleware and OAuth callback
 
 **Files:**
+
 - Move: `components/Auth/*` → `features/auth/ui/components/*`
 - Create: `features/auth/ui/containers/login-form-container.tsx`, `signup-form-container.tsx`, `verification-container.tsx`, `forget-password-container.tsx`, `reset-password-container.tsx`
 - Create: `features/auth/ui/components/verification-page.tsx`
@@ -2491,6 +2522,7 @@ Commit: `git add features/auth tests/auth && git commit -m "feat(auth): add clie
 - Move: `tests/auth/characterization.test.tsx` → `features/auth/__tests__/characterization.test.tsx` and update imports
 
 **Interfaces:**
+
 - Consumes: all client hooks and actions from Tasks 8–9, `publicConfig`.
 - Produces: public API `@/features/auth`, `@/features/auth/index.server`, and unchanged rendered auth UI.
 
@@ -2547,6 +2579,7 @@ export function LoginForm({
 ```
 
 In the same file, replace these three handler expressions inside the unchanged JSX:
+
 - `onSubmit={handleSubmit(onSubmit)}` → `onSubmit={onSubmit}`; the container passes the `handleSubmit(...)` result.
 - `onClick={(event) => handleForgetPassword(event)}` → `onClick={onForgotPassword}`.
 - `onClick={(event) => handleSignup(event)}` → `onClick={onSignup}`.
@@ -3063,13 +3096,13 @@ describe("middleware", () => {
 
   it("redirects authenticated users away from /login", () => {
     expect(middleware(request("/login", { access_token: "access" }))?.headers.get("location")).toBe(
-      "http://localhost:3000/"
+      "http://localhost:3000/",
     );
   });
 
   it("does not treat /login-extra as a public route", () => {
     expect(middleware(request("/login-extra"))?.headers.get("location")).toBe(
-      "http://localhost:3000/login"
+      "http://localhost:3000/login",
     );
   });
 });
@@ -3105,9 +3138,7 @@ describe("home hydration", () => {
 
     render(<Home />);
 
-    await waitFor(() =>
-      expect(setWhoAmI).toHaveBeenCalledWith({ user: { id, userType: "user" } })
-    );
+    await waitFor(() => expect(setWhoAmI).toHaveBeenCalledWith({ user: { id, userType: "user" } }));
   });
 });
 ```
@@ -3137,7 +3168,11 @@ export { useOtpStore } from "./client/otp-store";
 
 export { loginAction } from "./actions/login";
 export { registerAction } from "./actions/register";
-export { verifyEmailAction, verifyMfaAction, resendVerificationAction } from "./actions/verification";
+export {
+  verifyEmailAction,
+  verifyMfaAction,
+  resendVerificationAction,
+} from "./actions/verification";
 export { forgotPasswordAction, resetPasswordAction } from "./actions/password";
 export { getViewerAction, logoutAction } from "./actions/session";
 export { exchangeOAuthCodeAction } from "./actions/oauth";
@@ -3171,10 +3206,12 @@ Commit: `git add . && git commit -m "feat(auth): migrate auth UI to real backend
 ### Task 11: Final verification, docs and boundary audit
 
 **Files:**
+
 - Modify: `README.md`
 - Verify: all `features/` and `shared/` files
 
 **Interfaces:**
+
 - Consumes: everything from Tasks 1–10.
 - Produces: documented setup and a clean lint/typecheck/test run for this slice.
 

@@ -8,111 +8,111 @@ import { useMessageContext } from "@/provider/MessageProvider/MessageProvider";
 jest.mock("../../../../provider/MessageProvider/MessageProvider");
 
 describe("MessageFile", () => {
-    const mockCreateElement = document.createElement.bind(document);
-    const mockClick = jest.fn();
-    let mockAnchor: { href: string; download: string; click: () => void };
+  const mockCreateElement = document.createElement.bind(document);
+  const mockClick = jest.fn();
+  let mockAnchor: { href: string; download: string; click: () => void };
 
-    beforeEach(() => {
-        // Reset the mock implementation
-        (useMessageContext as jest.Mock).mockImplementation(() => ({
-            documentUrl: "https://example.com/test.pdf",
-            size: "1.2 MB",
-            name: "test.pdf"
-        }));
+  beforeEach(() => {
+    // Reset the mock implementation
+    (useMessageContext as jest.Mock).mockImplementation(() => ({
+      documentUrl: "https://example.com/test.pdf",
+      size: "1.2 MB",
+      name: "test.pdf",
+    }));
 
-        // Create mock anchor element
-        mockAnchor = {
-            href: "",
-            download: "",
-            click: mockClick
-        };
+    // Create mock anchor element
+    mockAnchor = {
+      href: "",
+      download: "",
+      click: mockClick,
+    };
 
-        // Mock document.createElement for the download link
-        document.createElement = jest.fn().mockImplementation((tagName) => {
-            if (tagName === "a") {
-                return mockAnchor;
-            }
-            return mockCreateElement(tagName);
-        });
+    // Mock document.createElement for the download link
+    document.createElement = jest.fn().mockImplementation((tagName) => {
+      if (tagName === "a") {
+        return mockAnchor;
+      }
+      return mockCreateElement(tagName);
     });
+  });
 
-    afterEach(() => {
-        document.createElement = mockCreateElement;
-        jest.clearAllMocks();
-    });
+  afterEach(() => {
+    document.createElement = mockCreateElement;
+    jest.clearAllMocks();
+  });
 
-    it("renders file information correctly", () => {
-        render(<MessageFile />);
+  it("renders file information correctly", () => {
+    render(<MessageFile />);
 
-        // Check if file name is displayed
-        expect(screen.getByText("test.pdf")).toBeInTheDocument();
-        
-        // Check if file size is displayed
-        expect(screen.getByText("1.2 MB")).toBeInTheDocument();
-        
-        // Check if download button is present
-        expect(screen.getByRole("button", { name: /download file/i })).toBeInTheDocument();
-        
-        // Check if download text is present
-        expect(screen.getByText("Download")).toBeInTheDocument();
-    });
+    // Check if file name is displayed
+    expect(screen.getByText("test.pdf")).toBeInTheDocument();
 
-    it("initiates download when clicked", async () => {
-        const user = userEvent.setup();
-        render(<MessageFile />);
+    // Check if file size is displayed
+    expect(screen.getByText("1.2 MB")).toBeInTheDocument();
 
-        // Click the file container
-        await user.click(screen.getByRole("button", { name: /download file/i }));
+    // Check if download button is present
+    expect(screen.getByRole("button", { name: /download file/i })).toBeInTheDocument();
 
-        // Verify download link was created and clicked
-        expect(document.createElement).toHaveBeenCalledWith("a");
-        expect(mockClick).toHaveBeenCalled();
-        expect(mockAnchor.href).toBe("https://example.com/test.pdf");
-        expect(mockAnchor.download).toBe("test.pdf");
-    });
+    // Check if download text is present
+    expect(screen.getByText("Download")).toBeInTheDocument();
+  });
 
-    it("does not render when documentUrl is not provided", () => {
-        // Override the mock to return no documentUrl
-        (useMessageContext as jest.Mock).mockImplementationOnce(() => ({
-            size: "1.2 MB",
-            name: "test.pdf"
-        }));
+  it("initiates download when clicked", async () => {
+    const user = userEvent.setup();
+    render(<MessageFile />);
 
-        render(<MessageFile />);
+    // Click the file container
+    await user.click(screen.getByRole("button", { name: /download file/i }));
 
-        // Check that the component is not rendered
-        expect(screen.queryByText("test.pdf")).not.toBeInTheDocument();
-        expect(screen.queryByRole("button", { name: /download file/i })).not.toBeInTheDocument();
-    });
+    // Verify download link was created and clicked
+    expect(document.createElement).toHaveBeenCalledWith("a");
+    expect(mockClick).toHaveBeenCalled();
+    expect(mockAnchor.href).toBe("https://example.com/test.pdf");
+    expect(mockAnchor.download).toBe("test.pdf");
+  });
 
-    it("uses 'file' as default download name when name is not provided", async () => {
-        // Override the mock to return no name
-        (useMessageContext as jest.Mock).mockImplementationOnce(() => ({
-            documentUrl: "https://example.com/test.pdf",
-            size: "1.2 MB"
-        }));
+  it("does not render when documentUrl is not provided", () => {
+    // Override the mock to return no documentUrl
+    (useMessageContext as jest.Mock).mockImplementationOnce(() => ({
+      size: "1.2 MB",
+      name: "test.pdf",
+    }));
 
-        const user = userEvent.setup();
-        render(<MessageFile />);
+    render(<MessageFile />);
 
-        // Click the file container
-        await user.click(screen.getByRole("button", { name: /download file/i }));
+    // Check that the component is not rendered
+    expect(screen.queryByText("test.pdf")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /download file/i })).not.toBeInTheDocument();
+  });
 
-        expect(mockAnchor.download).toBe("file");
-    });
+  it("uses 'file' as default download name when name is not provided", async () => {
+    // Override the mock to return no name
+    (useMessageContext as jest.Mock).mockImplementationOnce(() => ({
+      documentUrl: "https://example.com/test.pdf",
+      size: "1.2 MB",
+    }));
 
-    it("displays file extension correctly", () => {
-        render(<MessageFile />);
+    const user = userEvent.setup();
+    render(<MessageFile />);
 
-        // Check if file name without extension is displayed
-        expect(screen.getByText("test")).toBeInTheDocument();
-    });
+    // Click the file container
+    await user.click(screen.getByRole("button", { name: /download file/i }));
 
-    it("has correct accessibility attributes", () => {
-        render(<MessageFile />);
+    expect(mockAnchor.download).toBe("file");
+  });
 
-        const fileButton = screen.getByRole("button", { name: /download file/i });
-        expect(fileButton).toHaveAttribute("role", "button");
-        expect(fileButton).toHaveAttribute("aria-label", "Download file");
-    });
+  it("displays file extension correctly", () => {
+    render(<MessageFile />);
+
+    // Check if file name without extension is displayed
+    expect(screen.getByText("test")).toBeInTheDocument();
+  });
+
+  it("has correct accessibility attributes", () => {
+    render(<MessageFile />);
+
+    const fileButton = screen.getByRole("button", { name: /download file/i });
+    expect(fileButton).toHaveAttribute("role", "button");
+    expect(fileButton).toHaveAttribute("aria-label", "Download file");
+  });
 });

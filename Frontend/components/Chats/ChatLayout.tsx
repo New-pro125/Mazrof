@@ -14,7 +14,6 @@ import { MessageText } from "./Message/MessageText";
 import { MessageVideo } from "./Message/MessageVideo";
 import { presentationalFields } from "./message-presentation";
 
-
 type ChatLayoutProps = {
   highlightedMessageId?: string | null;
 };
@@ -22,7 +21,7 @@ type ChatLayoutProps = {
 function ChatLayout({ highlightedMessageId = null }: ChatLayoutProps) {
   const session = useSession();
   const chatId = useChatStore((state) => state.selectedChatRoom?.id ?? null);
-  const cursor = useChatStore((state) => (chatId ? state.cursorByChat[chatId] ?? null : null));
+  const cursor = useChatStore((state) => (chatId ? (state.cursorByChat[chatId] ?? null) : null));
   const messages = useMessages(chatId ?? undefined);
   const { loadOlder } = useChatActions();
 
@@ -55,7 +54,9 @@ function ChatLayout({ highlightedMessageId = null }: ChatLayoutProps) {
           {isTombstone(message) ? (
             <p className="text-sm text-gray-400">Deleted message</p>
           ) : (
-            <Message message={{ id: message.id, chatId: message.chatId, ...presentationalFields(message) }}>
+            <Message
+              message={{ id: message.id, chatId: message.chatId, ...presentationalFields(message) }}
+            >
               <MessageImage />
               <MessageVideo />
               <VoiceMessage />

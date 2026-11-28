@@ -186,15 +186,12 @@ describe("chat gateway", () => {
       media: { kind: "image" },
     });
 
-    expect(backendFetch).toHaveBeenCalledWith(
-      `/api/chats/${CHAT_ID}/messages/media/upload`,
-      {
-        cache: "no-store",
-        token: "access",
-        method: "POST",
-        body: form,
-      },
-    );
+    expect(backendFetch).toHaveBeenCalledWith(`/api/chats/${CHAT_ID}/messages/media/upload`, {
+      cache: "no-store",
+      token: "access",
+      method: "POST",
+      body: form,
+    });
   });
 
   it("searches messages with encoded query, no-store, and an optional cursor", async () => {
@@ -203,7 +200,11 @@ describe("chat gateway", () => {
       meta: { pagination: { nextCursor: "018f4e5a-7c2b-7c3d-8a1b-2c3d4e5f6a81" } },
     });
 
-    const page = await searchMessages(CHAT_ID, "hello world & more", "018f4e5a-7c2b-7c3d-8a1b-2c3d4e5f6a81");
+    const page = await searchMessages(
+      CHAT_ID,
+      "hello world & more",
+      "018f4e5a-7c2b-7c3d-8a1b-2c3d4e5f6a81",
+    );
 
     expect(page.items[0].id).toBe(MESSAGE_ID);
     expect(page.nextCursor).toBe("018f4e5a-7c2b-7c3d-8a1b-2c3d4e5f6a81");

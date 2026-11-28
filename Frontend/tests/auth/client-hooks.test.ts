@@ -118,8 +118,7 @@ describe("auth client hooks", () => {
     useOtpStore.getState().setOTPContext("resetPassword", "a@b.test");
     const { result } = renderHook(() => useVerification());
     let forwarded:
-      | Awaited<ReturnType<ReturnType<typeof useVerification>["submitResetOtp"]>>
-      | undefined;
+      Awaited<ReturnType<ReturnType<typeof useVerification>["submitResetOtp"]>> | undefined;
     await act(async () => {
       forwarded = await result.current.submitResetOtp("123456");
     });
@@ -220,7 +219,7 @@ describe("auth client hooks", () => {
     const resetResult = await resetResolver(
       { password: "Valid@123456", confirmPassword: "mismatch" },
       undefined,
-      resolverOptions
+      resolverOptions,
     );
     expect(loginResult.errors).toEqual({});
     expect(registerResult.errors).toEqual({});

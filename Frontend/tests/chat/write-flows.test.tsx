@@ -11,11 +11,7 @@ import {
 import { useChatStore } from "@/features/chat/client/chat-store";
 import { useChatActions } from "@/features/chat/client/hooks";
 import { createPollingTransport } from "@/features/chat/client/polling-transport";
-import {
-  createDisconnectedTransport,
-  getSocket,
-  setSocketTransport,
-} from "@/shared/client/socket";
+import { createDisconnectedTransport, getSocket, setSocketTransport } from "@/shared/client/socket";
 import { toast } from "@/shared/client/use-toast";
 
 jest.mock("@/features/auth", () => ({ logoutAction: jest.fn() }));
@@ -78,9 +74,7 @@ function deferred<T>() {
 describe("chat write flows", () => {
   beforeEach(() => {
     jest.clearAllMocks();
-    setSocketTransport(
-      createPollingTransport({ chatIntervalMs: 100000, listIntervalMs: 100000 }),
-    );
+    setSocketTransport(createPollingTransport({ chatIntervalMs: 100000, listIntervalMs: 100000 }));
     useChatStore.setState({ messagesByChat: {}, chats: [], cursorByChat: {}, watermarkByChat: {} });
   });
 
@@ -207,7 +201,9 @@ describe("chat write flows", () => {
       await result.current.forwardMessage(CHAT_ID, MESSAGE_ID, forwarded.chatId);
     });
 
-    expect(useChatStore.getState().getMessages(forwarded.chatId)[0].forwardedFromChatId).toBe(CHAT_ID);
+    expect(useChatStore.getState().getMessages(forwarded.chatId)[0].forwardedFromChatId).toBe(
+      CHAT_ID,
+    );
     expect(forwardMessageAction).toHaveBeenCalledWith({
       chatId: CHAT_ID,
       messageId: MESSAGE_ID,
@@ -313,9 +309,7 @@ describe("chat write flows", () => {
 
       await waitFor(() => expect(logoutAction).toHaveBeenCalled());
       expect(assignSpy).toHaveBeenCalledWith("/login");
-      expect(toast).not.toHaveBeenCalledWith(
-        expect.objectContaining({ title: "Upload failed" }),
-      );
+      expect(toast).not.toHaveBeenCalledWith(expect.objectContaining({ title: "Upload failed" }));
     } finally {
       assignSpy.mockRestore();
       if (originalLocation) Object.defineProperty(window, "location", originalLocation);

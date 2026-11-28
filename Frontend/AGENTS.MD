@@ -174,7 +174,11 @@ export async function sendMessageAction(raw: unknown): Promise<ActionResult<Mess
   if (!parsed.success) {
     return {
       ok: false,
-      error: { code: "VALIDATION", message: "Invalid input", fieldErrors: parsed.error.flatten().fieldErrors },
+      error: {
+        code: "VALIDATION",
+        message: "Invalid input",
+        fieldErrors: parsed.error.flatten().fieldErrors,
+      },
     };
   }
   const message = await sendMessage(session.userId, parsed.data);
@@ -270,12 +274,21 @@ const create = (initial: Pick<State, "ids" | "byId">) =>
   createStore<State>()((set) => ({
     ...initial,
     upsert: (m) =>
-      set((s) => ({ byId: { ...s.byId, [m.id]: m }, ids: s.ids.includes(m.id) ? s.ids : [...s.ids, m.id] })),
+      set((s) => ({
+        byId: { ...s.byId, [m.id]: m },
+        ids: s.ids.includes(m.id) ? s.ids : [...s.ids, m.id],
+      })),
   }));
 
 const Ctx = createContext<ReturnType<typeof create> | null>(null);
 
-export function ChatStoreProvider({ initial, children }: { initial: Pick<State, "ids" | "byId">; children: ReactNode }) {
+export function ChatStoreProvider({
+  initial,
+  children,
+}: {
+  initial: Pick<State, "ids" | "byId">;
+  children: ReactNode;
+}) {
   const ref = useRef<ReturnType<typeof create>>();
   if (!ref.current) ref.current = create(initial);
   return <Ctx.Provider value={ref.current}>{children}</Ctx.Provider>;

@@ -35,6 +35,7 @@ These are the failure modes the spec implies but no single task's happy-path tes
 ### Task 1: Managed-chat domain and contracts
 
 **Files:**
+
 - Create: `Frontend/features/chat/domain/managed-chat.ts`
 - Create: `Frontend/features/chat/contract/managed-chat.dto.ts`
 - Create: `Frontend/features/chat/contract/managed-chat.inputs.ts`
@@ -45,6 +46,7 @@ These are the failure modes the spec implies but no single task's happy-path tes
 - Test: `Frontend/tests/chat/managed-contract.test.ts`
 
 **Interfaces:**
+
 - Consumes: `chatIdDtoSchema`, `chatViewDtoSchema`, and `toChat` from `features/chat/contract/`.
 - Produces: `Member`, `MemberRole`, `InviteMeta`, `InviteIssue`, `MuteSetting`, `MemberRef`, `ManagedChatViewerRole`; `memberDtoSchema`, `inviteMetaDtoSchema`, `inviteIssueDtoSchema`, `muteSettingDtoSchema`; input schemas and their inferred types; `toMember`, `toInviteMeta`, `toInviteIssue`, `toMuteSetting`; optional `muted`/`muteExpiresAt` on `Chat`.
 
@@ -79,7 +81,10 @@ describe("managed chat contracts", () => {
       members: ["alice01"],
     });
     expect(createGroupInputSchema.safeParse({ title: "", members: [] }).success).toBe(false);
-    expect(createGroupInputSchema.safeParse({ title: "Team", members: Array(257).fill("@alice01") }).success).toBe(false);
+    expect(
+      createGroupInputSchema.safeParse({ title: "Team", members: Array(257).fill("@alice01") })
+        .success,
+    ).toBe(false);
   });
 
   it("enforces add-member and mute input bounds", () => {
@@ -266,12 +271,7 @@ export type MuteInput = z.infer<typeof muteInputSchema>;
 
 ```ts
 // Frontend/features/chat/contract/managed-chat.mapper.ts
-import type {
-  InviteIssue,
-  InviteMeta,
-  Member,
-  MuteSetting,
-} from "../domain/managed-chat";
+import type { InviteIssue, InviteMeta, Member, MuteSetting } from "../domain/managed-chat";
 import type {
   inviteIssueDtoSchema,
   inviteMetaDtoSchema,
@@ -326,10 +326,12 @@ git commit -m "feat(chat): add managed chat contracts and domain"
 ### Task 2: Managed-chat server gateway
 
 **Files:**
+
 - Create: `Frontend/features/chat/server/managed-chats.ts`
 - Test: `Frontend/tests/chat/managed-server.test.ts`
 
 **Interfaces:**
+
 - Consumes: schemas from Task 1; `chatViewDtoSchema` and `toChat` from `features/chat/contract/`; `backendFetch` from `shared/server/http`; `requireAccessToken` from `shared/server/auth`.
 - Produces: `postCreateGroup`, `postCreateChannel`, `postSubscribe`, `patchVisibility`, `getInvite`, `postIssueInvite`, `deleteInvite`, `postJoinInvite`, `getMembers`, `searchMembers`, `postAddMembers`, `deleteMember`, `postPromoteAdmin`, `deleteAdmin`, `postLeave`, `deleteManagedChat`, `patchMute`. All return domain types from Task 1 or `Chat`.
 
@@ -362,15 +364,29 @@ jest.mock("@/shared/server/auth", () => ({ requireAccessToken: jest.fn(() => "ac
 const ID = "018f4e5a-7c2b-7c3d-8a1b-2c3d4e5f6a7b";
 const USER = "018f4e5a-7c2b-7c3d-8a1b-2c3d4e5f6a7c";
 const chatDto = {
-  id: ID, type: "group", visibility: "private", description: null, title: "Team",
-  unreadCount: 0, participants: [], createdAt: "2026-11-28T10:00:00.000Z",
+  id: ID,
+  type: "group",
+  visibility: "private",
+  description: null,
+  title: "Team",
+  unreadCount: 0,
+  participants: [],
+  createdAt: "2026-11-28T10:00:00.000Z",
   updatedAt: "2026-11-28T10:00:00.000Z",
 };
 const memberDto = {
-  userId: USER, username: "alice01", displayName: "Alice", avatarKey: null,
-  role: "admin", joinedAt: "2026-11-28T10:00:00.000Z",
+  userId: USER,
+  username: "alice01",
+  displayName: "Alice",
+  avatarKey: null,
+  role: "admin",
+  joinedAt: "2026-11-28T10:00:00.000Z",
 };
-const inviteDto = { tokenHint: "abcd", createdAt: "2026-11-28T10:00:00.000Z", updatedAt: "2026-11-28T10:00:00.000Z" };
+const inviteDto = {
+  tokenHint: "abcd",
+  createdAt: "2026-11-28T10:00:00.000Z",
+  updatedAt: "2026-11-28T10:00:00.000Z",
+};
 
 function expectCall(path: string, method?: string, body?: unknown) {
   expect(backendFetch).toHaveBeenCalledWith(path, {
@@ -403,7 +419,12 @@ describe("managed chat gateway", () => {
     (backendFetch as jest.Mock).mockResolvedValueOnce(inviteDto);
     await getInvite(ID);
     expectCall(`/api/chats/${ID}/invite`);
-    (backendFetch as jest.Mock).mockResolvedValueOnce({ ...inviteDto, token: "tok", url: "https://app/invite/tok", rotated: true });
+    (backendFetch as jest.Mock).mockResolvedValueOnce({
+      ...inviteDto,
+      token: "tok",
+      url: "https://app/invite/tok",
+      rotated: true,
+    });
     await postIssueInvite(ID);
     expectCall(`/api/chats/${ID}/invite`, "POST");
   });
@@ -468,7 +489,12 @@ import {
   memberListDtoSchema,
   muteSettingDtoSchema,
 } from "../contract/managed-chat.dto";
-import { toInviteIssue, toInviteMeta, toMember, toMuteSetting } from "../contract/managed-chat.mapper";
+import {
+  toInviteIssue,
+  toInviteMeta,
+  toMember,
+  toMuteSetting,
+} from "../contract/managed-chat.mapper";
 import type {
   CreateChannelInput,
   CreateGroupInput,
@@ -507,8 +533,16 @@ export async function postCreateChannel(input: CreateChannelInput): Promise<Chat
 export async function postSubscribe(chatId: string): Promise<ChatView> {
   return toChatView(await backendFetch<unknown>(`/api/chats/${chatId}/subscribe`, request("POST")));
 }
-export async function patchVisibility(chatId: string, visibility: "private" | "public"): Promise<ChatView> {
-  return toChatView(await backendFetch<unknown>(`/api/chats/${chatId}/visibility`, request("PATCH", { visibility })));
+export async function patchVisibility(
+  chatId: string,
+  visibility: "private" | "public",
+): Promise<ChatView> {
+  return toChatView(
+    await backendFetch<unknown>(
+      `/api/chats/${chatId}/visibility`,
+      request("PATCH", { visibility }),
+    ),
+  );
 }
 export async function getInvite(chatId: string): Promise<InviteMeta> {
   const raw = await backendFetch<unknown>(`/api/chats/${chatId}/invite`, request());
@@ -522,7 +556,9 @@ export async function deleteInvite(chatId: string): Promise<null> {
   return backendFetch<null>(`/api/chats/${chatId}/invite`, request("DELETE"));
 }
 export async function postJoinInvite(token: string): Promise<ChatView> {
-  return toChatView(await backendFetch<unknown>(`/api/chats/invite/${token}/join`, request("POST")));
+  return toChatView(
+    await backendFetch<unknown>(`/api/chats/invite/${token}/join`, request("POST")),
+  );
 }
 export async function getMembers(chatId: string): Promise<Member[]> {
   const raw = await backendFetch<unknown>(`/api/chats/${chatId}/members`, request());
@@ -530,22 +566,34 @@ export async function getMembers(chatId: string): Promise<Member[]> {
 }
 export async function searchMembers(chatId: string, query: string): Promise<Member[]> {
   const qs = new URLSearchParams({ q: query, limit: "30" });
-  const raw = await backendFetch<unknown>(`/api/chats/${chatId}/members/search?${qs.toString()}`, request());
+  const raw = await backendFetch<unknown>(
+    `/api/chats/${chatId}/members/search?${qs.toString()}`,
+    request(),
+  );
   return parse(memberListDtoSchema, raw).map(toMember);
 }
 export async function postAddMembers(chatId: string, members: string[]): Promise<Member[]> {
-  const raw = await backendFetch<unknown>(`/api/chats/${chatId}/members`, request("POST", { members }));
+  const raw = await backendFetch<unknown>(
+    `/api/chats/${chatId}/members`,
+    request("POST", { members }),
+  );
   return parse(memberListDtoSchema, raw).map(toMember);
 }
 export async function deleteMember(chatId: string, userId: string): Promise<null> {
   return backendFetch<null>(`/api/chats/${chatId}/members/${userId}`, request("DELETE"));
 }
 export async function postPromoteAdmin(chatId: string, userId: string): Promise<Member> {
-  const raw = await backendFetch<unknown>(`/api/chats/${chatId}/members/${userId}/admin`, request("POST"));
+  const raw = await backendFetch<unknown>(
+    `/api/chats/${chatId}/members/${userId}/admin`,
+    request("POST"),
+  );
   return toMember(parse(memberListDtoSchema, [raw])[0]);
 }
 export async function deleteAdmin(chatId: string, userId: string): Promise<Member> {
-  const raw = await backendFetch<unknown>(`/api/chats/${chatId}/members/${userId}/admin`, request("DELETE"));
+  const raw = await backendFetch<unknown>(
+    `/api/chats/${chatId}/members/${userId}/admin`,
+    request("DELETE"),
+  );
   return toMember(parse(memberListDtoSchema, [raw])[0]);
 }
 export async function postLeave(chatId: string): Promise<null> {
@@ -555,7 +603,10 @@ export async function deleteManagedChat(chatId: string): Promise<null> {
   return backendFetch<null>(`/api/chats/${chatId}`, request("DELETE"));
 }
 export async function patchMute(chatId: string, preset: MuteInput["preset"]): Promise<MuteSetting> {
-  const raw = await backendFetch<unknown>(`/api/chats/${chatId}/mute`, request("PATCH", { preset }));
+  const raw = await backendFetch<unknown>(
+    `/api/chats/${chatId}/mute`,
+    request("PATCH", { preset }),
+  );
   return toMuteSetting(parse(muteSettingDtoSchema, raw));
 }
 ```
@@ -577,10 +628,12 @@ git commit -m "feat(chat): add managed chat gateway"
 ### Task 3: Managed-chat server actions
 
 **Files:**
+
 - Create: `Frontend/features/chat/actions/managed-chats.ts`
 - Test: `Frontend/tests/chat/managed-actions.test.ts`
 
 **Interfaces:**
+
 - Consumes: all gateway functions from Task 2 and input schemas from Task 1; `toActionError` from `shared/lib/action-result`.
 - Produces: `createGroupAction`, `createChannelAction`, `subscribeChannelAction`, `setVisibilityAction`, `getInviteAction`, `issueInviteAction`, `revokeInviteAction`, `joinByInviteAction`, `listMembersAction`, `searchMembersAction`, `addMembersAction`, `removeMemberAction`, `setMemberRoleAction`, `leaveChatAction`, `deleteChatAction`, `setChatMuteAction`. Each returns `Promise<ActionResult<T>>`.
 
@@ -588,7 +641,11 @@ git commit -m "feat(chat): add managed chat gateway"
 
 ```ts
 // Frontend/tests/chat/managed-actions.test.ts
-import { createGroupAction, joinByInviteAction, setChatMuteAction } from "@/features/chat/actions/managed-chats";
+import {
+  createGroupAction,
+  joinByInviteAction,
+  setChatMuteAction,
+} from "@/features/chat/actions/managed-chats";
 import { postCreateGroup, postJoinInvite, patchMute } from "@/features/chat/server/managed-chats";
 import { AppError } from "@/shared/lib/errors";
 
@@ -620,7 +677,9 @@ describe("managed chat actions", () => {
   });
 
   it("maps unauthorized invite failures without token details", async () => {
-    (postJoinInvite as jest.Mock).mockRejectedValue(new AppError("UNAUTHORIZED", "Login required", 401));
+    (postJoinInvite as jest.Mock).mockRejectedValue(
+      new AppError("UNAUTHORIZED", "Login required", 401),
+    );
     const result = await joinByInviteAction({ token: "tok" });
     expect(result.ok).toBe(false);
     if ("error" in result) {
@@ -714,7 +773,9 @@ export async function createChannelAction(input: {
   }
 }
 
-export async function subscribeChannelAction(input: { chatId: string }): Promise<ActionResult<Chat>> {
+export async function subscribeChannelAction(input: {
+  chatId: string;
+}): Promise<ActionResult<Chat>> {
   try {
     return { ok: true, data: await postSubscribe(chatIdInputSchema.parse(input).chatId) };
   } catch (error) {
@@ -734,7 +795,9 @@ export async function setVisibilityAction(input: {
   }
 }
 
-export async function getInviteAction(input: { chatId: string }): Promise<ActionResult<InviteMeta>> {
+export async function getInviteAction(input: {
+  chatId: string;
+}): Promise<ActionResult<InviteMeta>> {
   try {
     return { ok: true, data: await getInvite(chatIdInputSchema.parse(input).chatId) };
   } catch (error) {
@@ -742,7 +805,9 @@ export async function getInviteAction(input: { chatId: string }): Promise<Action
   }
 }
 
-export async function issueInviteAction(input: { chatId: string }): Promise<ActionResult<InviteIssue>> {
+export async function issueInviteAction(input: {
+  chatId: string;
+}): Promise<ActionResult<InviteIssue>> {
   try {
     return { ok: true, data: await postIssueInvite(chatIdInputSchema.parse(input).chatId) };
   } catch (error) {
@@ -766,7 +831,9 @@ export async function joinByInviteAction(input: { token: string }): Promise<Acti
   }
 }
 
-export async function listMembersAction(input: { chatId: string }): Promise<ActionResult<Member[]>> {
+export async function listMembersAction(input: {
+  chatId: string;
+}): Promise<ActionResult<Member[]>> {
   try {
     return { ok: true, data: await getMembers(chatIdInputSchema.parse(input).chatId) };
   } catch (error) {
@@ -836,9 +903,7 @@ export async function leaveChatAction(input: { chatId: string }): Promise<Action
   }
 }
 
-export async function deleteChatAction(input: {
-  chatId: string;
-}): Promise<ActionResult<null>> {
+export async function deleteChatAction(input: { chatId: string }): Promise<ActionResult<null>> {
   try {
     return { ok: true, data: await deleteManagedChat(chatIdInputSchema.parse(input).chatId) };
   } catch (error) {
@@ -876,12 +941,14 @@ git commit -m "feat(chat): add managed chat server actions"
 ### Task 4: Store cleanup and managed-chat hooks
 
 **Files:**
+
 - Modify: `Frontend/features/chat/client/chat-store.ts`
 - Create: `Frontend/features/chat/client/managed-chats.ts`
 - Modify: `Frontend/features/chat/index.ts`
 - Test: `Frontend/tests/chat/managed-hooks.test.tsx`
 
 **Interfaces:**
+
 - Consumes: every action from Task 3; `useChatStore`; `isUnauthorizedResult`/`handleChatUnauthorized` from `client/session-expiry`.
 - Produces: `useChatStore().removeChat(chatId)`; `useManagedChats(chatId?: string)` returning `{ members, invite, pending, refreshMembers, refreshInvite, createGroup, createChannel, subscribeChannel, setVisibility, issueInvite, revokeInvite, joinByInvite, addMembers, removeMember, setMemberRole, leaveChat, deleteChat, setMute, searchMemberRefs }`. All async methods return `ActionResult<T>`, route `UNAUTHORIZED` through the existing session-expiry path, and `pending` is true while any managed action is in flight. `removeChat` also clears a matching `previousChatRoom`. `useManagedChats` is exported from `features/chat/index.ts`.
 
@@ -892,7 +959,11 @@ git commit -m "feat(chat): add managed chat server actions"
 import { act, renderHook } from "@testing-library/react";
 import { useManagedChats } from "@/features/chat/client/managed-chats";
 import { useChatStore } from "@/features/chat/client/chat-store";
-import { createGroupAction, deleteChatAction, listMembersAction } from "@/features/chat/actions/managed-chats";
+import {
+  createGroupAction,
+  deleteChatAction,
+  listMembersAction,
+} from "@/features/chat/actions/managed-chats";
 
 jest.mock("@/features/chat/client/session-expiry", () => ({
   isUnauthorizedResult: jest.fn(() => false),
@@ -928,15 +999,22 @@ describe("useManagedChats", () => {
   it("adds and selects a newly created chat", async () => {
     (createGroupAction as jest.Mock).mockResolvedValue({ ok: true, data: chat });
     const { result } = renderHook(() => useManagedChats());
-    await act(async () => { await result.current.createGroup({ title: "Team", members: [] }); });
+    await act(async () => {
+      await result.current.createGroup({ title: "Team", members: [] });
+    });
     expect(useChatStore.getState().chats).toEqual([chat]);
     expect(useChatStore.getState().selectedChatRoom).toEqual(chat);
   });
 
   it("leaves store state unchanged when a mutation fails", async () => {
-    (createGroupAction as jest.Mock).mockResolvedValue({ ok: false, error: { code: "FORBIDDEN", message: "No" } });
+    (createGroupAction as jest.Mock).mockResolvedValue({
+      ok: false,
+      error: { code: "FORBIDDEN", message: "No" },
+    });
     const { result } = renderHook(() => useManagedChats());
-    await act(async () => { await result.current.createGroup({ title: "Team", members: [] }); });
+    await act(async () => {
+      await result.current.createGroup({ title: "Team", members: [] });
+    });
     expect(useChatStore.getState().chats).toEqual([]);
     expect(useChatStore.getState().selectedChatRoom).toBeNull();
   });
@@ -952,7 +1030,9 @@ describe("useManagedChats", () => {
     });
     (deleteChatAction as jest.Mock).mockResolvedValue({ ok: true, data: null });
     const { result } = renderHook(() => useManagedChats());
-    await act(async () => { await result.current.deleteChat(ID); });
+    await act(async () => {
+      await result.current.deleteChat(ID);
+    });
     const state = useChatStore.getState();
     expect(state.chats).toEqual([]);
     expect(state.selectedChatRoom).toBeNull();
@@ -965,7 +1045,9 @@ describe("useManagedChats", () => {
   it("loads members for a selected chat", async () => {
     (listMembersAction as jest.Mock).mockResolvedValue({ ok: true, data: [] });
     const { result } = renderHook(() => useManagedChats(ID));
-    await act(async () => { await result.current.refreshMembers(); });
+    await act(async () => {
+      await result.current.refreshMembers();
+    });
     expect(listMembersAction).toHaveBeenCalledWith({ chatId: ID });
     expect(result.current.members).toEqual([]);
   });
@@ -1048,7 +1130,9 @@ function replaceChat(chat: Chat) {
   const state = useChatStore.getState();
   const exists = state.chats.some((item) => item.id === chat.id);
   state.setChats(
-    exists ? state.chats.map((item) => (item.id === chat.id ? chat : item)) : [...state.chats, chat],
+    exists
+      ? state.chats.map((item) => (item.id === chat.id ? chat : item))
+      : [...state.chats, chat],
   );
 }
 
@@ -1063,7 +1147,7 @@ export function useManagedChats(chatId?: string) {
   const [pending, setPending] = useState(false);
 
   const run = useCallback(
-    async <T,>(work: () => Promise<ActionResult<T>>): Promise<ActionResult<T>> => {
+    async <T>(work: () => Promise<ActionResult<T>>): Promise<ActionResult<T>> => {
       setPending(true);
       try {
         const result = await work();
@@ -1188,7 +1272,8 @@ export function useManagedChats(chatId?: string) {
     (id: string, userId: string) =>
       run(async () => {
         const result = await removeMemberAction({ chatId: id, userId });
-        if (result.ok) setMembers((current) => current.filter((member) => member.userId !== userId));
+        if (result.ok)
+          setMembers((current) => current.filter((member) => member.userId !== userId));
         return result;
       }),
     [run],
@@ -1246,8 +1331,7 @@ export function useManagedChats(chatId?: string) {
   );
 
   const searchMemberRefs = useCallback(
-    (id: string, query: string) =>
-      run(() => searchMembersAction({ chatId: id, query })),
+    (id: string, query: string) => run(() => searchMembersAction({ chatId: id, query })),
     [run],
   );
 
@@ -1287,7 +1371,13 @@ In `Frontend/features/chat/index.ts`, add:
 
 ```ts
 export { useManagedChats } from "./client/managed-chats";
-export type { InviteIssue, InviteMeta, Member, MemberRole, MuteSetting } from "./domain/managed-chat";
+export type {
+  InviteIssue,
+  InviteMeta,
+  Member,
+  MemberRole,
+  MuteSetting,
+} from "./domain/managed-chat";
 ```
 
 - [ ] **Step 5: Run the test to verify it passes**
@@ -1307,6 +1397,7 @@ git commit -m "feat(chat): add managed chat store cleanup and hooks"
 ### Task 5: Managed chat rooms and role-aware composer
 
 **Files:**
+
 - Create: `Frontend/components/Chats/ManagedChatRoom.tsx`
 - Create: `Frontend/components/Chats/ManagedComposer.tsx`
 - Modify: `Frontend/components/Chats/ChatRoom.tsx:18-29`
@@ -1317,6 +1408,7 @@ git commit -m "feat(chat): add managed chat store cleanup and hooks"
 - Test: `Frontend/tests/chat/legacy-removal.test.tsx` (rewrite)
 
 **Interfaces:**
+
 - Consumes: `useChatStore`, `useSession`, `useManagedChats`, `sendMessageAction`, `chatIdDtoSchema`, `ChatLayout`, `UploadingAlert`, `InfoChatBar`, `InputMessage`.
 - Produces: `ManagedChatRoom` (default export), `ManagedComposer` (default export), and group/channel dropdowns rendered as `InfoChatBar` children with `{ chatId, role }` props. Channel subscribers get a reply-only form that submits `{ chatId, body, replyToMessageId }` through `sendMessageAction`; role `none` shows a permission-loading state instead of a composer.
 
@@ -1441,7 +1533,11 @@ export default function ManagedComposer({ chatId, chatType, viewerRole }: Props)
     };
 
     return (
-      <form data-test="channel-reply-only" onSubmit={onSubmit} className="absolute bottom-5 flex gap-2">
+      <form
+        data-test="channel-reply-only"
+        onSubmit={onSubmit}
+        className="absolute bottom-5 flex gap-2"
+      >
         <input
           aria-label="Reply to message ID"
           placeholder="Reply to message ID"
@@ -1491,10 +1587,7 @@ export default function ManagedChatRoom({ chatType }: { chatType: "group" | "cha
 
   return (
     <div>
-      <InfoChatBar
-        name={displayNameFor(chat, session?.id ?? "")}
-        chatType={chatType}
-      >
+      <InfoChatBar name={displayNameFor(chat, session?.id ?? "")} chatType={chatType}>
         {chatType === "group" ? (
           <GroupDropDownMenu chatId={chat.id} role={viewerRole} />
         ) : (
@@ -1514,8 +1607,12 @@ export default function ManagedChatRoom({ chatType }: { chatType: "group" | "cha
 For `Frontend/components/Chats/ChatRoom.tsx`, keep the existing direct-chat line 24 and replace only lines 25-29 (the unavailable placeholder) with:
 
 ```tsx
-      {selected?.type === "group" && <ManagedChatRoom chatType="group" />}
-      {selected?.type === "channel" && <ManagedChatRoom chatType="channel" />}
+{
+  selected?.type === "group" && <ManagedChatRoom chatType="group" />;
+}
+{
+  selected?.type === "channel" && <ManagedChatRoom chatType="channel" />;
+}
 ```
 
 and add `import ManagedChatRoom from "./ManagedChatRoom";`.
@@ -1567,12 +1664,14 @@ git commit -m "feat(chat): render real managed chat rooms"
 ### Task 6: Create dialogs on the real backend
 
 **Files:**
+
 - Modify: `Frontend/components/Groups/GroupDialog.tsx`
 - Modify: `Frontend/components/Channels/ChannelDialog.tsx`
 - Test: `Frontend/tests/components/Groups/GroupDialog.test.tsx` (rewrite mocks/assertions)
 - Test: `Frontend/tests/components/Channels/ChannelDialog.test.tsx` (rewrite mocks/assertions)
 
 **Interfaces:**
+
 - Consumes: `useManagedChats().createGroup` and `.createChannel` from Task 4.
 - Produces: creation dialogs that call `{ title, members }` / `{ title, description }` and close on success.
 
@@ -1693,13 +1792,23 @@ In `Frontend/components/Groups/GroupDialog.tsx`, remove imports of `useUsers`, `
 ```ts
 const groupSchema = z.object({
   name: z.string().min(3, { message: "Group name must be at least 3 characters" }).max(128),
-  members: z.string().trim().transform((value) => value.replace(/^@/, "").toLowerCase()).refine((value) => value.length === 0 || /^[a-z][a-z0-9_]{4,31}$/.test(value), "Use an @username"),
+  members: z
+    .string()
+    .trim()
+    .transform((value) => value.replace(/^@/, "").toLowerCase())
+    .refine(
+      (value) => value.length === 0 || /^[a-z][a-z0-9_]{4,31}$/.test(value),
+      "Use an @username",
+    ),
 });
 
 const { createGroup } = useManagedChats();
 
 const onSubmit = async (data: z.infer<typeof groupSchema>) => {
-  const result = await createGroup({ title: data.name, members: data.members ? [data.members] : [] });
+  const result = await createGroup({
+    title: data.name,
+    members: data.members ? [data.members] : [],
+  });
   if (result.ok) {
     reset();
     setIsOpen(false);
@@ -1724,7 +1833,10 @@ const channelSchema = z.object({
 const { createChannel } = useManagedChats();
 
 const onSubmit = async (data: z.infer<typeof channelSchema>) => {
-  const result = await createChannel({ title: data.name, description: data.description || undefined });
+  const result = await createChannel({
+    title: data.name,
+    description: data.description || undefined,
+  });
   if (result.ok) {
     reset();
     setIsOpen(false);
@@ -1753,6 +1865,7 @@ git commit -m "feat(chat): wire creation dialogs to managed chat actions"
 ### Task 7: Visibility, mute, and settings dialogs
 
 **Files:**
+
 - Modify: `Frontend/components/Groups/GroupSettings.tsx`
 - Modify: `Frontend/components/Channels/ChannelSettings.tsx`
 - Modify: `Frontend/components/Groups/MuteNotification.tsx`
@@ -1761,6 +1874,7 @@ git commit -m "feat(chat): wire creation dialogs to managed chat actions"
 - Test: `Frontend/tests/components/Groups/MuteNotification.test.tsx` (rewrite mocks)
 
 **Interfaces:**
+
 - Consumes: `useManagedChats().setVisibility` and `.setMute`; `Chat.visibility` and `Chat.muted` from the shared store.
 - Produces: settings dialogs that save visibility via `PATCH /:chatId/visibility` and mute presets via `PATCH /:chatId/mute`.
 
@@ -1860,7 +1974,8 @@ In `MuteNotification.tsx`, replace `muteNotification` with:
 const { setMute } = useManagedChats();
 const onSubmit = async (preset: "8h" | "7d" | "forever" | null) => {
   const result = await setMute(chatId, preset);
-  if (!result.ok) toast({ title: "Mute failed", description: result.error.message, variant: "destructive" });
+  if (!result.ok)
+    toast({ title: "Mute failed", description: result.error.message, variant: "destructive" });
 };
 ```
 
@@ -1883,6 +1998,7 @@ git commit -m "feat(chat): wire visibility and mute settings to backend"
 ### Task 8: Members, roles, and legacy service removal
 
 **Files:**
+
 - Modify: `Frontend/components/Groups/GroupDropDownMenu.tsx`
 - Modify: `Frontend/components/Channels/ChannelDropDownMenu.tsx`
 - Modify: `Frontend/components/Groups/GroupMembersList.tsx`
@@ -1901,6 +2017,7 @@ git commit -m "feat(chat): wire visibility and mute settings to backend"
 - Test: rewrite `Frontend/tests/components/Groups/GroupDropDownMenu.test.tsx`, `AddAdmins.test.tsx`, `GroupMembersList.test.tsx`, `Frontend/tests/components/Channels/ChannelDropDownMenu.test.tsx`, `Frontend/tests/components/Channels/AddAdmins.test.tsx`, and `Frontend/tests/components/Chats/Message/MessageDialog.test.tsx`.
 
 **Interfaces:**
+
 - Consumes: `useManagedChats(chatId)` from Task 4; `Member` and `ManagedChatViewerRole` from Task 1.
 - Produces: dropdowns accepting `{ chatId: string; role: ManagedChatViewerRole }`; member actions that call Task 3 actions; no imports of deleted services/hooks.
 
@@ -2034,6 +2151,7 @@ git commit -m "feat(chat): rewire member management and retire legacy services"
 ### Task 9: Invite flow and login return-to
 
 **Files:**
+
 - Create: `Frontend/app/invite/[token]/page.tsx`
 - Modify: `Frontend/components/Channels/InviteLink.tsx`
 - Modify: `Frontend/middleware.ts`
@@ -2045,6 +2163,7 @@ git commit -m "feat(chat): rewire member management and retire legacy services"
 - Test: rewrite `Frontend/tests/auth/ui-containers.test.tsx`, `Frontend/tests/auth/oauth-callback.test.ts`
 
 **Interfaces:**
+
 - Consumes: `useManagedChats().issueInvite`, `.revokeInvite`, `.joinByInvite`; `tokenInputSchema` from Task 1; existing auth actions and `useSession`.
 - Produces: `/invite/[token]` page with local token validation, validated `next` handling in middleware/login/verification/OAuth callback, and httpOnly `invite_next` cookie cleared after successful redirect.
 
@@ -2089,7 +2208,10 @@ describe("invite page", () => {
   });
 
   it("shows an error and does not navigate on failure", async () => {
-    mockJoin.mockResolvedValue({ ok: false, error: { code: "NOT_FOUND", message: "Invite expired" } });
+    mockJoin.mockResolvedValue({
+      ok: false,
+      error: { code: "NOT_FOUND", message: "Invite expired" },
+    });
     render(<InvitePage />);
     await userEvent.click(screen.getByRole("button", { name: "Join chat" }));
     expect(screen.getByText("Invite expired")).toBeInTheDocument();
@@ -2123,7 +2245,9 @@ describe("login return-to", () => {
   it("redirects signed-out invite links to login with a validated next", () => {
     const response = middleware(requestWithoutSession("http://localhost/invite/tok"));
     expect(response.headers.get("location")).toBe("http://localhost/login?next=%2Finvite%2Ftok");
-    expect(decodeURIComponent(response.cookies.get("invite_next")?.value ?? "")).toBe("/invite/tok");
+    expect(decodeURIComponent(response.cookies.get("invite_next")?.value ?? "")).toBe(
+      "/invite/tok",
+    );
   });
 
   it("rejects off-origin next values", () => {
@@ -2191,7 +2315,11 @@ export default function InvitePage() {
       <Button onClick={onJoin} disabled={pending} data-test="invite-join">
         {pending ? "Joining..." : "Join chat"}
       </Button>
-      {error && <p className="text-sm text-red-500" data-test="invite-error">{error}</p>}
+      {error && (
+        <p className="text-sm text-red-500" data-test="invite-error">
+          {error}
+        </p>
+      )}
     </main>
   );
 }
@@ -2228,7 +2356,7 @@ type InviteLinkDialogProps = {
 export default function InviteLinkDialog({ chatId, isOpen, onClose }: InviteLinkDialogProps) {
   const { invite, issueInvite, revokeInvite } = useManagedChats(chatId);
   const [isCopied, setIsCopied] = useState(false);
-  const link = invite && "url" in invite ? invite.url : invite?.tokenHint ?? "";
+  const link = invite && "url" in invite ? invite.url : (invite?.tokenHint ?? "");
 
   useEffect(() => {
     if (isOpen) void issueInvite(chatId);
@@ -2275,18 +2403,16 @@ In `Frontend/components/Channels/ChannelDropDownMenu.tsx`, replace the legacy pr
 ```tsx
 const [isInviteOpen, setIsInviteOpen] = useState(false);
 
-{(role === "admin" || role === "owner") && (
-  <DropdownMenuItem onClick={() => setIsInviteOpen(true)}>Show Invite Link</DropdownMenuItem>
-)}
+{
+  (role === "admin" || role === "owner") && (
+    <DropdownMenuItem onClick={() => setIsInviteOpen(true)}>Show Invite Link</DropdownMenuItem>
+  );
+}
 
 <div className="hidden">
   {/* existing dialogs, now with chatId/isOpen/onClose only */}
-  <InviteLink
-    chatId={chatId}
-    isOpen={isInviteOpen}
-    onClose={() => setIsInviteOpen(false)}
-  />
-</div>
+  <InviteLink chatId={chatId} isOpen={isInviteOpen} onClose={() => setIsInviteOpen(false)} />
+</div>;
 ```
 
 Also update `ChannelDropDownMenu.test.tsx` to mock `InviteLink` and assert the admin sees "Show Invite Link" while a subscriber does not.
@@ -2296,23 +2422,23 @@ Also update `ChannelDropDownMenu.test.tsx` to mock `InviteLink` and assert the a
 In `Frontend/middleware.ts`, replace the unauthenticated redirect branch with:
 
 ```ts
-  if (!hasSession) {
-    if (isRouteMatched(request.nextUrl.pathname, PUBLIC_ROUTES)) return NextResponse.next();
-    const pathname = request.nextUrl.pathname;
-    if (pathname.startsWith("/invite/") && !pathname.includes("\\")) {
-      const loginUrl = new URL("/login", request.url);
-      loginUrl.searchParams.set("next", pathname);
-      const response = NextResponse.redirect(loginUrl);
-      response.cookies.set("invite_next", pathname, {
-        httpOnly: true,
-        sameSite: "lax",
-        path: "/",
-        maxAge: 600,
-      });
-      return response;
-    }
-    return NextResponse.redirect(new URL("/login", request.url));
+if (!hasSession) {
+  if (isRouteMatched(request.nextUrl.pathname, PUBLIC_ROUTES)) return NextResponse.next();
+  const pathname = request.nextUrl.pathname;
+  if (pathname.startsWith("/invite/") && !pathname.includes("\\")) {
+    const loginUrl = new URL("/login", request.url);
+    loginUrl.searchParams.set("next", pathname);
+    const response = NextResponse.redirect(loginUrl);
+    response.cookies.set("invite_next", pathname, {
+      httpOnly: true,
+      sameSite: "lax",
+      path: "/",
+      maxAge: 600,
+    });
+    return response;
   }
+  return NextResponse.redirect(new URL("/login", request.url));
+}
 ```
 
 - [ ] **Step 8: Preserve return-to in credential and MFA login**
@@ -2462,10 +2588,12 @@ git commit -m "feat(chat): add invite join with safe login return-to"
 ### Task 10: Final verification and boundary audit
 
 **Files:**
+
 - Verify: all files touched in Tasks 1–9.
 - No new production code unless a gate or audit fails.
 
 **Interfaces:**
+
 - Consumes: the complete managed-chat subsystem.
 - Produces: a green frontend tree with no legacy group/channel service imports and no unintended staged paths.
 

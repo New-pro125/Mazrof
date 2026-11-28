@@ -19,7 +19,7 @@ export type SocketTransport = {
   emit: <K extends keyof ChatSocketEvents>(event: K, payload: ChatSocketEvents[K]) => void;
   on: <K extends keyof ChatSocketEvents>(
     event: K,
-    handler: (payload: ChatSocketEvents[K]) => void
+    handler: (payload: ChatSocketEvents[K]) => void,
   ) => () => void;
 };
 

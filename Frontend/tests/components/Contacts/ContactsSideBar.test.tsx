@@ -36,5 +36,4 @@ describe("ContactsSideBar", () => {
     // Ensure that setShowContacts is called with the correct toggled value
     expect(mockSetShowContacts).toHaveBeenCalledWith(false); // Assuming this toggles the state to false
   });
-
 });

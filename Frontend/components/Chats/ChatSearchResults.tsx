@@ -27,7 +27,9 @@ export default function ChatSearchResults({
   onSelect,
 }: ChatSearchResultsProps) {
   if (status === "ready" && results.length === 0) {
-    return <div className="p-4 text-center text-gray-500 dark:text-gray-400">No messages found.</div>;
+    return (
+      <div className="p-4 text-center text-gray-500 dark:text-gray-400">No messages found.</div>
+    );
   }
 
   return (
@@ -40,7 +42,9 @@ export default function ChatSearchResults({
       {status === "loading" && <p className="p-2 text-sm text-gray-500">Searching…</p>}
       <ul data-testid="chat-search-results">
         {results.map((message) => {
-          const sender = participants.find((participant) => participant.userId === message.senderId);
+          const sender = participants.find(
+            (participant) => participant.userId === message.senderId,
+          );
           const fields = presentationalFields(message);
           const preview = fields.text || fields.name || "";
           return (
@@ -50,7 +54,9 @@ export default function ChatSearchResults({
                 className="w-full text-left"
                 onClick={() => onSelect(message.id)}
               >
-                <span className="block text-xs text-gray-500">{sender?.displayName ?? message.senderId}</span>
+                <span className="block text-xs text-gray-500">
+                  {sender?.displayName ?? message.senderId}
+                </span>
                 <span className="block text-sm">{preview}</span>
                 <span className="block text-xs text-gray-400">{message.createdAt}</span>
               </button>
@@ -71,7 +77,9 @@ export default function ChatSearchResults({
           Load more results
         </button>
       )}
-      {!nextCursor && results.length > 0 && <p className="p-2 text-xs text-gray-400">End of results.</p>}
+      {!nextCursor && results.length > 0 && (
+        <p className="p-2 text-xs text-gray-400">End of results.</p>
+      )}
     </div>
   );
 }

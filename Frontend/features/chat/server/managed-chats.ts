@@ -17,7 +17,12 @@ import type {
   CreateGroupInput,
   MuteInput,
 } from "../contract/managed-chat.inputs";
-import { toInviteIssue, toInviteMeta, toMember, toMuteSetting } from "../contract/managed-chat.mapper";
+import {
+  toInviteIssue,
+  toInviteMeta,
+  toMember,
+  toMuteSetting,
+} from "../contract/managed-chat.mapper";
 import type { Chat as ChatView } from "../domain/chat";
 import type { InviteIssue, InviteMeta, Member, MuteSetting } from "../domain/managed-chat";
 
@@ -51,8 +56,16 @@ export async function postCreateChannel(input: CreateChannelInput): Promise<Chat
 export async function postSubscribe(chatId: string): Promise<ChatView> {
   return toChatView(await backendFetch<unknown>(`/api/chats/${chatId}/subscribe`, request("POST")));
 }
-export async function patchVisibility(chatId: string, visibility: "private" | "public"): Promise<ChatView> {
-  return toChatView(await backendFetch<unknown>(`/api/chats/${chatId}/visibility`, request("PATCH", { visibility })));
+export async function patchVisibility(
+  chatId: string,
+  visibility: "private" | "public",
+): Promise<ChatView> {
+  return toChatView(
+    await backendFetch<unknown>(
+      `/api/chats/${chatId}/visibility`,
+      request("PATCH", { visibility }),
+    ),
+  );
 }
 export async function getInvite(chatId: string): Promise<InviteMeta> {
   const raw = await backendFetch<unknown>(`/api/chats/${chatId}/invite`, request());
@@ -66,7 +79,9 @@ export async function deleteInvite(chatId: string): Promise<null> {
   return backendFetch<null>(`/api/chats/${chatId}/invite`, request("DELETE"));
 }
 export async function postJoinInvite(token: string): Promise<ChatView> {
-  return toChatView(await backendFetch<unknown>(`/api/chats/invite/${token}/join`, request("POST")));
+  return toChatView(
+    await backendFetch<unknown>(`/api/chats/invite/${token}/join`, request("POST")),
+  );
 }
 export async function getMembers(chatId: string): Promise<Member[]> {
   const raw = await backendFetch<unknown>(`/api/chats/${chatId}/members`, request());
@@ -74,22 +89,34 @@ export async function getMembers(chatId: string): Promise<Member[]> {
 }
 export async function searchMembers(chatId: string, query: string): Promise<Member[]> {
   const qs = new URLSearchParams({ q: query, limit: "30" });
-  const raw = await backendFetch<unknown>(`/api/chats/${chatId}/members/search?${qs.toString()}`, request());
+  const raw = await backendFetch<unknown>(
+    `/api/chats/${chatId}/members/search?${qs.toString()}`,
+    request(),
+  );
   return parse(memberListDtoSchema, raw).map(toMember);
 }
 export async function postAddMembers(chatId: string, members: string[]): Promise<Member[]> {
-  const raw = await backendFetch<unknown>(`/api/chats/${chatId}/members`, request("POST", { members }));
+  const raw = await backendFetch<unknown>(
+    `/api/chats/${chatId}/members`,
+    request("POST", { members }),
+  );
   return parse(memberListDtoSchema, raw).map(toMember);
 }
 export async function deleteMember(chatId: string, userId: string): Promise<null> {
   return backendFetch<null>(`/api/chats/${chatId}/members/${userId}`, request("DELETE"));
 }
 export async function postPromoteAdmin(chatId: string, userId: string): Promise<Member> {
-  const raw = await backendFetch<unknown>(`/api/chats/${chatId}/members/${userId}/admin`, request("POST"));
+  const raw = await backendFetch<unknown>(
+    `/api/chats/${chatId}/members/${userId}/admin`,
+    request("POST"),
+  );
   return toMember(parse(memberListDtoSchema, [raw])[0]);
 }
 export async function deleteAdmin(chatId: string, userId: string): Promise<Member> {
-  const raw = await backendFetch<unknown>(`/api/chats/${chatId}/members/${userId}/admin`, request("DELETE"));
+  const raw = await backendFetch<unknown>(
+    `/api/chats/${chatId}/members/${userId}/admin`,
+    request("DELETE"),
+  );
   return toMember(parse(memberListDtoSchema, [raw])[0]);
 }
 export async function postLeave(chatId: string): Promise<null> {
@@ -99,6 +126,9 @@ export async function deleteManagedChat(chatId: string): Promise<null> {
   return backendFetch<null>(`/api/chats/${chatId}`, request("DELETE"));
 }
 export async function patchMute(chatId: string, preset: MuteInput["preset"]): Promise<MuteSetting> {
-  const raw = await backendFetch<unknown>(`/api/chats/${chatId}/mute`, request("PATCH", { preset }));
+  const raw = await backendFetch<unknown>(
+    `/api/chats/${chatId}/mute`,
+    request("PATCH", { preset }),
+  );
   return toMuteSetting(parse(muteSettingDtoSchema, raw));
 }

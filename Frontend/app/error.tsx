@@ -2,7 +2,7 @@
 import ErrorPage from "@/components/Error/ErrorPage";
 
 const Error = () => {
-    return <ErrorPage message="Something went wrong" />;
+  return <ErrorPage message="Something went wrong" />;
 };
 
 export default Error;

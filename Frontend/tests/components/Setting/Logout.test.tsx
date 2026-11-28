@@ -8,56 +8,50 @@ import { useSettingsPageType } from "@/store/settings";
 
 // Mock external dependencies
 jest.mock("next/navigation", () => ({
-    useRouter: jest.fn(),
+  useRouter: jest.fn(),
 }));
 
 jest.mock("@/features/auth", () => ({
-    logoutAction: jest.fn(),
+  logoutAction: jest.fn(),
 }));
 
 jest.mock("../../../store/settings", () => ({
-    useSettingsPageType: jest.fn(),
+  useSettingsPageType: jest.fn(),
 }));
 
-
 describe("Logout Component", () => {
-    const mockPush = jest.fn();
-    const mockSetPageName = jest.fn();
+  const mockPush = jest.fn();
+  const mockSetPageName = jest.fn();
 
-    beforeEach(() => {
-        (useRouter as jest.Mock).mockReturnValue({ push: mockPush });
+  beforeEach(() => {
+    (useRouter as jest.Mock).mockReturnValue({ push: mockPush });
 
-        (useSettingsPageType as unknown as jest.Mock).mockReturnValue({
-            setPageName: mockSetPageName,
-        });
-
-        jest.clearAllMocks();
+    (useSettingsPageType as unknown as jest.Mock).mockReturnValue({
+      setPageName: mockSetPageName,
     });
 
-    test("renders the Logout button with a tooltip", () => {
-        render(<Logout />);
-        expect(screen.getByRole("button")).toBeInTheDocument();
-    });
+    jest.clearAllMocks();
+  });
 
-   
-    test("displays 'Loading...' when logout is in progress", async () => {
-        (logoutAction as jest.Mock).mockImplementationOnce(
-            () => new Promise((resolve) => setTimeout(resolve, 100))
-        );
+  test("renders the Logout button with a tooltip", () => {
+    render(<Logout />);
+    expect(screen.getByRole("button")).toBeInTheDocument();
+  });
 
-        render(<Logout />);
-        const tooltipTrigger = screen.getByRole("button");
+  test("displays 'Loading...' when logout is in progress", async () => {
+    (logoutAction as jest.Mock).mockImplementationOnce(
+      () => new Promise((resolve) => setTimeout(resolve, 100)),
+    );
 
-       
-        await userEvent.hover(tooltipTrigger);
+    render(<Logout />);
+    const tooltipTrigger = screen.getByRole("button");
 
-      
-        const logoutButton = (await screen.findAllByText("Logout"))[0];
+    await userEvent.hover(tooltipTrigger);
 
-        
-        await userEvent.click(logoutButton);
+    const logoutButton = (await screen.findAllByText("Logout"))[0];
 
-      
-        expect((await screen.findAllByText("Loading..."))[0]).toBeInTheDocument();
-    });
+    await userEvent.click(logoutButton);
+
+    expect((await screen.findAllByText("Loading..."))[0]).toBeInTheDocument();
+  });
 });

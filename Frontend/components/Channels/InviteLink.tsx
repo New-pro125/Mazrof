@@ -1,55 +1,65 @@
-import { useState } from "react";
-import { Button } from "@/shared/ui/button";
-import { Dialog, DialogContent, DialogTrigger, DialogHeader, DialogTitle, DialogDescription } from "@/shared/ui/dialog";
+"use client";
+
+import { useEffect, useState } from "react";
 import { Copy } from "lucide-react";
 
+import { useManagedChats } from "@/features/chat";
+import { Button } from "@/shared/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/shared/ui/dialog";
+
 type InviteLinkDialogProps = {
-    inviteLink: string;
-    isOpen: boolean;
-    onClose: () => void;
+  chatId: string;
+  isOpen: boolean;
+  onClose: () => void;
 };
 
-export default function InviteLinkDialog({ inviteLink, isOpen, onClose }: InviteLinkDialogProps) {
-    const [isCopied, setIsCopied] = useState(false);
+export default function InviteLinkDialog({ chatId, isOpen, onClose }: InviteLinkDialogProps) {
+  const { invite, issueInvite, revokeInvite } = useManagedChats(chatId);
+  const [isCopied, setIsCopied] = useState(false);
+  const link = invite && "url" in invite ? invite.url : invite?.tokenHint ?? "";
 
-    const handleCopy = async () => {
-        try {
-            await navigator.clipboard.writeText(inviteLink);
-            setIsCopied(true);
-            setTimeout(() => setIsCopied(false), 2000);
-        } catch (error) {
-            console.error("Failed to copy text: ", error);
-        }
-    };
+  useEffect(() => {
+    if (isOpen) void issueInvite(chatId);
+  }, [chatId, isOpen, issueInvite]);
 
-    return (
-        <Dialog open={isOpen} onOpenChange={onClose}>
-            <DialogTrigger asChild>
-                <Button className="bg-blue-500 text-white hover:bg-blue-600 dark:bg-blue-700 dark:hover:bg-blue-800">
-                    Show Invite Link
-                </Button>
-            </DialogTrigger>
-            <DialogContent>
-                <DialogHeader>
-                    <DialogTitle>Invite Link</DialogTitle>
-                    <DialogDescription>
-                        Share this link to invite others to join the channel
-                    </DialogDescription>
-                </DialogHeader>
-                <div className="space-y-4">
-                    <p className="break-words rounded-lg border border-gray-300 bg-gray-50 p-3 text-gray-800 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-200">
-                        {inviteLink}
-                    </p>
+  const handleCopy = async () => {
+    await navigator.clipboard.writeText(link);
+    setIsCopied(true);
+    setTimeout(() => setIsCopied(false), 2000);
+  };
 
-                    <Button
-                        onClick={handleCopy}
-                        className="flex items-center justify-center gap-2 bg-blue-500 text-white hover:bg-blue-600 dark:bg-blue-700 dark:hover:bg-blue-800"
-                    >
-                        <Copy size={18} />
-                        {isCopied ? "Copied!" : "Copy to Clipboard"}
-                    </Button>
-                </div>
-            </DialogContent>
-        </Dialog>
-    );
+  return (
+    <Dialog open={isOpen} onOpenChange={onClose}>
+      <DialogTrigger asChild>
+        <Button>Show Invite Link</Button>
+      </DialogTrigger>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>Invite Link</DialogTitle>
+          <DialogDescription>Share this link to invite others to join the chat</DialogDescription>
+        </DialogHeader>
+        <p>{link}</p>
+        <Button onClick={handleCopy}>
+          <Copy size={18} />
+          {isCopied ? "Copied!" : "Copy to Clipboard"}
+        </Button>
+        <Button
+          onClick={() => {
+            void revokeInvite(chatId).then((result) => {
+              if (result.ok) onClose();
+            });
+          }}
+        >
+          Revoke Link
+        </Button>
+      </DialogContent>
+    </Dialog>
+  );
 }

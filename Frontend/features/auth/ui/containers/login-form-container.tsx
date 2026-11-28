@@ -2,8 +2,10 @@
 
 import type React from "react";
 
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useForm } from "react-hook-form";
+
+import { safeReturnTo } from "@/shared/client/return-to";
 
 import { loginResolver, type LoginFormValues } from "../../client/forms";
 import { useLogin } from "../../client/use-login";
@@ -11,6 +13,7 @@ import { LoginForm } from "../components/login-form";
 
 export function LoginFormContainer({ children }: { children: React.ReactNode }) {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const submitLogin = useLogin();
   const {
     register,
@@ -44,7 +47,12 @@ export function LoginFormContainer({ children }: { children: React.ReactNode }) 
           setError("root", { type: "manual", message: result.error.message });
           return;
         }
-        router.push("mfaRequired" in result.data ? "/verification" : "/");
+        const next = safeReturnTo(searchParams.get("next"));
+        router.push(
+          "mfaRequired" in result.data
+            ? `/verification?challenge=${encodeURIComponent(result.data.challengeToken)}&next=${encodeURIComponent(next)}`
+            : next,
+        );
       })}
     >
       {children}

@@ -21,6 +21,8 @@ jest.mock("next/navigation", () => ({
   useSearchParams: jest.fn(),
 }));
 
+const INVITE_NEXT = "/invite/tok";
+
 describe("auth containers", () => {
   const push = jest.fn();
   const submitResetOtp = jest.fn();
@@ -29,7 +31,9 @@ describe("auth containers", () => {
     jest.clearAllMocks();
     (useRouter as jest.Mock).mockReturnValue({ push });
     useOtpStore.getState().cleanOTPContext();
-    (useSearchParams as jest.Mock).mockReturnValue(new URLSearchParams());
+    (useSearchParams as jest.Mock).mockReturnValue(
+      new URLSearchParams(`next=${encodeURIComponent(INVITE_NEXT)}`),
+    );
     (usePasswordReset as jest.Mock).mockReturnValue({
       forgot: jest.fn(async () => ({
         ok: true,
@@ -46,7 +50,7 @@ describe("auth containers", () => {
     });
   });
 
-  it("routes to /verification on an MFA challenge (Review Focus #2)", async () => {
+  it("routes to verification with a safe next on an MFA challenge", async () => {
     (useLogin as jest.Mock).mockReturnValue(
       jest.fn(async () => ({
         ok: true,
@@ -63,7 +67,24 @@ describe("auth containers", () => {
     await userEvent.type(screen.getByTestId("password"), "Valid@1234");
     await userEvent.click(screen.getByRole("button", { name: "Login" }));
     expect(await screen.findByTestId("oauth-child")).toBeInTheDocument();
-    expect(push).toHaveBeenCalledWith("/verification");
+    expect(push).toHaveBeenCalledWith(
+      `/verification?challenge=c&next=${encodeURIComponent(INVITE_NEXT)}`,
+    );
+  });
+
+  it("routes a successful login to the safe next", async () => {
+    (useLogin as jest.Mock).mockReturnValue(
+      jest.fn(async () => ({ ok: true, data: { id: "u1" } })),
+    );
+    render(
+      <LoginFormContainer>
+        <span />
+      </LoginFormContainer>,
+    );
+    await userEvent.type(screen.getByTestId("email"), "a@b.test");
+    await userEvent.type(screen.getByTestId("password"), "Valid@1234");
+    await userEvent.click(screen.getByRole("button", { name: "Login" }));
+    expect(push).toHaveBeenCalledWith(INVITE_NEXT);
   });
 
   it("renders the same root error element on failed login", async () => {
@@ -92,6 +113,18 @@ describe("auth containers", () => {
     expect(useOtpStore.getState().OTPContext).toBe("mfa");
     expect(useOtpStore.getState().challengeToken).toBe("challenge-token-1234567890");
     expect(screen.getByRole("button", { name: "Verify" })).toBeInTheDocument();
+  });
+
+  it("routes a successful MFA verification to the safe next", async () => {
+    (useSearchParams as jest.Mock).mockReturnValue(
+      new URLSearchParams(`challenge=c&next=${encodeURIComponent(INVITE_NEXT)}`),
+    );
+    render(<VerificationContainer />);
+
+    await userEvent.type(screen.getByRole("textbox"), "123456");
+    await userEvent.click(screen.getByRole("button", { name: "Verify" }));
+
+    await waitFor(() => expect(push).toHaveBeenCalledWith(INVITE_NEXT));
   });
 
   it("keeps OTP validation feedback in the root-error element", async () => {

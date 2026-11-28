@@ -15,6 +15,7 @@ import DeleteChannel from "./DeleteChannel";
 import EditMember from "./EditMember";
 import LeaveChannel from "./LeaveChannel";
 import DeleteMember from "./DeleteMember";
+import InviteLink from "./InviteLink";
 
 type channelDropMenuProps = {
     chatId: string;
@@ -30,6 +31,7 @@ export default function ChannelDropDownMenu({ chatId, role }: channelDropMenuPro
     const [isLeaveChannelOpen, setIsLeaveChannelOpen] = useState(false);
     const [isMembersListOpen, setIsMembersListOpen] = useState(false);
     const [isMuteNotificationsOpen, setIsMuteNotificationsOpen] = useState(false);
+    const [isInviteOpen, setIsInviteOpen] = useState(false);
 
     const canManage = role === "admin" || role === "owner";
     const isMember = role !== "none";
@@ -44,6 +46,11 @@ export default function ChannelDropDownMenu({ chatId, role }: channelDropMenuPro
                     {canManage && (
                         <DropdownMenuItem onClick={() => setIsAddSubscriberOpen(true)}>
                             Add Subscriber
+                        </DropdownMenuItem>
+                    )}
+                    {(role === "admin" || role === "owner") && (
+                        <DropdownMenuItem onClick={() => setIsInviteOpen(true)}>
+                            Show Invite Link
                         </DropdownMenuItem>
                     )}
                     {canManage && (
@@ -124,6 +131,11 @@ export default function ChannelDropDownMenu({ chatId, role }: channelDropMenuPro
                     chatId={chatId}
                     isOpen={isLeaveChannelOpen}
                     onClose={() => setIsLeaveChannelOpen(false)}
+                />
+                <InviteLink
+                    chatId={chatId}
+                    isOpen={isInviteOpen}
+                    onClose={() => setIsInviteOpen(false)}
                 />
             </div>
         </>

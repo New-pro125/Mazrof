@@ -8,6 +8,7 @@ import { LoginFormContainer } from "@/features/auth/ui/containers/login-form-con
 jest.mock("@/features/auth/client/use-login", () => ({ useLogin: jest.fn() }));
 jest.mock("next/navigation", () => ({
   useRouter: jest.fn(),
+  useSearchParams: jest.fn(() => new URLSearchParams()),
 }));
 
 describe("LoginForm", () => {

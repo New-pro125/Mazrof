@@ -84,6 +84,12 @@ jest.mock("@/components/Groups/MuteNotification", () => ({
         isOpen ? <div role="dialog">Mute Dialog</div> : null,
 }));
 
+jest.mock("../../../components/Channels/InviteLink", () => ({
+    __esModule: true,
+    default: ({ isOpen }: { chatId: string; isOpen: boolean; onClose: () => void }) =>
+        isOpen ? <div role="dialog">Invite Link Dialog</div> : null,
+}));
+
 jest.mock("@/shared/ui/dropdown-menu", () => ({
     DropdownMenu: ({ children }: { children: React.ReactNode }) => (
         <div data-testid="dropdown-menu">{children}</div>
@@ -139,5 +145,17 @@ describe("ChannelDropDownMenu", () => {
         expect(screen.queryByText(/join (group|channel)/i)).not.toBeInTheDocument();
         expect(mockAddMembers).not.toHaveBeenCalled();
         expect(mockLeaveChat).not.toHaveBeenCalled();
+    });
+
+    it("offers the invite link to an admin and opens its dialog", async () => {
+        const user = userEvent.setup();
+        render(<ChannelDropDownMenu chatId={CHAT_ID} role="admin" />);
+        await user.click(screen.getByText("Show Invite Link"));
+        expect(screen.getByRole("dialog")).toHaveTextContent("Invite Link Dialog");
+    });
+
+    it("hides the invite link from a subscriber", () => {
+        render(<ChannelDropDownMenu chatId={CHAT_ID} role="subscriber" />);
+        expect(screen.queryByText("Show Invite Link")).not.toBeInTheDocument();
     });
 });

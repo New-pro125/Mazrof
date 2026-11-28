@@ -22,6 +22,19 @@ export function middleware(request: NextRequest) {
   const hasSession = Boolean(request.cookies.get("access_token")?.value);
   if (!hasSession) {
     if (isRouteMatched(request.nextUrl.pathname, PUBLIC_ROUTES)) return NextResponse.next();
+    const pathname = request.nextUrl.pathname;
+    if (pathname.startsWith("/invite/") && !pathname.includes("\\")) {
+      const loginUrl = new URL("/login", request.url);
+      loginUrl.searchParams.set("next", pathname);
+      const response = NextResponse.redirect(loginUrl);
+      response.cookies.set("invite_next", pathname, {
+        httpOnly: true,
+        sameSite: "lax",
+        path: "/",
+        maxAge: 600,
+      });
+      return response;
+    }
     return NextResponse.redirect(new URL("/login", request.url));
   }
   if (isRouteMatched(request.nextUrl.pathname, PUBLIC_ROUTES)) {

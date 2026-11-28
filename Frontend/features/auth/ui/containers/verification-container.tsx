@@ -5,13 +5,17 @@ import { useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useForm } from "react-hook-form";
 
+import { safeReturnTo } from "@/shared/client/return-to";
+
 import { useOtpStore } from "../../client/otp-store";
 import { useVerification } from "../../client/use-verification";
 import { VerificationPage } from "../components/verification-page";
 
 export function VerificationContainer() {
   const [otp, setOtp] = useState("");
-  const challenge = useSearchParams().get("challenge");
+  const searchParams = useSearchParams();
+  const challenge = searchParams.get("challenge");
+  const next = searchParams.get("next");
   const { setOTPContext, cleanOTPContext, email, OTPContext } = useOtpStore();
   const verification = useVerification();
   const router = useRouter();
@@ -54,7 +58,7 @@ export function VerificationContainer() {
           return;
         }
         cleanOTPContext();
-        router.push("/");
+        router.push(safeReturnTo(next));
       }}
       onResend={() => {
         void verification.resend().then((result) => {

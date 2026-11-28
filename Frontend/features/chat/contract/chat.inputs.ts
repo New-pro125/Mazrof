@@ -35,3 +35,40 @@ export type DeleteMessageInput = z.infer<typeof deleteMessageInputSchema>;
 export type ForwardMessageInput = z.infer<typeof forwardMessageInputSchema>;
 export type MarkReadInput = z.infer<typeof markReadInputSchema>;
 export type ListMessagesInput = z.infer<typeof listMessagesInputSchema>;
+
+const mediaKind = z.enum(["image", "video", "document", "voice_note"]);
+
+export const sendMediaInputSchema = z.object({
+  chatId: uuid,
+  kind: mediaKind,
+  sizeBytes: z.coerce.number().int().positive(),
+  caption: z.string().trim().min(1).max(1000).optional(),
+  durationMs: z.coerce.number().int().min(1).max(86_400_000).optional(),
+  width: z.coerce.number().int().min(1).max(16_384).optional(),
+  height: z.coerce.number().int().min(1).max(16_384).optional(),
+  replyToMessageId: uuid.optional(),
+  file: z.instanceof(File),
+});
+
+export function mediaInputFromFormData(formData: FormData): Record<string, unknown> {
+  const input: Record<string, unknown> = {};
+  const fields = [
+    "kind",
+    "sizeBytes",
+    "caption",
+    "durationMs",
+    "width",
+    "height",
+    "replyToMessageId",
+  ] as const;
+
+  for (const key of fields) {
+    const value = formData.get(key);
+    if (typeof value === "string" && value.length > 0) input[key] = value;
+  }
+  const file = formData.get("file");
+  if (file instanceof File) input.file = file;
+  return input;
+}
+
+export type SendMediaInput = z.infer<typeof sendMediaInputSchema>;

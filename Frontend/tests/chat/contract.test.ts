@@ -4,6 +4,10 @@ import {
   paginationMetaDtoSchema,
 } from "@/features/chat/contract/chat.dto";
 import { toChat, toMessage } from "@/features/chat/contract/chat.mapper";
+import {
+  mediaInputFromFormData,
+  sendMediaInputSchema,
+} from "@/features/chat/contract/chat.inputs";
 
 const chatDto = {
   id: "018f4e5a-7c2b-7c3d-8a1b-2c3d4e5f6a7b",
@@ -77,5 +81,36 @@ describe("chat contract", () => {
     expect(message.id).toBe(messageDto.id);
     expect(message.body).toBe("Hello");
     expect(meta.pagination.nextCursor).toBe("018f4e5a-7c2b-7c3d-8a1b-2c3d4e5f6a81");
+  });
+});
+
+describe("chat media input contract", () => {
+  const CHAT_ID = "018f4e5a-7c2b-7c3d-8a1b-2c3d4e5f6a7b";
+
+  it("parses recognized media fields and ignores blank extras", () => {
+    const form = new FormData();
+    form.set("kind", "image");
+    form.set("sizeBytes", "12");
+    form.set("caption", "hello");
+    form.set("extra", "ignored");
+    form.set("file", new File(["bytes"], "photo.png", { type: "image/png" }));
+
+    const parsed = sendMediaInputSchema.parse({
+      ...mediaInputFromFormData(form),
+      chatId: CHAT_ID,
+    });
+
+    expect(parsed).toMatchObject({ chatId: CHAT_ID, kind: "image", sizeBytes: 12, caption: "hello" });
+    expect(parsed).not.toHaveProperty("extra");
+  });
+
+  it("rejects a missing file and an invalid chat id", () => {
+    const form = new FormData();
+    form.set("kind", "document");
+    form.set("sizeBytes", "12");
+
+    expect(() => sendMediaInputSchema.parse({ ...mediaInputFromFormData(form), chatId: CHAT_ID })).toThrow();
+    form.set("file", new File(["x"], "x.pdf", { type: "application/pdf" }));
+    expect(() => sendMediaInputSchema.parse({ ...mediaInputFromFormData(form), chatId: "not-a-uuid" })).toThrow();
   });
 });

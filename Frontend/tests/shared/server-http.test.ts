@@ -102,4 +102,28 @@ describe("backendFetch", () => {
 
     expect(result.meta?.pagination?.nextCursor).toBe("018f4e5a-7c2b-7c3d-8a1b-2c3d4e5f6a7b");
   });
+
+  it("leaves multipart boundaries to fetch for FormData bodies", async () => {
+    const form = new FormData();
+    form.set("kind", "image");
+    form.set("file", new File(["bytes"], "photo.png", { type: "image/png" }));
+    (fetch as jest.Mock).mockResolvedValue({
+      ok: true,
+      status: 201,
+      json: async () => ({ success: true, data: { id: "m1" } }),
+    });
+
+    await backendFetch("/api/chats/c1/messages/media/upload", {
+      cache: "no-store",
+      token: "access",
+      method: "POST",
+      body: form,
+    });
+
+    const init = (fetch as jest.Mock).mock.calls[0][1];
+    expect(init.body).toBe(form);
+    expect(init.headers.get("Content-Type")).toBeNull();
+    expect(init.headers.get("Authorization")).toBe("Bearer access");
+    expect(init.cache).toBe("no-store");
+  });
 });

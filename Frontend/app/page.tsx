@@ -10,12 +10,16 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 
 import { getViewerAction } from "@/features/auth";
+import { ChatSyncProvider } from "@/features/chat";
+import { SessionContext } from "@/shared/client/session";
+import type { SessionUser } from "@/shared/lib/session";
 import { useWhoAmI } from "@/store/user";
 export default function Home() {
   const [showContacts, setShowContacts] = useState(false);
   const [showGlobalSearch, setShowGlobalSearch] = useState(false);
   const [chat, setChat] = useState(null);
   const [darkMode, setDarkMode] = useState(false);
+  const [viewer, setViewer] = useState<SessionUser | null>(null);
   const router = useRouter();
   const { setWhoAmI } = useWhoAmI();
   const sideBarProp = {
@@ -32,9 +36,10 @@ export default function Home() {
       router.push("/login");
       return;
     }
+    setViewer(result.data);
     setWhoAmI({
       user: {
-        id: result.data.id as unknown as number,
+        id: result.data.id,
         userType: "user",
       },
     });
@@ -43,17 +48,20 @@ export default function Home() {
     getUser();
   }, []);
   return (
-    <div className={`min-w-screen flex max-h-screen max-w-full ${darkMode && "dark"} `}>
-      {showContacts ? (
-        <ContactsSideBar {...sideBarProp} />
-      ) : showGlobalSearch ? (
-        <GlobalSearchSideBar {...sideBarProp} />
-      ) : (
-        <SideBar {...sideBarProp} />
-      )}
-      <Settings />
-
-      <ChatRoom />
-    </div>
+    <SessionContext.Provider value={viewer}>
+      <ChatSyncProvider>
+        <div className={`min-w-screen flex max-h-screen max-w-full ${darkMode && "dark"} `}>
+          {showContacts ? (
+            <ContactsSideBar {...sideBarProp} />
+          ) : showGlobalSearch ? (
+            <GlobalSearchSideBar {...sideBarProp} />
+          ) : (
+            <SideBar {...sideBarProp} />
+          )}
+          <Settings />
+          <ChatRoom />
+        </div>
+      </ChatSyncProvider>
+    </SessionContext.Provider>
   );
 }

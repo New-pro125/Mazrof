@@ -19,7 +19,7 @@ export type UserType = {
 
 export type WhoAmI = {
     user: {
-        id: number;
+        id: string;
         userType: string;
     };
 };

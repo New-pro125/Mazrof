@@ -5,6 +5,9 @@ import { getViewerAction } from "@/features/auth";
 import { useWhoAmI } from "@/store/user";
 
 jest.mock("@/features/auth", () => ({ getViewerAction: jest.fn() }));
+jest.mock("@/features/chat", () => ({
+  ChatSyncProvider: ({ children }: { children: React.ReactNode }) => children,
+}));
 jest.mock("@/store/user", () => ({ useWhoAmI: jest.fn() }));
 jest.mock("next/navigation", () => ({ useRouter: jest.fn(() => ({ push: jest.fn() })) }));
 jest.mock("@/components/Chats/ChatRoom", () => () => null);

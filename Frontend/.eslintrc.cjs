@@ -388,7 +388,7 @@ module.exports = {
           "error",
           {
             case: "kebabCase",
-            ignore: [/^index\.server\.ts$/, /\.d\.ts$/, /\.(dto|inputs|mapper)\.ts$/],
+            ignore: [/^index\.server\.ts$/, /\.d\.ts$/, /\.(dto|inputs|mapper|types)\.ts$/],
           },
         ],
       },

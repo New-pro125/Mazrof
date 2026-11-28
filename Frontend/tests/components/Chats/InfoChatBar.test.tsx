@@ -4,7 +4,7 @@ import InfoChatBar from "@/components/Chats/InfoChatBar";
 
 jest.mock("next/image", () => ({
   __esModule: true,
-  default: (props: { alt: string }) => <img alt={props.alt} />,
+  default: (props: { alt: string }) => <span>{props.alt}</span>,
 }));
 jest.mock("@/components/SideBar/Avatar", () => ({
   __esModule: true,

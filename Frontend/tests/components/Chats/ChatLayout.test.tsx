@@ -106,7 +106,7 @@ describe("ChatLayout", () => {
 
     render(<ChatLayout highlightedMessageId={MESSAGE_ID} />);
 
-    const row = document.getElementById(`message-${MESSAGE_ID}`);
+    const row = screen.getByTestId(`message-row-${MESSAGE_ID}`);
     expect(row).toHaveClass("ring-2");
     expect(Element.prototype.scrollIntoView).toHaveBeenCalled();
   });

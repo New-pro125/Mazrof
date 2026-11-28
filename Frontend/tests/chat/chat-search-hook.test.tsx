@@ -2,11 +2,11 @@ import { act, renderHook } from "@testing-library/react";
 
 import { searchMessagesAction } from "@/features/chat/actions/chats";
 import { useChatStore } from "@/features/chat/client/chat-store";
-import { useChatSearch } from "@/features/chat/client/use-chat-search";
 import {
   handleChatUnauthorized,
   isUnauthorizedResult,
 } from "@/features/chat/client/session-expiry";
+import { useChatSearch } from "@/features/chat/client/use-chat-search";
 import { toast } from "@/shared/ui/use-toast";
 
 jest.mock("@/features/chat/actions/chats", () => ({ searchMessagesAction: jest.fn() }));
@@ -145,7 +145,7 @@ describe("useChatSearch", () => {
     (isUnauthorizedResult as jest.Mock).mockReturnValue(false);
     (searchMessagesAction as jest.Mock).mockResolvedValue({
       ok: false,
-      error: { code: "RATE_LIMITED", message: "Slow down" },
+      error: { code: "CONFLICT", message: "Slow down" },
     });
     const { result } = renderHook(() => useChatSearch(CHAT_ID));
 

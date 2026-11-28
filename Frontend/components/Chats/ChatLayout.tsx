@@ -42,6 +42,7 @@ function ChatLayout({ highlightedMessageId = null }: ChatLayoutProps) {
       {messages.map((message) => (
         <div
           id={`message-${message.id}`}
+          data-testid={`message-row-${message.id}`}
           data-message-id={message.id}
           className={`container ${
             message.senderId === session?.id ? "ml-auto" : "mr-auto"

@@ -39,6 +39,7 @@ export function toActionError(error: unknown): ActionError {
       UNAUTHORIZED: "UNAUTHORIZED",
       FORBIDDEN: "FORBIDDEN",
       CONFLICT: "CONFLICT",
+      RATE_LIMITED: "CONFLICT",
       NOT_FOUND: "NOT_FOUND",
       CONTRACT_ERROR: "CONTRACT_ERROR",
     };

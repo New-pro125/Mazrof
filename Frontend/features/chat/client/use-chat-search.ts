@@ -118,7 +118,7 @@ export function useChatSearch(chatId: string): ChatSearchController {
     const code = "error" in result ? result.error.code : undefined;
     const message = searchErrorMessage(code);
     setState((current) => ({ ...current, status: "error", error: message }));
-    if (code === "RATE_LIMITED" || code === "CONFLICT") {
+    if (code === "CONFLICT") {
       toast({ title: "Search unavailable", description: message, variant: "destructive" });
     }
   }, [chatId, state.query]);
@@ -146,7 +146,7 @@ export function useChatSearch(chatId: string): ChatSearchController {
     const code = "error" in result ? result.error.code : undefined;
     const message = searchErrorMessage(code);
     setState((current) => ({ ...current, status: "error", error: message }));
-    if (code === "RATE_LIMITED" || code === "CONFLICT") {
+    if (code === "CONFLICT") {
       toast({ title: "Search unavailable", description: message, variant: "destructive" });
     }
   }, [chatId, state.nextCursor, state.query]);

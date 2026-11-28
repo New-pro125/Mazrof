@@ -16,7 +16,10 @@ jest.mock("@/components/Chats/InfoChatBar", () => {
       data-reason={search?.disabledReason ?? ""}
     />
   );
-  MockInfoChatBar.PersonalDrop = () => <div />;
+  function MockPersonalDrop() {
+    return <div />;
+  }
+  MockInfoChatBar.PersonalDrop = MockPersonalDrop;
   return { __esModule: true, default: MockInfoChatBar };
 });
 jest.mock("@/components/Chats/ChatLayout", () => ({

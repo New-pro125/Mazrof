@@ -29,4 +29,11 @@ describe("typed errors", () => {
       fieldErrors: { email: ["invalid"] },
     });
   });
+
+  it("maps rate-limit errors to the retryable conflict code", () => {
+    expect(toActionError(new AppError("RATE_LIMITED", "slow down", 429))).toMatchObject({
+      code: "CONFLICT",
+      message: "slow down",
+    });
+  });
 });

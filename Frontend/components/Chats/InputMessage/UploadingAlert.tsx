@@ -9,10 +9,10 @@ import {
     useInputTextMessage,
     useIsMaxSizeError,
 } from "@/store/inputMessage";
-import { sendMessageBE } from "@/utils/inputMessage";
 import { capitalizeFirstLetter } from "@/utils/inputMessage";
 import ShowUploadedFiles from "@/components/Chats/InputMessage/ShowUploadedFiles";
 import { getFileType } from "@/utils/inputMessage";
+import { toast } from "@/shared/ui/use-toast";
 
 import {
     AlertDialog,
@@ -26,7 +26,6 @@ import {
 } from "@/shared/ui/alert-dialog";
 import React from "react";
 import { useSettings } from "@/store/settings";
-import { useMessagesStore, useSelectedChatRoom, useWhoAmI } from "@/store/user";
 export function UploadingAlert() {
     const { isOpenAlert, setIsOpenAlert } = useOpenAlert();
     const { fileType, setFileType, setUrl, url } = useFileInfo();
@@ -34,9 +33,6 @@ export function UploadingAlert() {
     const { textMessage, setTextMessage } = useInputTextMessage();
     const { setIsMaxSize, isMaxSize } = useIsMaxSizeError();
     const { settings } = useSettings();
-    const { user } = useWhoAmI();
-    const { selectedChatRoom } = useSelectedChatRoom();
-    const { setMessage } = useMessagesStore();
     const type = getFileType(fileType);
     function handleChangeCaption(event: React.ChangeEvent<HTMLInputElement>) {
         setCaption(event.target.value);
@@ -51,22 +47,10 @@ export function UploadingAlert() {
         setTextMessage("");
     }
     function sendFile() {
-        sendMessageBE(
-            selectedChatRoom,
-            user,
-            setMessage,
-            {
-                imageUrl: fileType == "image" ? [url] : undefined,
-                videoUrl: fileType == "video" ? [url] : undefined,
-                documentUrl: fileType == "file" ? url : undefined,
-                size:undefined,
-                name: uploadedFile?.name,
-                text: caption,
-                type: "message",
-            },
-            undefined
-        );
-
+        toast({
+            title: "Unavailable",
+            description: "File messages are not available yet.",
+        });
         unSetVariables();
     }
     useEffect(() => {

@@ -11,21 +11,26 @@ import {
 } from "@/shared/ui/dialog";
 import { Button } from "@/shared/ui/button";
 import { Loader2 } from "lucide-react";
+import { useMessageContext } from "@/provider/MessageProvider/MessageProvider";
+import { useChatActions } from "@/features/chat";
 
 function DeleteMessage() {
     const [isOpen, setIsOpen] = useState<boolean>(false);
     const [isDeleting, setIsDeleting] = useState<boolean>(false);
+    const { id, chatId } = useMessageContext();
+    const { deleteMessage } = useChatActions();
 
     const handleDelete = async () => {
         setIsDeleting(true);
         try {
-            // Simulate API call
-            await new Promise((resolve) => setTimeout(resolve, 1000));
-            console.log("Message deleted successfully!");
-            await new Promise((resolve) => setTimeout(resolve, 1000)); // Simulate async operation
-            setIsOpen(false); // Close the dialog after operation completes
+            const result = await deleteMessage(chatId, id);
+            if (result.ok) {
+                setIsOpen(false);
+            } else {
+                throw new Error((result as { error: { message: string } }).error.message);
+            }
         } catch (error) {
-            console.error("Failed to delete the message.",error);
+            console.error("Failed to delete the message.", error);
         } finally {
             setIsDeleting(false);
         }

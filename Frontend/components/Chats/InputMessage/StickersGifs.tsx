@@ -5,32 +5,11 @@ import { useEffect } from "react";
 import Image from "next/image";
 import { Stickers, Gifs } from "@/data";
 import { StickerGif } from "@/types/inputMessage";
-import { convertToBase64, sendMessageBE } from "@/utils/inputMessage";
-
-import {
-    useMessagesStore, useSelectedChatRoom, useWhoAmI
-} from "@/store/user";
+import { toast } from "@/shared/ui/use-toast";
 
 function StickersGifs({ option }: { option: string }) {
-    const { selectedChatRoom } = useSelectedChatRoom();
-    const { setMessage } = useMessagesStore();
-    const { user } = useWhoAmI()
-
-    const handleImage = async (path: string) => {
-        const response = await fetch(path);
-        const blob = await response.blob();
-        const file = new File([blob], "url", { type: blob.type });
-        convertToBase64(file, async (base64, error) => {
-            if (error) {
-                console.log(error);
-            } else {
-                console.log(base64)
-                onSendStickers(base64 as string);
-            }
-        });
-    };
-    function onSendStickers(url: string) {
-        sendMessageBE(selectedChatRoom, user, setMessage, { imageUrl: [url], type: "message" },undefined)
+    function onSendStickers() {
+        toast({ title: "Unavailable", description: "Stickers and GIFs are not available yet." });
     }
     const { stickers, gifs, setGifs, setStickers } = useStickersGifs();
     const fetchStickers = async () => {
@@ -67,7 +46,7 @@ function StickersGifs({ option }: { option: string }) {
                                 height={100}
                                 alt={option}
                                 data-testid={option + item.id}
-                                onClick={() => handleImage(item.url)}
+                                onClick={() => onSendStickers()}
                             />
                         </div>
                     ))}

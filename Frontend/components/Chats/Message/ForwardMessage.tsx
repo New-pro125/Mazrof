@@ -14,7 +14,9 @@ import { Button } from "@/shared/ui/button";
 import { Label } from "@/shared/ui/label";
 import { Checkbox } from "@/shared/ui/checkbox";
 import { Loader2 } from "lucide-react";
-import { useUsers } from "@/hooks/useUsers";
+import { displayNameFor, useChatActions, useChatStore } from "@/features/chat";
+import { useSession } from "@/shared/client/session";
+import { useMessageContext } from "@/provider/MessageProvider/MessageProvider";
 const forwardSchema = z.object({
     recipients: z
         .array(z.string())
@@ -22,7 +24,11 @@ const forwardSchema = z.object({
 });
 function ForwardMessage() {
     const [isOpen, setIsOpen] = useState<boolean>(false);
-    const { users, isLoading } = useUsers();
+    const chats = useChatStore((state) => state.chats);
+    const session = useSession();
+    const { forwardMessage } = useChatActions();
+    const { id, chatId } = useMessageContext();
+    const isLoading = false;
     const {
         register,
         setError,
@@ -44,13 +50,13 @@ function ForwardMessage() {
     };
 
     const onSubmit = async (data: z.infer<typeof forwardSchema>) => {
-        try {
-            console.log("Forwarding message to:", data.recipients);
+        const targetChatId = data.recipients[0];
+        const result = await forwardMessage(chatId, id, targetChatId);
+        if (result.ok) {
             reset();
             setIsOpen(false);
-            // eslint-disable-next-line @typescript-eslint/no-unused-vars
-        } catch (error) {
-            setErrorRoot("Failed to forward the message. Please try again.");
+        } else {
+            setErrorRoot((result as { error: { message: string } }).error.message);
         }
     };
 
@@ -77,23 +83,22 @@ function ForwardMessage() {
                             <p>Loading users...</p>
                         ) : (
                             <div className="space-y-2">
-                                {users.map((user) => (
-                                    <div key={user.id} className="flex items-center space-x-2">
-                                        <Checkbox
-                                            {...register("recipients")}
-                                            value={user.id?.toString()}
-                                            id={`recipient-${user.id}`}
-                                            className="text-blue-500 dark:text-blue-400"
-                                            data-test="recipient-select"
-                                        />
-                                        <Label
-                                            htmlFor={`recipient-${user.id}`}
-                                            className="text-gray-700 dark:text-gray-300"
-                                        >
-                                            {user.username}
-                                        </Label>
-                                    </div>
-                                ))}
+                                {chats
+                                    .filter((chat) => chat.id !== chatId)
+                                    .map((chat) => (
+                                        <div key={chat.id} className="flex items-center space-x-2">
+                                            <Checkbox
+                                                {...register("recipients")}
+                                                value={chat.id}
+                                                id={`recipient-${chat.id}`}
+                                                className="text-blue-500 dark:text-blue-400"
+                                                data-test="recipient-select"
+                                            />
+                                            <Label htmlFor={`recipient-${chat.id}`} className="text-gray-700 dark:text-gray-300">
+                                                {displayNameFor(chat, session?.id ?? "")}
+                                            </Label>
+                                        </div>
+                                    ))}
                             </div>
                         )}
                         {errors.recipients && (

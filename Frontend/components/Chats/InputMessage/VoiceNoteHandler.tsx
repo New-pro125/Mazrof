@@ -3,7 +3,6 @@
 import React, { useRef, useState } from "react";
 import { useIsRecording } from "@/store/inputMessage";
 import { toast } from "@/shared/ui/use-toast";
-import { getSocket } from "@/lib/socket";
 import { DeleteIcon, SendMsIcon, StopRecordingIcon, VoiceIcon } from "@/utils/icons";
 import { Card, CardContent } from "@/shared/ui/card";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/shared/ui/tooltip";
@@ -62,27 +61,12 @@ const VoiceNoteHandler = () => {
         }
     };
 
-    // Send the recording
     const handleSendRecording = (event: React.MouseEvent<HTMLButtonElement>) => {
         event.preventDefault();
-        if (audioBlob) {
-            const socket = getSocket();
-            const message = {
-                content: JSON.stringify({ audio: audioBlob }),
-                participantId: "8", // Replace with dynamic data
-            };
-
-            socket?.emit("message:sent", message);
-            toast({
-                title: "Success",
-                description: "Voice note sent!",
-            });
-
-            // Reset state
-            setAudioBlob(null);
-            setAudioURL(null);
-            setRecordingTime(0);
-        }
+        toast({ title: "Unavailable", description: "Voice notes are not available yet." });
+        setAudioBlob(null);
+        setAudioURL(null);
+        setRecordingTime(0);
     };
 
     // Format time for display

@@ -1,0 +1,150 @@
+import { act, renderHook } from "@testing-library/react";
+
+import {
+  deleteMessageAction,
+  editMessageAction,
+  forwardMessageAction,
+  sendMessageAction,
+} from "@/features/chat/actions/chats";
+import { useChatStore } from "@/features/chat/client/chat-store";
+import { useChatActions } from "@/features/chat/client/hooks";
+import { createPollingTransport } from "@/features/chat/client/polling-transport";
+import {
+  createDisconnectedTransport,
+  setSocketTransport,
+} from "@/shared/client/socket";
+
+jest.mock("@/shared/client/session", () => ({ useSession: jest.fn(() => ({ id: "viewer-1" })) }));
+jest.mock("@/features/chat/actions/chats", () => ({
+  listChatsAction: jest.fn(),
+  listMessagesAction: jest.fn(),
+  markReadAction: jest.fn(),
+  deleteMessageAction: jest.fn(),
+  sendMessageAction: jest.fn(),
+  editMessageAction: jest.fn(),
+  forwardMessageAction: jest.fn(),
+}));
+
+const CHAT_ID = "018f4e5a-7c2b-7c3d-8a1b-2c3d4e5f6a7b";
+const MESSAGE_ID = "018f4e5a-7c2b-7c3d-8a1b-2c3d4e5f6a80";
+
+describe("chat write flows", () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    setSocketTransport(
+      createPollingTransport({ chatIntervalMs: 100000, listIntervalMs: 100000 }),
+    );
+    useChatStore.setState({ messagesByChat: {}, chats: [], cursorByChat: {}, watermarkByChat: {} });
+  });
+
+  afterAll(() => {
+    setSocketTransport(createDisconnectedTransport());
+  });
+
+  it("optimistically adds a message and rolls back when send fails", async () => {
+    (sendMessageAction as jest.Mock).mockResolvedValue({ ok: false, error: { code: "HTTP_ERROR", message: "failed" } });
+    const { result } = renderHook(() => useChatActions(null));
+
+    await act(async () => {
+      await result.current.sendMessage(CHAT_ID, "Hello");
+    });
+
+    expect(useChatStore.getState().messagesByChat[CHAT_ID]).toEqual([]);
+  });
+
+  it("replaces an edited message from the action result", async () => {
+    const edited = {
+      id: MESSAGE_ID,
+      chatId: CHAT_ID,
+      senderId: "viewer-1",
+      type: "text",
+      body: "Edited",
+      replyToMessageId: null,
+      forwardedFromChatId: null,
+      forwardedFromMessageId: null,
+      forwardedFromTitle: null,
+      editedAt: "2026-11-28T10:10:00.000Z",
+      deletedAt: null,
+      createdAt: "2026-11-28T10:05:00.000Z",
+      readAt: null,
+      pinnedAt: null,
+      pinExpiresAt: null,
+      media: null,
+      mentions: [],
+    };
+    (editMessageAction as jest.Mock).mockResolvedValue({ ok: true, data: edited });
+    const { result } = renderHook(() => useChatActions(null));
+
+    await act(async () => {
+      await result.current.editMessage(CHAT_ID, MESSAGE_ID, "Edited");
+    });
+
+    expect(useChatStore.getState().getMessages(CHAT_ID)[0].body).toBe("Edited");
+  });
+
+  it("forwards into a UUID target chat", async () => {
+    const forwarded = {
+      id: "018f4e5a-7c2b-7c3d-8a1b-2c3d4e5f6a81",
+      chatId: "018f4e5a-7c2b-7c3d-8a1b-2c3d4e5f6a7d",
+      senderId: "viewer-1",
+      type: "text",
+      body: "Hello",
+      replyToMessageId: null,
+      forwardedFromChatId: CHAT_ID,
+      forwardedFromMessageId: MESSAGE_ID,
+      forwardedFromTitle: null,
+      editedAt: null,
+      deletedAt: null,
+      createdAt: "2026-11-28T10:12:00.000Z",
+      readAt: null,
+      pinnedAt: null,
+      pinExpiresAt: null,
+      media: null,
+      mentions: [],
+    };
+    (forwardMessageAction as jest.Mock).mockResolvedValue({ ok: true, data: forwarded });
+    const { result } = renderHook(() => useChatActions(null));
+
+    await act(async () => {
+      await result.current.forwardMessage(CHAT_ID, MESSAGE_ID, forwarded.chatId);
+    });
+
+    expect(useChatStore.getState().getMessages(forwarded.chatId)[0].forwardedFromChatId).toBe(CHAT_ID);
+    expect(forwardMessageAction).toHaveBeenCalledWith({
+      chatId: CHAT_ID,
+      messageId: MESSAGE_ID,
+      targetChatId: forwarded.chatId,
+    });
+  });
+
+  it("turns a deleted message into a visible tombstone", async () => {
+    (deleteMessageAction as jest.Mock).mockResolvedValue({ ok: true, data: null });
+    useChatStore.getState().upsertMessage(CHAT_ID, {
+      id: MESSAGE_ID,
+      chatId: CHAT_ID,
+      senderId: "viewer-1",
+      type: "text",
+      body: "Hello",
+      replyToMessageId: null,
+      forwardedFromChatId: null,
+      forwardedFromMessageId: null,
+      forwardedFromTitle: null,
+      editedAt: null,
+      deletedAt: null,
+      createdAt: "2026-11-28T10:05:00.000Z",
+      readAt: null,
+      pinnedAt: null,
+      pinExpiresAt: null,
+      media: null,
+      mentions: [],
+    });
+    const { result } = renderHook(() => useChatActions(null));
+
+    await act(async () => {
+      await result.current.deleteMessage(CHAT_ID, MESSAGE_ID);
+    });
+
+    expect(useChatStore.getState().getMessages(CHAT_ID)[0].body).toBeNull();
+    expect(useChatStore.getState().getMessages(CHAT_ID)[0].deletedAt).not.toBeNull();
+  });
+});

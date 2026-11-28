@@ -9,6 +9,11 @@ jest.mock("../../../store/inputMessage.ts", () => ({
     useInputTextMessage: () => textMock(),
     useIsRecording: () => recordingMock(),
 }));
+jest.mock("@/features/chat", () => ({
+    useChatActions: () => ({ sendMessage: jest.fn().mockResolvedValue({ ok: true, data: {} }) }),
+    useChatStore: (selector: (state: { selectedChatRoom: { id: string } | null }) => unknown) =>
+        selector({ selectedChatRoom: { id: "chat-1" } }),
+}));
 describe("Input Message Buttons", () => {
     beforeEach(() => {
         textMock.mockReset();

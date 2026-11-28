@@ -3,11 +3,19 @@
 import { useCallback, useEffect } from "react";
 
 import { useSession } from "@/shared/client/session";
-import { getSocket } from "@/shared/client/socket";
+import type { ActionResult } from "@/shared/lib/action-result";
 import type { SessionUser } from "@/shared/lib/session";
 
-import { listChatsAction, listMessagesAction, markReadAction } from "../actions/chats";
-import type { Chat, Message, Paged } from "../domain/chat";
+import {
+  deleteMessageAction,
+  editMessageAction,
+  forwardMessageAction,
+  listChatsAction,
+  listMessagesAction,
+  markReadAction,
+  sendMessageAction,
+} from "../actions/chats";
+import type { Chat, Message, Paged, ReadWatermark } from "../domain/chat";
 
 import { useChatStore } from "./chat-store";
 
@@ -58,15 +66,18 @@ export function useChatActions(session?: SessionUser | null) {
   const viewer = session ?? contextSession;
 
   const sendMessage = useCallback(
-    async (chatId: string, body: string) => {
+    async (chatId: string, body: string): Promise<ActionResult<Message>> => {
       const message = optimisticMessage(chatId, body, viewer?.id ?? "");
       useChatStore.getState().upsertMessage(chatId, message);
-      getSocket().emit("message:sent", {
-        chatId,
-        body,
-        senderId: message.senderId,
-        clientId: message.clientId as string,
-      });
+      const result = await sendMessageAction({ chatId, body });
+      if (!result.ok) {
+        useChatStore.getState().removeMessage(chatId, message.id);
+        return result;
+      }
+      useChatStore
+        .getState()
+        .upsertMessage(chatId, { ...result.data, clientId: message.clientId });
+      return result;
     },
     [viewer?.id],
   );
@@ -81,10 +92,42 @@ export function useChatActions(session?: SessionUser | null) {
     }
   }, []);
 
-  const markRead = useCallback(async (chatId: string, messageId?: string) => {
+  const markRead = useCallback(async (chatId: string, messageId?: string): Promise<ActionResult<ReadWatermark>> => {
     const result = await markReadAction({ chatId, messageId });
     if (result.ok) useChatStore.getState().setWatermark(result.data);
+    return result;
   }, []);
 
-  return { sendMessage, loadOlder, markRead };
+  const editMessage = useCallback(
+    async (chatId: string, messageId: string, body: string): Promise<ActionResult<Message>> => {
+      const result = await editMessageAction({ chatId, messageId, body });
+      if (result.ok) useChatStore.getState().upsertMessage(chatId, result.data);
+      return result;
+    },
+    [],
+  );
+
+  const deleteMessage = useCallback(async (chatId: string, messageId: string): Promise<ActionResult<null>> => {
+    const result = await deleteMessageAction({ chatId, messageId });
+    if (result.ok) {
+      const message = useChatStore.getState().getMessages(chatId).find((m) => m.id === messageId);
+      if (message) {
+        useChatStore
+          .getState()
+          .upsertMessage(chatId, { ...message, body: null, deletedAt: new Date().toISOString() });
+      }
+    }
+    return result;
+  }, []);
+
+  const forwardMessage = useCallback(
+    async (chatId: string, messageId: string, targetChatId: string): Promise<ActionResult<Message>> => {
+      const result = await forwardMessageAction({ chatId, messageId, targetChatId });
+      if (result.ok) useChatStore.getState().upsertMessage(result.data.chatId, result.data);
+      return result;
+    },
+    [],
+  );
+
+  return { sendMessage, loadOlder, markRead, editMessage, deleteMessage, forwardMessage };
 }

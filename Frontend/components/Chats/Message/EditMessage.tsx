@@ -15,6 +15,7 @@ import { Label } from "@/shared/ui/label";
 import { Input } from "@/shared/ui/input";
 import { Loader2 } from "lucide-react";
 import { useMessageContext } from "@/provider/MessageProvider/MessageProvider";
+import { useChatActions } from "@/features/chat";
 import { MessageImage } from "./MessageImage";
 
 const editSchema = z.object({
@@ -24,7 +25,8 @@ const editSchema = z.object({
 });
 
 function EditMessage() {
-    const { text } = useMessageContext();
+    const { id, chatId, text } = useMessageContext();
+    const { editMessage } = useChatActions();
     const [isOpen, setIsOpen] = useState<boolean>(false);
     const {
         register,
@@ -39,13 +41,12 @@ function EditMessage() {
     });
 
     const onSubmit = async (data: z.infer<typeof editSchema>) => {
-        try {
-            console.log("Edited message text:", data.messageText);
+        const result = await editMessage(chatId, id, data.messageText);
+        if (result.ok) {
             reset();
             setIsOpen(false);
-            // eslint-disable-next-line @typescript-eslint/no-unused-vars
-        } catch (error) {
-            console.error("Failed to edit the message.");
+        } else {
+            throw new Error((result as { error: { message: string } }).error.message);
         }
     };
 

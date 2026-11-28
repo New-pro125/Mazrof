@@ -1,7 +1,24 @@
-import { act, render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
 import DeleteMessage from "@/components/Chats/Message/DeleteMessage";
+
+const mockDeleteMessage = jest.fn();
+
+jest.mock("@/features/chat", () => ({
+    useChatActions: () => ({
+        deleteMessage: (...args: unknown[]) => mockDeleteMessage(...args),
+    }),
+}));
+
+jest.mock("@/provider/MessageProvider/MessageProvider", () => ({
+    useMessageContext: () => ({
+        id: "msg-1",
+        chatId: "chat-1",
+        text: "Hello",
+        type: "text",
+    }),
+}));
 
 // Mock the dialog components to handle state properly in tests
 jest.mock("@/shared/ui/dialog", () => {
@@ -86,35 +103,25 @@ jest.mock("lucide-react", () => ({
 
 describe("DeleteMessage", () => {
     beforeEach(() => {
-        // Clear all mocks before each test
         jest.clearAllMocks();
-        // Spy on console methods
         jest.spyOn(console, "log").mockImplementation(() => {});
         jest.spyOn(console, "error").mockImplementation(() => {});
-        // Reset timers
-        jest.useFakeTimers();
-    });
-
-    afterEach(() => {
-        jest.useRealTimers();
     });
 
     it("renders delete button initially", () => {
         render(<DeleteMessage />);
-        
+
         const deleteButton = screen.getByText("Delete");
         expect(deleteButton).toBeInTheDocument();
         expect(deleteButton).toHaveAttribute("data-variant", "ghost");
     });
 
     it("opens dialog when delete button is clicked", async () => {
-        const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
+        const user = userEvent.setup();
         render(<DeleteMessage />);
 
-        // Click delete button
         await user.click(screen.getByText("Delete"));
 
-        // Check if dialog content is shown
         const dialog = screen.getByTestId("dialog-content");
         expect(dialog).toBeInTheDocument();
         expect(screen.getByText("Delete Message")).toBeInTheDocument();
@@ -122,61 +129,43 @@ describe("DeleteMessage", () => {
     });
 
     it("displays loading state when deleting", async () => {
-        const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
+        const user = userEvent.setup();
+        mockDeleteMessage.mockReturnValue(new Promise(() => {}));
         render(<DeleteMessage />);
 
-        // Open dialog and click confirm button
         await user.click(screen.getByText("Delete"));
         const confirmButton = screen.getByTestId("delete-confirmButton");
         await user.click(confirmButton);
 
-        // Wait for loading state to appear
         expect(confirmButton).toBeDisabled();
         expect(screen.getByTestId("loader")).toBeInTheDocument();
         expect(screen.getByText("Deleting...")).toBeInTheDocument();
-
-        // Fast-forward timer
-        jest.advanceTimersByTime(1000);
     });
 
     it("handles successful deletion", async () => {
-        const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
+        const user = userEvent.setup();
+        mockDeleteMessage.mockResolvedValue({ ok: true, data: null });
         render(<DeleteMessage />);
 
-        // Open dialog and click confirm button
         await user.click(screen.getByText("Delete"));
         await user.click(screen.getByTestId("delete-confirmButton"));
 
-        // Fast-forward each simulated API delay and flush the resulting state updates
-        await act(async () => {
-            jest.advanceTimersByTime(1000);
+        await waitFor(() => {
+            expect(mockDeleteMessage).toHaveBeenCalledWith("chat-1", "msg-1");
         });
-        await act(async () => {
-            jest.advanceTimersByTime(1000);
+        await waitFor(() => {
+            expect(screen.getByTestId("dialog")).toHaveAttribute("data-state", "closed");
         });
-
-        expect(console.log).toHaveBeenCalledWith("Message deleted successfully!");
-        expect(screen.getByTestId("dialog")).toHaveAttribute("data-state", "closed");
     });
 
     it("handles deletion error", async () => {
-        const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
-        
-        // Mock console.log to throw an error
-        jest.spyOn(console, "log").mockImplementationOnce(() => {
-            throw new Error("Delete failed");
-        });
-
+        const user = userEvent.setup();
+        mockDeleteMessage.mockResolvedValue({ ok: false, error: { code: "HTTP_ERROR", message: "Delete failed" } });
         render(<DeleteMessage />);
 
-        // Open dialog and click confirm button
         await user.click(screen.getByText("Delete"));
         await user.click(screen.getByTestId("delete-confirmButton"));
 
-        // Fast-forward timer
-        jest.advanceTimersByTime(1000);
-
-        // Wait for error message
         await waitFor(() => {
             expect(console.error).toHaveBeenCalledWith(
                 "Failed to delete the message.",
@@ -186,63 +175,48 @@ describe("DeleteMessage", () => {
     });
 
     it("closes dialog when cancel is clicked", async () => {
-        const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
+        const user = userEvent.setup();
         render(<DeleteMessage />);
 
-        // Open dialog
         await user.click(screen.getByText("Delete"));
-        
-        // Verify dialog is open
         expect(screen.getByRole("dialog")).toBeInTheDocument();
 
-        // Click cancel button
         const cancelButton = screen.getByTestId("delete-cancelButton");
         await user.click(cancelButton);
 
-        // Verify the dialog state has changed
         expect(screen.getByTestId("dialog")).toHaveAttribute("data-state", "closed");
     });
 
-    // Test accessibility
     it("has correct ARIA attributes", async () => {
-        const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
+        const user = userEvent.setup();
         render(<DeleteMessage />);
 
-        // Check dialog trigger button
         const deleteButton = screen.getByText("Delete");
         expect(deleteButton).toHaveAttribute("type", "button");
 
-        // Open dialog
         await user.click(deleteButton);
 
-        // Check dialog role
         expect(screen.getByRole("dialog")).toBeInTheDocument();
     });
 
     it("maintains proper button states", async () => {
-        const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
+        const user = userEvent.setup();
+        mockDeleteMessage.mockReturnValue(new Promise(() => {}));
         render(<DeleteMessage />);
 
-        // Open dialog
         await user.click(screen.getByText("Delete"));
 
-        // Check initial button states
         const confirmButton = screen.getByTestId("delete-confirmButton");
         const cancelButton = screen.getByTestId("delete-cancelButton");
 
         expect(confirmButton).toBeEnabled();
         expect(cancelButton).toBeEnabled();
 
-        // Click confirm and check loading state
         await user.click(confirmButton);
-        
-        // Check loading state immediately
+
         expect(confirmButton).toBeDisabled();
         expect(cancelButton).toBeDisabled();
         expect(screen.getByTestId("loader")).toBeInTheDocument();
         expect(screen.getByText("Deleting...")).toBeInTheDocument();
-
-        // Fast-forward timer
-        jest.advanceTimersByTime(1000);
     });
 });

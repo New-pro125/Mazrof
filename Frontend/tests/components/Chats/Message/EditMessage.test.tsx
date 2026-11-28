@@ -1,8 +1,15 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { z } from "zod";
 
 import EditMessage from "@/components/Chats/Message/EditMessage";
+
+const mockEditMessage = jest.fn();
+
+jest.mock("@/features/chat", () => ({
+    useChatActions: () => ({
+        editMessage: (...args: unknown[]) => mockEditMessage(...args),
+    }),
+}));
 
 // Mock react-hook-form
 jest.mock("react-hook-form", () => ({
@@ -36,6 +43,8 @@ jest.mock("react-hook-form", () => ({
 // Mock MessageProvider
 jest.mock("../../../../provider/MessageProvider/MessageProvider", () => ({
     useMessageContext: () => ({
+        id: "msg-1",
+        chatId: "chat-1",
         text: "Original message text",
         type: "text",
         file: null,
@@ -127,16 +136,14 @@ jest.mock("../../../../components/Chats/Message/MessageImage", () => ({
 
 describe("EditMessage", () => {
     beforeEach(() => {
-        // Clear all mocks before each test
         jest.clearAllMocks();
-        // Spy on console methods
         jest.spyOn(console, "log").mockImplementation(() => {});
         jest.spyOn(console, "error").mockImplementation(() => {});
     });
 
     it("renders edit button initially", () => {
         render(<EditMessage />);
-        
+
         const editButton = screen.getByRole("button", { name: "Edit Message" });
         expect(editButton).toBeInTheDocument();
         expect(editButton).toHaveAttribute("data-variant", "ghost");
@@ -146,23 +153,20 @@ describe("EditMessage", () => {
         const user = userEvent.setup();
         render(<EditMessage />);
 
-        // Click edit button
         await user.click(screen.getByRole("button", { name: "Edit Message" }));
 
-        // Check if dialog content is shown
         const dialog = screen.getByTestId("dialog-content");
         expect(dialog).toBeInTheDocument();
         expect(screen.getByRole("heading", { name: "Edit Message" })).toBeInTheDocument();
-        
-        // Check if input has original text
+
         const input = screen.getByTestId("edit-message-input");
         expect(input).toHaveValue("Original message text");
     });
 
     it("shows error when submitting empty message", async () => {
         const user = userEvent.setup();
-        
-        // Mock useForm to return error state
+        mockEditMessage.mockResolvedValue({ ok: true, data: {} });
+
         jest.spyOn(require("react-hook-form"), "useForm").mockImplementation(() => ({
             register: () => ({}),
             handleSubmit: (onSubmit: any) => (e: any) => {
@@ -182,21 +186,17 @@ describe("EditMessage", () => {
 
         render(<EditMessage />);
 
-        // Open dialog
         await user.click(screen.getByRole("button", { name: "Edit Message" }));
-
-        // Submit empty form
         await user.click(screen.getByTestId("edit-submitButton"));
 
-        // Check error message
         const errorMessage = screen.getByText("Message can't be Empty");
         expect(errorMessage).toBeInTheDocument();
     });
 
     it("handles successful message edit", async () => {
         const user = userEvent.setup();
+        mockEditMessage.mockResolvedValue({ ok: true, data: { body: "Updated message text" } });
 
-        // Mock useForm to handle successful edit
         jest.spyOn(require("react-hook-form"), "useForm").mockImplementation(() => ({
             register: () => ({
                 onChange: jest.fn(),
@@ -216,15 +216,11 @@ describe("EditMessage", () => {
 
         render(<EditMessage />);
 
-        // Open dialog
         await user.click(screen.getByRole("button", { name: "Edit Message" }));
-
-        // Submit form
         await user.click(screen.getByTestId("edit-submitButton"));
 
-        // Check if success message is logged and dialog is closed
         await waitFor(() => {
-            expect(console.log).toHaveBeenCalledWith("Edited message text:", "Updated message text");
+            expect(mockEditMessage).toHaveBeenCalledWith("chat-1", "msg-1", "Updated message text");
         });
         await waitFor(() => {
             expect(screen.getByTestId("dialog")).toHaveAttribute("data-state", "closed");
@@ -233,28 +229,32 @@ describe("EditMessage", () => {
 
     it("handles edit error", async () => {
         const user = userEvent.setup();
-        
-        // Mock console.log to throw an error
-        jest.spyOn(console, "log").mockImplementationOnce(() => {
-            throw new Error("Edit failed");
-        });
+        mockEditMessage.mockResolvedValue({ ok: false, error: { code: "HTTP_ERROR", message: "Edit failed" } });
+
+        jest.spyOn(require("react-hook-form"), "useForm").mockImplementation(() => ({
+            register: () => ({
+                onChange: jest.fn(),
+                onBlur: jest.fn(),
+                ref: jest.fn(),
+            }),
+            handleSubmit: (onSubmit: any) => (e: any) => {
+                e.preventDefault();
+                void Promise.resolve(onSubmit({ messageText: "Updated message text" })).catch(() => undefined);
+            },
+            formState: {
+                errors: {},
+                isSubmitting: false,
+            },
+            reset: jest.fn(),
+        }));
 
         render(<EditMessage />);
 
-        // Open dialog
         await user.click(screen.getByRole("button", { name: "Edit Message" }));
-
-        // Edit message
-        const input = screen.getByTestId("edit-message-input");
-        await user.clear(input);
-        await user.type(input, "Updated message text");
-
-        // Submit form
         await user.click(screen.getByTestId("edit-submitButton"));
 
-        // Check if error message is logged
         await waitFor(() => {
-            expect(console.error).toHaveBeenCalledWith("Failed to edit the message.");
+            expect(mockEditMessage).toHaveBeenCalledWith("chat-1", "msg-1", "Updated message text");
         });
     });
 
@@ -262,29 +262,28 @@ describe("EditMessage", () => {
         const user = userEvent.setup();
         render(<EditMessage />);
 
-        // Open dialog
         await user.click(screen.getByRole("button", { name: "Edit Message" }));
-        
-        // Verify dialog is open
         expect(screen.getByRole("dialog")).toBeInTheDocument();
 
-        // Click cancel button
         const cancelButton = screen.getByTestId("edit-cancelButton");
         await user.click(cancelButton);
 
-        // Verify dialog is closed
         expect(screen.getByTestId("dialog")).toHaveAttribute("data-state", "closed");
     });
 
     it("shows loading state during submission", async () => {
         const user = userEvent.setup();
+        mockEditMessage.mockReturnValue(new Promise(() => {}));
 
-        // Mock useForm to return loading state
         jest.spyOn(require("react-hook-form"), "useForm").mockImplementation(() => ({
-            register: () => ({}),
+            register: () => ({
+                onChange: jest.fn(),
+                onBlur: jest.fn(),
+                ref: jest.fn(),
+            }),
             handleSubmit: (onSubmit: any) => (e: any) => {
                 e.preventDefault();
-                onSubmit({ messageText: "test" });
+                onSubmit({ messageText: "Updated message text" });
             },
             formState: {
                 errors: {},
@@ -295,14 +294,10 @@ describe("EditMessage", () => {
 
         render(<EditMessage />);
 
-        // Open dialog
         await user.click(screen.getByRole("button", { name: "Edit Message" }));
-
-        // Submit form to trigger loading state
         await user.click(screen.getByTestId("edit-submitButton"));
 
-        // Check loading state
-        expect(screen.getByTestId("loader")).toBeInTheDocument();
+        expect(screen.getByTestId("edit-submitButton")).toBeDisabled();
         expect(screen.getByText("Editing...")).toBeInTheDocument();
     });
 
@@ -310,29 +305,22 @@ describe("EditMessage", () => {
         const user = userEvent.setup();
         render(<EditMessage />);
 
-        // Open dialog
         await user.click(screen.getByRole("button", { name: "Edit Message" }));
 
-        // Check if MessageImage is rendered
         expect(screen.getByTestId("message-image")).toBeInTheDocument();
     });
 
-    // Test accessibility
     it("has correct ARIA attributes", async () => {
         const user = userEvent.setup();
         render(<EditMessage />);
 
-        // Check edit button
         const editButton = screen.getByRole("button", { name: "Edit Message" });
         expect(editButton).toHaveAttribute("type", "button");
 
-        // Open dialog
         await user.click(editButton);
 
-        // Check dialog role
         expect(screen.getByRole("dialog")).toBeInTheDocument();
 
-        // Check input label association
         const input = screen.getByTestId("edit-message-input");
         const label = screen.getByText("Message Text");
         expect(input).toHaveAttribute("id", "messageText");

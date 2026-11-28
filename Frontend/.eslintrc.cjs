@@ -386,7 +386,10 @@ module.exports = {
         "import/no-default-export": "error",
         "unicorn/filename-case": [
           "error",
-          { case: "kebabCase", ignore: [/^index\.server\.ts$/, /\.d\.ts$/] },
+          {
+            case: "kebabCase",
+            ignore: [/^index\.server\.ts$/, /\.d\.ts$/, /\.(dto|inputs|mapper)\.ts$/],
+          },
         ],
       },
     },

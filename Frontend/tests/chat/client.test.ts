@@ -139,6 +139,36 @@ describe("chat client", () => {
     expect(markReadAction).toHaveBeenCalledWith({ chatId: CHAT_ID, messageId: MESSAGE_ID });
     expect(useChatStore.getState().watermarkByChat[CHAT_ID]).toEqual(watermark);
     await waitFor(() => expect(useChatStore.getState().chats).toEqual([CHAT]));
+    expect(listChatsAction).toHaveBeenCalledTimes(1);
+    transport.disconnect();
+  });
+
+  it("marks a backend message read instead of a trailing optimistic message", async () => {
+    const optimisticId = "client-pending";
+    const watermark = {
+      chatId: CHAT_ID,
+      lastReadMessageId: MESSAGE_ID,
+      lastReadAt: null,
+    };
+    (listMessagesAction as jest.Mock).mockResolvedValue({
+      ok: true,
+      data: { items: [makeMessage(MESSAGE_ID, "Hello")], nextCursor: "cursor-2" },
+    });
+    (markReadAction as jest.Mock).mockResolvedValue({ ok: true, data: watermark });
+    act(() => useChatStore.getState().setSelectedChat(CHAT));
+    act(() =>
+      useChatStore.getState().upsertMessage(CHAT_ID, {
+        ...makeMessage(optimisticId, "Sending"),
+        clientId: optimisticId,
+        createdAt: "2026-11-28T10:07:00.000Z",
+      }),
+    );
+
+    const transport = createPollingTransport({ chatIntervalMs: 100000, listIntervalMs: 100000 });
+    await transport.pollChatNow();
+
+    expect(useChatStore.getState().getMessages(CHAT_ID).at(-1)?.id).toBe(optimisticId);
+    expect(markReadAction).toHaveBeenCalledWith({ chatId: CHAT_ID, messageId: MESSAGE_ID });
     transport.disconnect();
   });
 
@@ -188,6 +218,7 @@ describe("chat client", () => {
 
     expect(useChatStore.getState().chats).toEqual([CHAT]);
     expect(useChatStore.getState().cursorByChat[CHAT_ID]).toBe("cursor-2");
+    expect(listChatsAction).toHaveBeenCalledTimes(1);
     const { result } = renderHook(() => useChatStore((s) => s.chats));
     expect(result.current).toEqual([CHAT]);
     transport.disconnect();

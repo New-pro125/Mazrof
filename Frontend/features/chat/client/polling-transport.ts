@@ -30,7 +30,7 @@ export function createPollingTransport(options: {
     for (const handler of listeners.get("message:receive") ?? []) handler(message);
   };
 
-  const pollChatNow = async () => {
+  const pollChat = async (refreshList: boolean) => {
     if (chatPolling) return;
     chatPolling = true;
     try {
@@ -49,13 +49,14 @@ export function createPollingTransport(options: {
       if (useChatStore.getState().cursorByChat[chatId] == null) {
         useChatStore.getState().setCursor(chatId, result.data.nextCursor);
       }
-      const lastMessageId = merged.at(-1)?.id;
+      // Optimistic messages carry client-only ids; mark-read needs a backend message id.
+      const lastSynced = [...merged].reverse().find((message) => message.id !== message.clientId);
       const markResult = await markReadAction(
-        lastMessageId ? { chatId, messageId: lastMessageId } : { chatId },
+        lastSynced ? { chatId, messageId: lastSynced.id } : { chatId },
       );
       if (markResult.ok) {
         useChatStore.getState().setWatermark(markResult.data);
-        void pollListNow();
+        if (refreshList) void pollListNow();
       } else if (isUnauthorizedResult(markResult)) {
         void handleChatUnauthorized();
       }
@@ -89,8 +90,12 @@ export function createPollingTransport(options: {
     }
   };
 
+  const pollChatNow = async () => {
+    await pollChat(true);
+  };
+
   const pollNow = async () => {
-    await pollChatNow();
+    await pollChat(false);
     await pollListNow();
   };
 

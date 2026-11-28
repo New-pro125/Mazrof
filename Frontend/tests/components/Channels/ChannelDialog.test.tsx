@@ -1,16 +1,22 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
-import "@testing-library/jest-dom";
+import ChannelDialog from "@/components/Channels/ChannelDialog";
 
-import { useUsers } from "@/hooks/useUsers";
+const CHAT_ID = "018f4e5a-7c2b-7c3d-8a1b-2c3d4e5f6a7b";
 
-import ChannelDialog from "../../../components/Channels/ChannelDialog";
-import { createChannel } from "../../../services/Channel";
+jest.mock("@/features/chat", () => {
+    const createGroup = jest.fn();
+    const createChannel = jest.fn();
+    return {
+        __mockCreateGroup: createGroup,
+        __mockCreateChannel: createChannel,
+        useManagedChats: () => ({ createGroup, createChannel }),
+    };
+});
 
-// Mock the hooks and services
-jest.mock("../../../hooks/useUsers");
-jest.mock("../../../services/Channel");
+const { __mockCreateGroup: mockCreateGroup, __mockCreateChannel: mockCreateChannel } =
+    jest.requireMock("@/features/chat");
 
 // Mock the UI components
 jest.mock("@/shared/ui/dialog", () => {
@@ -150,195 +156,45 @@ jest.mock("@/shared/ui/label", () => ({
 }));
 
 describe("ChannelDialog", () => {
-    const mockUsers = [
-        { id: 1, username: "user1" },
-        { id: 2, username: "user2" },
-    ];
-
-    beforeEach(() => {
-        jest.clearAllMocks();
-        (useUsers as jest.Mock).mockReturnValue({
-            users: mockUsers,
-            isLoading: false,
-        });
-        (createChannel as jest.Mock).mockResolvedValue({
-            status: "success",
-            data: {
-                channel: {
-                    id: 1,
-                    name: "Test Channel",
-                },
-            },
-        });
-    });
-
-    it("renders the dialog trigger button", () => {
+    it("renders the trigger", () => {
         render(<ChannelDialog />);
         expect(screen.getByRole("button", { name: "New Channel" })).toBeInTheDocument();
     });
 
-    it("renders loading state for users correctly", async () => {
-        (useUsers as jest.Mock).mockReturnValue({
-            users: [],
-            isLoading: true,
-        });
+    it("validates the name", async () => {
+        const user = userEvent.setup();
         render(<ChannelDialog />);
-
-        // Click to open dialog
-        await userEvent.click(screen.getByText("New Channel"));
-
-        expect(screen.getByText("Loading users...")).toBeInTheDocument();
-    });
-
-    it("displays validation errors for invalid input", async () => {
-        render(<ChannelDialog />);
-
-        // Open dialog by clicking New Channel button
-        const newChannelButton = screen.getByRole("button", { name: "New Channel" });
-        await userEvent.click(newChannelButton);
-
-        // Try to submit with empty name
-        const submitButton = screen.getByTestId("channel-createButton");
-        await userEvent.click(submitButton);
-
+        await user.click(screen.getByText("New Channel"));
+        await user.click(screen.getByTestId("channel-createButton"));
         expect(
-            await screen.findByText("Channel name must be at least 3 characters")
+            await screen.findByText("Channel name must be at least 3 characters"),
         ).toBeInTheDocument();
     });
 
-    it("handles successful channel creation", async () => {
-        (createChannel as jest.Mock).mockResolvedValue({
-            status: "success",
-            data: {
-                channel: {
-                    id: 1,
-                    name: "Test Channel",
-                    privacy: true,
-                    canAddComments: true,
-                    admins: ["1"],
-                },
-            },
-        });
-
+    it("creates a channel with its description", async () => {
+        const user = userEvent.setup();
+        mockCreateChannel.mockResolvedValueOnce({ ok: true, data: { id: CHAT_ID } });
         render(<ChannelDialog />);
-
-        // Open dialog
-        const newChannelButton = screen.getByRole("button", { name: "New Channel" });
-        await userEvent.click(newChannelButton);
-
-        // Fill form
-        const nameInput = screen.getByLabelText("Channel Name");
-        await userEvent.type(nameInput, "Test Channel");
-
-        // Select privacy
-        const publicRadio = screen.getByLabelText("Public");
-        await userEvent.click(publicRadio);
-
-        // Toggle comments
-        const commentsCheckbox = screen.getByLabelText("Allow comments in the channel");
-        await userEvent.click(commentsCheckbox);
-
-        // Select first admin
-        const adminCheckbox = screen.getByLabelText("user1");
-        await userEvent.click(adminCheckbox);
-
-        // Submit form
-        const submitButton = screen.getByRole("button", { name: /Create Channel|Creating.../ });
-        await userEvent.click(submitButton);
-
-        await waitFor(() => {
-            expect(createChannel).toHaveBeenCalledWith({
-                name: "Test Channel",
-                privacy: true,
-                canAddComments: false,
-                admins: ["1"],
-            });
-            // Dialog should be closed
-        });
-        await waitFor(() => {
-            expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+        await user.click(screen.getByText("New Channel"));
+        await user.type(screen.getByLabelText("Channel Name"), "Test Channel");
+        await user.type(screen.getByLabelText("Description (optional)"), "Updates");
+        await user.click(screen.getByRole("button", { name: "Create Channel" }));
+        expect(mockCreateChannel).toHaveBeenCalledWith({
+            title: "Test Channel",
+            description: "Updates",
         });
     });
 
-    it("handles failed channel creation", async () => {
-        const errorMessage = "Failed to create channel";
-        (createChannel as jest.Mock).mockResolvedValue({
-            status: "fail",
-            message: errorMessage,
+    it("shows the action error", async () => {
+        const user = userEvent.setup();
+        mockCreateChannel.mockResolvedValueOnce({
+            ok: false,
+            error: { code: "FORBIDDEN", message: "Failed to create channel" },
         });
-
         render(<ChannelDialog />);
-
-        // Open dialog
-        const newChannelButton = screen.getByRole("button", { name: "New Channel" });
-        await userEvent.click(newChannelButton);
-
-        // Fill form with minimal required data
-        const nameInput = screen.getByLabelText("Channel Name");
-        await userEvent.type(nameInput, "Test Channel");
-
-        const adminCheckbox = screen.getByLabelText("user1");
-        await userEvent.click(adminCheckbox);
-
-        // Submit form
-        const submitButton = screen.getByRole("button", { name: /Create Channel|Creating.../ });
-        await userEvent.click(submitButton);
-
-        // Error should be displayed
-        await waitFor(() => {
-            expect(screen.getByText(errorMessage)).toBeInTheDocument();
-        });
-    });
-
-    it("closes dialog on cancel", async () => {
-        render(<ChannelDialog />);
-
-        // Open dialog
-        const newChannelButton = screen.getByRole("button", { name: "New Channel" });
-        await userEvent.click(newChannelButton);
-
-        // Click cancel
-        const cancelButton = screen.getByRole("button", { name: "Cancel" });
-        await userEvent.click(cancelButton);
-
-        // Dialog should be closed
-        await waitFor(() => {
-            expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-        });
-    });
-
-    it("renders all admin options", async () => {
-        render(<ChannelDialog />);
-
-        // Open dialog
-        const newChannelButton = screen.getByRole("button", { name: "New Channel" });
-        await userEvent.click(newChannelButton);
-
-        mockUsers.forEach((user) => {
-            expect(screen.getByText(user.username)).toBeInTheDocument();
-        });
-    });
-
-    it("handles form state changes correctly", async () => {
-        render(<ChannelDialog />);
-
-        // Open dialog
-        const newChannelButton = screen.getByRole("button", { name: "New Channel" });
-        await userEvent.click(newChannelButton);
-
-        // Test name input
-        const nameInput = screen.getByTestId("channel-name");
-        await userEvent.type(nameInput, "Test Channel");
-        expect(nameInput).toHaveValue("Test Channel");
-
-        // Test privacy radio
-        const publicRadio = screen.getByTestId("channel-privacy-public");
-        await userEvent.click(publicRadio);
-        expect(publicRadio).toBeChecked;
-
-        // Test comments checkbox
-        const commentsCheckbox = screen.getByTestId("channel-canAddComments");
-        await userEvent.click(commentsCheckbox);
-        expect(commentsCheckbox).toBeChecked;
+        await user.click(screen.getByText("New Channel"));
+        await user.type(screen.getByLabelText("Channel Name"), "Test Channel");
+        await user.click(screen.getByRole("button", { name: "Create Channel" }));
+        expect(await screen.findByTestId("root-error")).toHaveTextContent("Failed to create channel");
     });
 });

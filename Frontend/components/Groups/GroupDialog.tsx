@@ -1,7 +1,8 @@
 import React, { useState } from "react";
-import { useForm, Controller } from "react-hook-form";
+import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { useManagedChats } from "@/features/chat";
 import {
     Dialog,
     DialogClose,
@@ -14,31 +15,24 @@ import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/input";
 import { Label } from "@/shared/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/shared/ui/radio-group";
-import { Checkbox } from "@/shared/ui/checkbox";
 
-import { failResponse, genericResponse } from "@/types/api";
-import { useUsers } from "@/hooks/useUsers";
-import { createGroup } from "@/services/Group";
 const groupSchema = z.object({
-    name: z
+    name: z.string().min(3, { message: "Group name must be at least 3 characters" }).max(128),
+    members: z
         .string()
-        .min(3, { message: "Group name must be at least 3 characters" })
-        .max(50, { message: "Group name cannot exceed 50 characters" }),
-    privacy: z.boolean(),
-    canAddComments: z.boolean(),
-    groupSize: z
-        .number()
-        .min(3, { message: "Group size must be at least 3 members" })
-        .max(500000, { message: "Group size cannot exceed 500000 members" }),
-    admins: z.array(z.string()), // New admins field
+        .trim()
+        .transform((value) => value.replace(/^@/, "").toLowerCase())
+        .refine(
+            (value) => value.length === 0 || /^[a-z][a-z0-9_]{4,31}$/.test(value),
+            "Use an @username",
+        ),
 });
 
 function GroupDialog() {
     const [isOpen, setIsOpen] = useState<boolean>(false);
-    const { users, isLoading } = useUsers();
+    const { createGroup } = useManagedChats();
 
     const {
-        control,
         register,
         setError,
         handleSubmit,
@@ -48,10 +42,7 @@ function GroupDialog() {
         resolver: zodResolver(groupSchema),
         defaultValues: {
             name: "",
-            privacy: false,
-            canAddComments: true,
-            groupSize: 100,
-            admins: [],
+            members: "",
         },
     });
 
@@ -63,15 +54,16 @@ function GroupDialog() {
     };
 
     const onSubmit = async (data: z.infer<typeof groupSchema>) => {
-        const response: genericResponse<object> = await createGroup(data);
-
-        if (response.status === "success") {
-            reset();
-            setIsOpen(false);
-        } else {
-            const failApiResponse = response as failResponse;
-            setRootError(failApiResponse.message);
+        const result = await createGroup({
+            title: data.name,
+            members: data.members ? [data.members] : [],
+        });
+        if ("error" in result) {
+            setRootError(result.error.message);
+            return;
         }
+        reset();
+        setIsOpen(false);
     };
 
     return (
@@ -105,67 +97,42 @@ function GroupDialog() {
                     </div>
 
                     <div className="space-y-2">
+                        <Label htmlFor="members">Members (optional)</Label>
+                        <Input
+                            {...register("members")}
+                            id="members"
+                            placeholder="@username"
+                            data-test="group-members"
+                        />
+                    </div>
+
+                    {/* // Visibility is set after creation in GroupSettings; backend create has no visibility field. */}
+                    <div className="space-y-2">
                         <Label>Group Privacy</Label>
-                        <Controller
-                            control={control}
-                            name="privacy"
-                            render={({ field }) => (
-                                <RadioGroup
-                                    onValueChange={(value) => field.onChange(value === "true")}
-                                    value={field.value.toString()}
-                                    className="flex space-x-4"
-                                >
-                                    <div>
-                                        <RadioGroupItem
-                                            value="true"
-                                            id="public"
-                                            data-test="group-privacy-public"
-                                        />
-                                        <Label htmlFor="public">Public</Label>
-                                    </div>
-                                    <div>
-                                        <RadioGroupItem
-                                            value="false"
-                                            id="private"
-                                            data-test="group-privacy-private"
-                                        />
-                                        <Label htmlFor="private">Private</Label>
-                                    </div>
-                                </RadioGroup>
-                            )}
-                        />
-                    </div>
-
-                    <div className="flex items-center space-x-2">
-                        <Checkbox
-                            {...register("canAddComments")}
-                            id="canAddComments"
-                            data-test="group-canAddComments"
-                        />
-                        <Label htmlFor="canAddComments">Allow Comments</Label>
-                    </div>
-
-                    <div className="max-h-[200px] space-y-2 overflow-y-auto">
-                        <Label>Select Admins</Label>
-                        {isLoading ? (
-                            <p>Loading users...</p>
-                        ) : (
-                            users.map((user) => (
-                                <div key={user.id} className="flex items-center space-x-2">
-                                    <Checkbox
-                                        {...register("admins")}
-                                        value={user.id?.toString()}
-                                        id={`admin-${user.id}`}
-                                        data-test="group-selectAdmins"
-                                    />
-                                    <Label htmlFor={`admin-${user.id}`}>{user.username}</Label>
-                                </div>
-                            ))
-                        )}
+                        <RadioGroup defaultValue="false" className="flex space-x-4">
+                            <div>
+                                <RadioGroupItem
+                                    value="true"
+                                    id="public"
+                                    data-test="group-privacy-public"
+                                />
+                                <Label htmlFor="public">Public</Label>
+                            </div>
+                            <div>
+                                <RadioGroupItem
+                                    value="false"
+                                    id="private"
+                                    data-test="group-privacy-private"
+                                />
+                                <Label htmlFor="private">Private</Label>
+                            </div>
+                        </RadioGroup>
                     </div>
 
                     {errors.root && (
-                        <div className="text-sm text-red-700">{errors.root.message}</div>
+                        <div className="text-sm text-red-700" data-testid="root-error">
+                            {errors.root.message}
+                        </div>
                     )}
 
                     <DialogFooter>

@@ -1,7 +1,9 @@
 import React, { useState } from "react";
-import { useForm, Controller } from "react-hook-form";
+import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { Loader2 } from "lucide-react";
+import { useManagedChats } from "@/features/chat";
 import {
     Dialog,
     DialogClose,
@@ -14,28 +16,16 @@ import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/input";
 import { Label } from "@/shared/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/shared/ui/radio-group";
-import { Checkbox } from "@/shared/ui/checkbox";
-import { Loader2 } from "lucide-react";
-import { createChannel } from "@/services/Channel";
-import { failResponse, genericResponse } from "@/types/api";
-import { useUsers } from "@/hooks/useUsers";
-import { ChannelData } from "@/types/channel";
 
 const channelSchema = z.object({
-    name: z
-        .string()
-        .min(3, { message: "Channel name must be at least 3 characters" })
-        .max(50, { message: "Channel name cannot exceed 50 characters" }),
-    privacy: z.boolean(),
-    canAddComments: z.boolean(),
-    admins: z.array(z.string()),
+    name: z.string().min(3, { message: "Channel name must be at least 3 characters" }).max(128),
+    description: z.string().max(280).optional(),
 });
 
 function ChannelDialog() {
     const [isOpen, setIsOpen] = useState<boolean>(false);
-    const { users, isLoading } = useUsers();
+    const { createChannel } = useManagedChats();
     const {
-        control,
         register,
         setError,
         handleSubmit,
@@ -45,9 +35,7 @@ function ChannelDialog() {
         resolver: zodResolver(channelSchema),
         defaultValues: {
             name: "",
-            privacy: false,
-            canAddComments: true,
-            admins: [],
+            description: "",
         },
     });
     const setErrorRoot = (message: string) => {
@@ -57,15 +45,16 @@ function ChannelDialog() {
         });
     };
     const onSubmit = async (data: z.infer<typeof channelSchema>) => {
-        const response: genericResponse<{ channel: ChannelData }> = await createChannel(data);
-        console.log(response);
-        if (response.status === "success") {
-            reset();
-            setIsOpen(false);
-        } else {
-            const failApiResponse = response as failResponse;
-            setErrorRoot(failApiResponse.message);
+        const result = await createChannel({
+            title: data.name,
+            description: data.description || undefined,
+        });
+        if ("error" in result) {
+            setErrorRoot(result.error.message);
+            return;
         }
+        reset();
+        setIsOpen(false);
     };
 
     return (
@@ -102,95 +91,53 @@ function ChannelDialog() {
                     </div>
 
                     <div className="space-y-2">
-                        <Label className="text-gray-700 dark:text-gray-300">Channel Privacy</Label>
-                        <Controller
-                            control={control}
-                            name="privacy"
-                            render={({ field }) => (
-                                <RadioGroup
-                                    onValueChange={(value) => field.onChange(value === "true")}
-                                    defaultValue={field.value.toString()}
-                                    className="flex space-x-4"
-                                >
-                                    <div className="flex items-center space-x-2">
-                                        <RadioGroupItem
-                                            value="true"
-                                            id="public"
-                                            className="text-blue-500 dark:text-blue-400"
-                                            data-test="channel-privacy-public"
-                                        />
-                                        <Label
-                                            htmlFor="public"
-                                            className="text-gray-700 dark:text-gray-300"
-                                        >
-                                            Public
-                                        </Label>
-                                    </div>
-                                    <div className="flex items-center space-x-2">
-                                        <RadioGroupItem
-                                            value="false"
-                                            id="private"
-                                            className="text-blue-500 dark:text-blue-400"
-                                            data-test="channel-privacy-private"
-                                        />
-                                        <Label
-                                            htmlFor="private"
-                                            className="text-gray-700 dark:text-gray-300"
-                                        >
-                                            Private
-                                        </Label>
-                                    </div>
-                                </RadioGroup>
-                            )}
-                        />
-                        {errors.privacy && (
-                            <p className="text-sm text-red-500">{errors.privacy.message}</p>
-                        )}
-                    </div>
-
-                    <div className="flex items-center space-x-2">
-                        <Checkbox
-                            {...register("canAddComments")}
-                            id="canAddComments"
-                            className="text-blue-500 dark:text-blue-400"
-                            data-test="channel-canAddComments"
-                        />
                         <Label
-                            htmlFor="canAddComments"
+                            htmlFor="description"
                             className="text-gray-700 dark:text-gray-300"
                         >
-                            Allow comments in the channel
+                            Description (optional)
                         </Label>
+                        <Input
+                            {...register("description")}
+                            id="description"
+                            placeholder="Enter channel description"
+                            className="w-full border-gray-300 bg-white text-gray-900 dark:border-gray-700 dark:bg-gray-800 dark:text-white"
+                            data-test="channel-description"
+                        />
                     </div>
 
-                    <div className="max-h-[200px] space-y-2 overflow-y-auto">
-                        <Label className="text-gray-700 dark:text-gray-300">Select Admins</Label>
-                        {isLoading ? (
-                            <p>Loading users...</p>
-                        ) : (
-                            <div className="space-y-2">
-                                {users.map((member) => (
-                                    <div key={member.id} className="flex items-center space-x-2">
-                                        <Checkbox
-                                            {...register("admins")}
-                                            value={member.id?.toString()}
-                                            id={`admin-${member.id}`}
-                                            className="text-blue-500 dark:text-blue-400"
-                                            data-test="channel-selectAdmins"
-                                        />
-                                        <Label
-                                            htmlFor={`admin-${member.id}`}
-                                            className="text-gray-700 dark:text-gray-300"
-                                        >
-                                            {member.username}
-                                        </Label>
-                                    </div>
-                                ))}
+                    <div className="space-y-2">
+                        <Label className="text-gray-700 dark:text-gray-300">Channel Privacy</Label>
+                        <RadioGroup defaultValue="false" className="flex space-x-4">
+                            <div className="flex items-center space-x-2">
+                                <RadioGroupItem
+                                    value="true"
+                                    id="public"
+                                    className="text-blue-500 dark:text-blue-400"
+                                    data-test="channel-privacy-public"
+                                />
+                                <Label
+                                    htmlFor="public"
+                                    className="text-gray-700 dark:text-gray-300"
+                                >
+                                    Public
+                                </Label>
                             </div>
-                        )}
-                        {errors.admins && (
-                            <p className="text-sm text-red-500">{errors.admins.message}</p>
-                        )}
+                            <div className="flex items-center space-x-2">
+                                <RadioGroupItem
+                                    value="false"
+                                    id="private"
+                                    className="text-blue-500 dark:text-blue-400"
+                                    data-test="channel-privacy-private"
+                                />
+                                <Label
+                                    htmlFor="private"
+                                    className="text-gray-700 dark:text-gray-300"
+                                >
+                                    Private
+                                </Label>
+                            </div>
+                        </RadioGroup>
                     </div>
 
                     {errors.root && (

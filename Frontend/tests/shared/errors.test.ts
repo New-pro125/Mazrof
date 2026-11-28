@@ -36,4 +36,15 @@ describe("typed errors", () => {
       message: "slow down",
     });
   });
+
+  it.each([
+    ["NOT_CHAT_MEMBER", "Not a chat member"],
+    ["USER_BLOCKED", "Conversation blocked"],
+    ["E2EE_NOT_ALLOWED", "Secret chat"],
+  ] as const)("preserves the %s code for unavailable-chat errors", (code, message) => {
+    expect(toActionError(new AppError(code, message, 403))).toMatchObject({
+      code,
+      message,
+    });
+  });
 });

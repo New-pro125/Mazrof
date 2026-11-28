@@ -5,6 +5,9 @@ export type ActionErrorCode =
   | "UNAUTHORIZED"
   | "FORBIDDEN"
   | "CONFLICT"
+  | "NOT_CHAT_MEMBER"
+  | "USER_BLOCKED"
+  | "E2EE_NOT_ALLOWED"
   | "NOT_FOUND"
   | "HTTP_ERROR"
   | "CONTRACT_ERROR"
@@ -40,6 +43,9 @@ export function toActionError(error: unknown): ActionError {
       FORBIDDEN: "FORBIDDEN",
       CONFLICT: "CONFLICT",
       RATE_LIMITED: "CONFLICT",
+      NOT_CHAT_MEMBER: "NOT_CHAT_MEMBER",
+      USER_BLOCKED: "USER_BLOCKED",
+      E2EE_NOT_ALLOWED: "E2EE_NOT_ALLOWED",
       NOT_FOUND: "NOT_FOUND",
       CONTRACT_ERROR: "CONTRACT_ERROR",
     };

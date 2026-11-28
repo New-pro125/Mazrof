@@ -172,4 +172,16 @@ describe("chat actions", () => {
       expect(JSON.stringify(result)).not.toContain("token");
     }
   });
+
+  it.each(["NOT_CHAT_MEMBER", "USER_BLOCKED", "E2EE_NOT_ALLOWED"] as const)(
+    "surfaces %s search errors to the client",
+    async (code) => {
+      (searchMessagesPage as jest.Mock).mockRejectedValue(new AppError(code, "Unavailable", 403));
+
+      const result = await searchMessagesAction({ chatId: CHAT_ID, q: "hello" });
+
+      expect(result.ok).toBe(false);
+      if ("error" in result) expect(result.error.code).toBe(code);
+    },
+  );
 });

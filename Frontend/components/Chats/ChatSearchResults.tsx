@@ -26,20 +26,17 @@ export default function ChatSearchResults({
   onLoadMore,
   onSelect,
 }: ChatSearchResultsProps) {
-  if (status === "error") {
-    return (
-      <div className="p-4 text-sm text-red-600" role="alert">
-        {error ?? "Search failed. Please try again."}
-      </div>
-    );
-  }
-
   if (status === "ready" && results.length === 0) {
     return <div className="p-4 text-center text-gray-500 dark:text-gray-400">No messages found.</div>;
   }
 
   return (
     <div className="max-h-[75vh] w-full overflow-y-scroll px-5">
+      {status === "error" && (
+        <p className="p-2 text-sm text-red-600" role="alert">
+          {error ?? "Search failed. Please try again."}
+        </p>
+      )}
       {status === "loading" && <p className="p-2 text-sm text-gray-500">Searching…</p>}
       <ul data-testid="chat-search-results">
         {results.map((message) => {

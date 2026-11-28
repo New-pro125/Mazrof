@@ -89,6 +89,25 @@ describe("ChatSearchResults", () => {
     expect(screen.getByRole("alert")).toHaveTextContent("Search failed");
   });
 
+  it("keeps loaded results and retry controls visible when a later page fails", () => {
+    const onLoadMore = jest.fn();
+    render(
+      <ChatSearchResults
+        {...baseProps}
+        results={[message(FIRST_ID, "hello")]}
+        nextCursor="018f4e5a-7c2b-7c3d-8a1b-2c3d4e5f6a82"
+        status="error"
+        error="Search failed. Please try again."
+        onLoadMore={onLoadMore}
+      />,
+    );
+
+    expect(screen.getByRole("alert")).toHaveTextContent("Search failed");
+    expect(screen.getByText("hello")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /Load more results/i }));
+    expect(onLoadMore).toHaveBeenCalledTimes(1);
+  });
+
   it("offers load-more and marks out-of-loaded-page results", () => {
     const onLoadMore = jest.fn();
     const onSelect = jest.fn();

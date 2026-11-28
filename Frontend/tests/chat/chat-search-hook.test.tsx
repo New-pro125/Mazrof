@@ -102,6 +102,34 @@ describe("useChatSearch", () => {
     expect(result.current.nextCursor).toBeNull();
   });
 
+  it("uses the submitted query for pagination after the header input changes", async () => {
+    (searchMessagesAction as jest.Mock)
+      .mockResolvedValueOnce({
+        ok: true,
+        data: { items: [message(FIRST_ID, "hello")], nextCursor: CURSOR },
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        data: { items: [message(SECOND_ID, "second")], nextCursor: null },
+      });
+    const { result } = renderHook(() => useChatSearch(CHAT_ID));
+
+    act(() => result.current.setQuery("hello"));
+    await act(async () => {
+      await result.current.submit();
+    });
+    act(() => result.current.setQuery("goodbye"));
+    await act(async () => {
+      await result.current.loadMore();
+    });
+
+    expect(searchMessagesAction).toHaveBeenLastCalledWith({
+      chatId: CHAT_ID,
+      q: "hello",
+      cursor: CURSOR,
+    });
+  });
+
   it("ignores a response that arrives after the chat changes", async () => {
     let release: (value: unknown) => void = () => {};
     const pending = new Promise<unknown>((resolve) => {

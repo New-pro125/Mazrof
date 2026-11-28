@@ -58,9 +58,11 @@ function appendUnique(current: Message[], incoming: Message[]): Message[] {
 export function useChatSearch(chatId: string): ChatSearchController {
   const [state, setState] = useState(INITIAL_STATE);
   const sequence = useRef(0);
+  const submittedQuery = useRef("");
 
   useEffect(() => {
     sequence.current += 1;
+    submittedQuery.current = "";
     setState(INITIAL_STATE);
     return () => {
       sequence.current += 1;
@@ -76,6 +78,7 @@ export function useChatSearch(chatId: string): ChatSearchController {
   }, []);
 
   const close = useCallback(() => {
+    submittedQuery.current = "";
     setState((current) => ({
       ...current,
       isOpen: false,
@@ -90,6 +93,7 @@ export function useChatSearch(chatId: string): ChatSearchController {
   const submit = useCallback(async () => {
     const q = state.query.trim();
     if (!q) return;
+    submittedQuery.current = q;
     const requested = ++sequence.current;
     setState((current) => ({
       ...current,
@@ -129,7 +133,7 @@ export function useChatSearch(chatId: string): ChatSearchController {
     const requested = ++sequence.current;
     setState((current) => ({ ...current, status: "loading", error: null }));
 
-    const result = await searchMessagesAction({ chatId, q: state.query.trim(), cursor });
+    const result = await searchMessagesAction({ chatId, q: submittedQuery.current, cursor });
     if (requested !== sequence.current) return;
 
     if (result.ok) {
@@ -149,7 +153,7 @@ export function useChatSearch(chatId: string): ChatSearchController {
     if (code === "CONFLICT") {
       toast({ title: "Search unavailable", description: message, variant: "destructive" });
     }
-  }, [chatId, state.nextCursor, state.query]);
+  }, [chatId, state.nextCursor]);
 
   const jumpTo = useCallback(
     (messageId: string) => {

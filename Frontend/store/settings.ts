@@ -1,18 +1,10 @@
-import { UserSettings, SettingsPageName, PageNameEnum, WhoCanAttributes } from "@/types/settings";
 import { create } from "zustand";
+
+import { UserSettings } from "@/types/settings";
 
 const useSettings = create<UserSettings>((set) => ({
   settings: null,
   setSettings: (newSettings) => set({ settings: newSettings }),
 }));
-const useSettingsPageType = create<SettingsPageName>((set) => ({
-  settingPageName: null,
-  setPageName: (newName: PageNameEnum) => set({ settingPageName: newName }),
-}));
-const useWhoCanAttributes = create<WhoCanAttributes>((set) => ({
-  attribute: { title: "Profile Photo", privacyName: "photo", value: "everyone" },
-  setWhoCanAttributes: (newValues) => {
-    set({ attribute: newValues });
-  },
-}));
-export { useSettings, useSettingsPageType, useWhoCanAttributes };
+export { useSettings };
+export { useSettingsPageType, useWhoCanAttributes } from "@/features/settings/client/ui-state";

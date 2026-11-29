@@ -9,17 +9,24 @@ import {
   type SettingsSnapshot,
 } from "@/features/settings";
 import { clearAvatarAction, uploadAvatarAction } from "@/features/settings/actions/avatar";
+import { unblockUserAction } from "@/features/settings/actions/blocks";
 import {
   requestEmailChangeAction,
   verifyEmailChangeAction,
 } from "@/features/settings/actions/email-change";
 import { updatePrivacyAction } from "@/features/settings/actions/privacy";
 import { updateProfileAction } from "@/features/settings/actions/profile";
+import { revokeSessionAction } from "@/features/settings/actions/sessions";
 import { updateStorageAction } from "@/features/settings/actions/storage";
 
 jest.mock("@/features/settings/actions/profile", () => ({ updateProfileAction: jest.fn() }));
 jest.mock("@/features/settings/actions/privacy", () => ({ updatePrivacyAction: jest.fn() }));
 jest.mock("@/features/settings/actions/storage", () => ({ updateStorageAction: jest.fn() }));
+jest.mock("@/features/settings/actions/blocks", () => ({
+  blockUserAction: jest.fn(),
+  unblockUserAction: jest.fn(),
+}));
+jest.mock("@/features/settings/actions/sessions", () => ({ revokeSessionAction: jest.fn() }));
 jest.mock("@/features/settings/actions/avatar", () => ({
   setAvatarAction: jest.fn(),
   clearAvatarAction: jest.fn(),
@@ -62,6 +69,32 @@ const snapshot: SettingsSnapshot = {
   blockedUsers: [],
   sessions: [],
   storage: { autoDownloadSizeLimit: 50, maxLimitFileSize: 50 },
+};
+
+const blockedAndSessionsSnapshot: SettingsSnapshot = {
+  ...snapshot,
+  blockedUsers: [
+    {
+      id: "u2",
+      username: "blocked",
+      displayName: "Blocked User",
+      avatarKey: null,
+      blockedAt: "2026-01-01T00:00:00.000Z",
+    },
+  ],
+  sessions: [
+    {
+      id: "s1",
+      deviceName: "Chrome on macOS",
+      deviceType: "desktop",
+      clientIp: "192.168.1.1",
+      userAgent: "Mozilla/5.0",
+      createdAt: "2026-01-01T00:00:00.000Z",
+      lastUsedAt: "2026-01-02T00:00:00.000Z",
+      expiresAt: "2026-02-01T00:00:00.000Z",
+      current: false,
+    },
+  ],
 };
 
 describe("SettingsContainer", () => {
@@ -315,5 +348,73 @@ describe("SettingsContainer", () => {
       assign.mockRestore();
       if (originalLocation) Object.defineProperty(window, "location", originalLocation);
     }
+  });
+
+  it("removes a blocked user row after unblock succeeds", async () => {
+    (unblockUserAction as jest.Mock).mockResolvedValue({ ok: true, data: null });
+
+    render(
+      <SettingsProvider initial={blockedAndSessionsSnapshot}>
+        <SettingsContainer />
+      </SettingsProvider>,
+    );
+
+    await userEvent.click(screen.getByRole("button", { name: /unblock/i }));
+
+    expect(unblockUserAction).toHaveBeenCalledWith("u2");
+    await waitFor(() => expect(screen.queryByText("Blocked User")).not.toBeInTheDocument());
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
+  it("keeps the blocked user row and shows the error when unblock fails", async () => {
+    (unblockUserAction as jest.Mock).mockResolvedValue({
+      ok: false,
+      error: { code: "HTTP_ERROR", message: "Could not unblock" },
+    });
+
+    render(
+      <SettingsProvider initial={blockedAndSessionsSnapshot}>
+        <SettingsContainer />
+      </SettingsProvider>,
+    );
+
+    await userEvent.click(screen.getByRole("button", { name: /unblock/i }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("Could not unblock");
+    expect(screen.getByText("Blocked User")).toBeInTheDocument();
+  });
+
+  it("removes a session row after revoke succeeds", async () => {
+    (revokeSessionAction as jest.Mock).mockResolvedValue({ ok: true, data: null });
+
+    render(
+      <SettingsProvider initial={blockedAndSessionsSnapshot}>
+        <SettingsContainer />
+      </SettingsProvider>,
+    );
+
+    await userEvent.click(screen.getByRole("button", { name: /revoke/i }));
+
+    expect(revokeSessionAction).toHaveBeenCalledWith("s1");
+    await waitFor(() => expect(screen.queryByText("Chrome on macOS")).not.toBeInTheDocument());
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
+  it("keeps the session row and shows the error when revoke fails", async () => {
+    (revokeSessionAction as jest.Mock).mockResolvedValue({
+      ok: false,
+      error: { code: "HTTP_ERROR", message: "Could not revoke session" },
+    });
+
+    render(
+      <SettingsProvider initial={blockedAndSessionsSnapshot}>
+        <SettingsContainer />
+      </SettingsProvider>,
+    );
+
+    await userEvent.click(screen.getByRole("button", { name: /revoke/i }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("Could not revoke session");
+    expect(screen.getByText("Chrome on macOS")).toBeInTheDocument();
   });
 });

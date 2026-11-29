@@ -8,6 +8,8 @@ import type { ActionResult } from "@/shared/lib/action-result";
 import { useSettings, useSettingsActions } from "../../client/use-settings";
 import type { PrivacySettings } from "../../domain/settings";
 import { AvatarPicker } from "../components/avatar-picker";
+import { BlockedUsers } from "../components/blocked-users";
+import { DevicesList } from "../components/devices-list";
 import { EmailChangeForm } from "../components/email-change-form";
 import { PrivacyOptions } from "../components/privacy-options";
 import { ProfileForm } from "../components/profile-form";
@@ -20,10 +22,14 @@ export function SettingsContainer() {
   const viewer = useSettings((state) => state.viewer);
   const privacy = useSettings((state) => state.privacy);
   const storage = useSettings((state) => state.storage);
+  const blockedUsers = useSettings((state) => state.blockedUsers);
+  const sessions = useSettings((state) => state.sessions);
   const initialError = useSettings((state) => state.initialError);
   const setViewer = useSettings((state) => state.setViewer);
   const setPrivacy = useSettings((state) => state.setPrivacy);
   const setStorage = useSettings((state) => state.setStorage);
+  const removeBlockedUser = useSettings((state) => state.removeBlockedUser);
+  const removeSession = useSettings((state) => state.removeSession);
   const {
     updateProfileAction,
     updatePrivacyAction,
@@ -32,6 +38,8 @@ export function SettingsContainer() {
     clearAvatarAction,
     requestEmailChangeAction,
     verifyEmailChangeAction,
+    unblockUserAction,
+    revokeSessionAction,
   } = useSettingsActions();
   const setOTPContext = useOtpStore((state) => state.setOTPContext);
   const [error, setError] = useState<string | null>(initialError);
@@ -112,6 +120,26 @@ export function SettingsContainer() {
     window.location.assign("/login?emailChanged=1");
   }
 
+  async function unblock(userId: string) {
+    setError(null);
+    const result = await unblockUserAction(userId);
+    if ("error" in result) {
+      setError(result.error.message);
+      return;
+    }
+    removeBlockedUser(userId);
+  }
+
+  async function revoke(sessionId: string) {
+    setError(null);
+    const result = await revokeSessionAction(sessionId);
+    if ("error" in result) {
+      setError(result.error.message);
+      return;
+    }
+    removeSession(sessionId);
+  }
+
   const statusFor = (panel: Panel) =>
     submitState?.panel === panel ? submitState.state : undefined;
 
@@ -129,6 +157,8 @@ export function SettingsContainer() {
       <AvatarPicker viewer={viewer} onUpload={uploadAvatar} onClear={clearAvatar} />
       <EmailChangeForm pendingEmail={pendingEmail} onSubmit={requestCode} onVerify={verifyCode} />
       <PrivacyOptions privacy={privacy} status={statusFor("privacy")} onUpdate={submitPrivacy} />
+      <BlockedUsers blockedUsers={blockedUsers} onUnblock={unblock} />
+      <DevicesList sessions={sessions} onRevoke={revoke} />
       <StorageSettings
         storage={storage}
         status={statusFor("storage")}

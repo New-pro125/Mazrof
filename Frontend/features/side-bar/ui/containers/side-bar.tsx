@@ -1,5 +1,5 @@
 "use client";
-import { useCallback, useState } from "react";
+import { useCallback } from "react";
 
 import { useRouter } from "next/navigation";
 
@@ -28,15 +28,16 @@ type SideBarProp = {
   setShowGlobalSearch: SetShowGlobalSearch;
 };
 
+function readStoredDarkMode(): boolean {
+  if (typeof window !== "undefined") {
+    const storedMode = localStorage.getItem("darkMode");
+    return storedMode ? JSON.parse(storedMode) : false;
+  }
+  return false;
+}
+
 export function SideBar(sideBarProp: SideBarProp) {
   const router = useRouter();
-  const [storedDarkMode] = useState<boolean>(() => {
-    if (typeof window !== "undefined") {
-      const storedMode = localStorage.getItem("darkMode");
-      return storedMode ? JSON.parse(storedMode) : false;
-    }
-    return false;
-  });
   const navigate = useCallback((path: string) => router.push(path), [router]);
   const persistDarkMode = useCallback((darkMode: boolean) => {
     localStorage.setItem("darkMode", JSON.stringify(darkMode));
@@ -55,7 +56,7 @@ export function SideBar(sideBarProp: SideBarProp) {
       >
         <ChatsSearchBar
           {...sideBarProp}
-          initialDarkMode={storedDarkMode}
+          initialDarkMode={readStoredDarkMode()}
           navigate={navigate}
           persistDarkMode={persistDarkMode}
         />

@@ -22,7 +22,7 @@ import { editMessageSchema, type EditMessageInput } from "../../../client/input-
 import { MessageImage } from "../../components/message/message-image";
 
 export function EditMessage() {
-  const { id, chatId, text } = useMessageContext();
+  const { id, chatId, text, imageUrl } = useMessageContext();
   const { editMessage } = useChatActions();
   const [isOpen, setIsOpen] = useState<boolean>(false);
   const {
@@ -58,7 +58,7 @@ export function EditMessage() {
         <DialogHeader>
           <h2 className="text-2xl font-bold text-gray-900 dark:text-white">Edit Message</h2>
         </DialogHeader>
-        <MessageImage />
+        <MessageImage imageUrl={imageUrl} />
 
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
           <div className="space-y-2">

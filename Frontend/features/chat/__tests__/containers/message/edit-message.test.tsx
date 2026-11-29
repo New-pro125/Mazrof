@@ -54,6 +54,7 @@ jest.mock("@/features/chat/client/message-provider", () => ({
     id: "msg-1",
     chatId: "chat-1",
     text: "Original message text",
+    imageUrl: ["photo-1"],
     type: "text",
     file: null,
     image: null,
@@ -165,7 +166,11 @@ jest.mock("lucide-react", () => ({
 
 // Mock MessageImage component
 jest.mock("@/features/chat/ui/components/message/message-image", () => ({
-  MessageImage: () => <div data-testid="message-image">Message Image</div>,
+  MessageImage: ({ imageUrl }: { imageUrl?: string[] }) => (
+    <div data-testid="message-image" data-image-urls={imageUrl?.join(",") ?? ""}>
+      Message Image
+    </div>
+  ),
 }));
 
 describe("EditMessage", () => {
@@ -195,6 +200,7 @@ describe("EditMessage", () => {
 
     const input = screen.getByTestId("edit-message-input");
     expect(input).toHaveValue("Original message text");
+    expect(screen.getByTestId("message-image")).toHaveAttribute("data-image-urls", "photo-1");
   });
 
   it("shows error when submitting empty message", async () => {

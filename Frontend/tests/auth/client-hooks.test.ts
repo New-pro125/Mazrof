@@ -23,7 +23,6 @@ import { useLogin } from "@/features/auth/client/use-login";
 import { usePasswordReset } from "@/features/auth/client/use-password-reset";
 import { useRegister } from "@/features/auth/client/use-register";
 import { useVerification } from "@/features/auth/client/use-verification";
-import { verifyEmailChangeAction } from "@/features/settings";
 
 jest.mock("@/features/auth/actions/login", () => ({ loginAction: jest.fn() }));
 jest.mock("@/features/auth/actions/password", () => ({
@@ -37,7 +36,6 @@ jest.mock("@/features/auth/actions/verification", () => ({
   verifyEmailAction: jest.fn(),
   verifyMfaAction: jest.fn(),
 }));
-jest.mock("@/features/settings", () => ({ verifyEmailChangeAction: jest.fn() }));
 jest.mock("@/shared/client/keys", () => ({
   generateKeyPair: jest.fn(async () => ({ publicKey: "pub", privateKey: "priv" })),
 }));
@@ -137,21 +135,6 @@ describe("auth client hooks", () => {
     });
     expect(verifyEmailAction).toHaveBeenCalledWith({ code: "123456" });
     expect(verifyMfaAction).not.toHaveBeenCalled();
-  });
-
-  it("routes a changeEmail code to verifyEmailChangeAction from the settings barrel", async () => {
-    (verifyEmailChangeAction as jest.Mock).mockResolvedValue({ ok: true, data: null });
-    useOtpStore.getState().setOTPContext("changeEmail", "new@b.test");
-    const { result } = renderHook(() => useVerification());
-    let forwarded:
-      Awaited<ReturnType<ReturnType<typeof useVerification>["submitEmailChange"]>> | undefined;
-
-    await act(async () => {
-      forwarded = await result.current.submitEmailChange("123456");
-    });
-
-    expect(verifyEmailChangeAction).toHaveBeenCalledWith({ code: "123456" });
-    expect(forwarded).toEqual({ ok: true, data: null });
   });
 
   it("forwards resend to the right action for verifyAccount and resetPassword", async () => {

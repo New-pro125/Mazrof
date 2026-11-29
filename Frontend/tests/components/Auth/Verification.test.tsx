@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useOtpStore } from "@/features/auth/client/otp-store";
 import { useVerification } from "@/features/auth/client/use-verification";
 import { VerificationContainer } from "@/features/auth/ui/containers/verification-container";
+import { verifyEmailChangeAction } from "@/features/settings";
 
 global.ResizeObserver = class {
   observe() {}
@@ -20,6 +21,7 @@ jest.mock("@/features/auth/client/use-verification", () => ({
 jest.mock("@/features/auth/client/otp-store", () => ({
   useOtpStore: jest.fn(),
 }));
+jest.mock("@/features/settings", () => ({ verifyEmailChangeAction: jest.fn() }));
 jest.mock("next/navigation", () => ({
   useRouter: jest.fn(),
   useSearchParams: jest.fn(),
@@ -29,7 +31,6 @@ describe("VerificationPage", () => {
   const mockPush = jest.fn();
   const mockCleanOTPContext = jest.fn();
   const submit = jest.fn();
-  const submitEmailChange = jest.fn();
   const resend = jest.fn();
 
   beforeEach(() => {
@@ -42,7 +43,7 @@ describe("VerificationPage", () => {
       setOTPContext: jest.fn(),
       cleanOTPContext: mockCleanOTPContext,
     });
-    (useVerification as jest.Mock).mockReturnValue({ submit, submitEmailChange, resend });
+    (useVerification as jest.Mock).mockReturnValue({ submit, resend });
   });
 
   it("renders correctly", () => {
@@ -78,23 +79,45 @@ describe("VerificationPage", () => {
     expect(resend).toHaveBeenCalled();
   });
 
-  it("verifies an email change and redirects to login with the changed flag", async () => {
+  it("verifies an email change through the injected verifier and redirects to login", async () => {
     (useOtpStore as unknown as jest.Mock).mockReturnValue({
       OTPContext: "changeEmail",
       email: "new@example.com",
       setOTPContext: jest.fn(),
       cleanOTPContext: mockCleanOTPContext,
     });
-    submitEmailChange.mockResolvedValue({ ok: true, data: null });
+    (verifyEmailChangeAction as jest.Mock).mockResolvedValue({ ok: true, data: null });
+
+    render(<VerificationContainer onVerifyEmailChange={verifyEmailChangeAction} />);
+
+    await userEvent.type(screen.getByRole("textbox"), "123456");
+    await userEvent.click(screen.getByText(/Verify/i));
+
+    await waitFor(() => expect(verifyEmailChangeAction).toHaveBeenCalledWith("123456"));
+    expect(submit).not.toHaveBeenCalled();
+    expect(mockCleanOTPContext).toHaveBeenCalled();
+    expect(mockPush).toHaveBeenCalledWith("/login?emailChanged=1");
+  });
+
+  it("reports an unavailable email change when no verifier is injected", async () => {
+    (useOtpStore as unknown as jest.Mock).mockReturnValue({
+      OTPContext: "changeEmail",
+      email: "new@example.com",
+      setOTPContext: jest.fn(),
+      cleanOTPContext: mockCleanOTPContext,
+    });
 
     render(<VerificationContainer />);
 
     await userEvent.type(screen.getByRole("textbox"), "123456");
     await userEvent.click(screen.getByText(/Verify/i));
 
-    await waitFor(() => expect(submitEmailChange).toHaveBeenCalledWith("123456"));
+    expect(await screen.findByTestId("root-error")).toHaveTextContent(
+      "Email change is unavailable.",
+    );
+    expect(verifyEmailChangeAction).not.toHaveBeenCalled();
     expect(submit).not.toHaveBeenCalled();
-    expect(mockCleanOTPContext).toHaveBeenCalled();
-    expect(mockPush).toHaveBeenCalledWith("/login?emailChanged=1");
+    expect(mockCleanOTPContext).not.toHaveBeenCalled();
+    expect(mockPush).not.toHaveBeenCalled();
   });
 });

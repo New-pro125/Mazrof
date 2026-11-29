@@ -1,10 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 
 import type { ActionResult } from "@/shared/lib/action-result";
 
 import { useSettings, useSettingsActions } from "../../client/use-settings";
+import type { PrivacySettings } from "../../domain/settings";
 import { PrivacyOptions } from "../components/privacy-options";
 import { ProfileForm } from "../components/profile-form";
 import { StorageSettings } from "../components/storage-settings";
@@ -23,6 +24,7 @@ export function SettingsContainer() {
   const { updateProfileAction, updatePrivacyAction, updateStorageAction } = useSettingsActions();
   const [error, setError] = useState<string | null>(initialError);
   const [submitState, setSubmitState] = useState<SubmitState | null>(null);
+  const privacyRequestIdRef = useRef(0);
 
   async function submit<T>(
     panel: Panel,
@@ -41,6 +43,21 @@ export function SettingsContainer() {
     }
   }
 
+  async function submitPrivacy(input: Partial<PrivacySettings>) {
+    const requestId = ++privacyRequestIdRef.current;
+    setError(null);
+    setSubmitState({ panel: "privacy", state: "saving" });
+    const result = await updatePrivacyAction(input);
+    if (requestId !== privacyRequestIdRef.current) return;
+    if ("error" in result) {
+      setError(result.error.message);
+      setSubmitState({ panel: "privacy", state: "error" });
+    } else {
+      setPrivacy(result.data);
+      setSubmitState({ panel: "privacy", state: "saved" });
+    }
+  }
+
   const statusFor = (panel: Panel) =>
     submitState?.panel === panel ? submitState.state : undefined;
 
@@ -55,11 +72,7 @@ export function SettingsContainer() {
         status={statusFor("profile")}
         onSave={(input) => submit("profile", () => updateProfileAction(input), setViewer)}
       />
-      <PrivacyOptions
-        privacy={privacy}
-        status={statusFor("privacy")}
-        onUpdate={(input) => submit("privacy", () => updatePrivacyAction(input), setPrivacy)}
-      />
+      <PrivacyOptions privacy={privacy} status={statusFor("privacy")} onUpdate={submitPrivacy} />
       <StorageSettings
         storage={storage}
         status={statusFor("storage")}

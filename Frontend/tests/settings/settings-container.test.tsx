@@ -1,7 +1,12 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
-import { SettingsContainer, SettingsProvider, type SettingsSnapshot } from "@/features/settings";
+import {
+  SettingsContainer,
+  SettingsProvider,
+  type PrivacySettings,
+  type SettingsSnapshot,
+} from "@/features/settings";
 import { updatePrivacyAction } from "@/features/settings/actions/privacy";
 import { updateProfileAction } from "@/features/settings/actions/profile";
 import { updateStorageAction } from "@/features/settings/actions/storage";
@@ -109,5 +114,40 @@ describe("SettingsContainer", () => {
 
     expect(updateStorageAction).toHaveBeenCalledWith({ autoDownloadSizeLimit: 120 });
     expect(await screen.findByText("Saved.")).toBeInTheDocument();
+  });
+
+  it("keeps the newer privacy choice when an older response resolves last", async () => {
+    const pending: Array<(result: { ok: true; data: PrivacySettings }) => void> = [];
+    (updatePrivacyAction as jest.Mock).mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          pending.push(resolve);
+        }),
+    );
+
+    render(
+      <SettingsProvider initial={snapshot}>
+        <SettingsContainer />
+      </SettingsProvider>,
+    );
+
+    await userEvent.click(screen.getAllByLabelText("Nobody")[2]);
+    await userEvent.click(screen.getByLabelText("Read receipts"));
+    await waitFor(() => expect(pending).toHaveLength(2));
+
+    const newer = {
+      ...snapshot.privacy,
+      storiesVisibility: "nobody" as const,
+      readReceiptsEnabled: false,
+    };
+    const stale = { ...snapshot.privacy, storiesVisibility: "nobody" as const };
+
+    act(() => pending[1]({ ok: true, data: newer }));
+    act(() => pending[0]({ ok: true, data: stale }));
+
+    await waitFor(() => expect(screen.getByLabelText("Read receipts")).not.toBeChecked());
+    expect(screen.getAllByLabelText("Nobody")[2]).toBeChecked();
+    expect(updatePrivacyAction).toHaveBeenCalledWith({ storiesVisibility: "nobody" });
+    expect(updatePrivacyAction).toHaveBeenCalledWith({ readReceiptsEnabled: false });
   });
 });

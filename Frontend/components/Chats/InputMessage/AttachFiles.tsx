@@ -1,6 +1,6 @@
 "use client";
+import { AttachFileIcon } from "@/shared/ui/icons";
 import { useShowFileOptions } from "@/store/inputMessage";
-import { AttachFileIcon } from "@/utils/icons";
 
 import UploadFilesOption from "./UploadFileOptions";
 

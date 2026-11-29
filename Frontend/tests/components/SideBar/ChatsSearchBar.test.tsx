@@ -8,7 +8,7 @@ import {
   ShowContacts,
   SetShowGlobalSearch,
   ShowGlobalSearch,
-} from "@/types/SideBar";
+} from "@/shared/lib/shell-props";
 
 // Mocking Next.js router
 jest.mock("next/navigation", () => ({

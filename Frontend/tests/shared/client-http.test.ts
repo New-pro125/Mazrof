@@ -1,5 +1,4 @@
-import apiHandler from "@/lib/apiHandler";
-import { ApiRequest } from "@/types/request";
+import apiHandler, { type ApiRequest } from "@/shared/client/http";
 
 // Mocking fetch globally for tests
 global.fetch = jest.fn();

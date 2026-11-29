@@ -3,8 +3,6 @@ import { useEffect, useState } from "react";
 
 import Image from "next/image";
 
-import { ChannelData } from "@/types/channel";
-import { GroupData } from "@/types/group";
 import {
   Channel,
   Contact,
@@ -12,7 +10,9 @@ import {
   SetShowGlobalSearch,
   ShowGlobalSearch,
   User,
-} from "@/types/SideBar";
+} from "@/shared/lib/shell-props";
+import { ChannelData } from "@/types/channel";
+import { GroupData } from "@/types/group";
 import { SecondUser } from "@/types/user";
 
 export default function ContactsSearchBar({

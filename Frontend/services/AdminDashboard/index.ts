@@ -1,6 +1,5 @@
-import apiHandler from "@/lib/apiHandler";
-import { genericResponse } from "@/types/api";
-import { ApiRequest } from "@/types/request";
+import apiHandler, { type ApiRequest } from "@/shared/client/http";
+import { genericResponse } from "@/shared/lib/api-response";
 import { Group, user } from "@/types/user";
 const server = `${process.env.NEXT_SERVER_IP}api/v1`;
 export async function GetUsers(): Promise<genericResponse<{ users: user[] }>> {

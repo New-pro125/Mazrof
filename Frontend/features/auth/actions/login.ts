@@ -1,12 +1,11 @@
 "use server";
 
-import { toActionError, type ActionResult } from "@/shared/lib/action-result";
-import { setSessionCookies } from "@/shared/server/auth";
-
 import { loginInputSchema } from "@/features/auth/contract/login.inputs";
 import type { MfaChallenge, SessionUser } from "@/features/auth/domain/session";
 import { invalidateAuth } from "@/features/auth/server/cache";
 import { login } from "@/features/auth/server/commands";
+import { toActionError, type ActionResult } from "@/shared/lib/action-result";
+import { setSessionCookies } from "@/shared/server/auth";
 
 export async function loginAction(raw: unknown): Promise<ActionResult<SessionUser | MfaChallenge>> {
   const parsed = loginInputSchema.safeParse(raw);

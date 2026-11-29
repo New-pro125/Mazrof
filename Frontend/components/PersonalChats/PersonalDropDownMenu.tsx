@@ -4,7 +4,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/shared/ui/dropdown-menu";
-import { ThreeDotsIcon } from "@/utils/icons";
+import { ThreeDotsIcon } from "@/shared/ui/icons";
 
 export default function PersonalDropDownMenu() {
   return (

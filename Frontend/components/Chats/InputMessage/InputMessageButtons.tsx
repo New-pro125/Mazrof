@@ -2,8 +2,8 @@
 
 import VoiceNoteHandler from "@/components/Chats/InputMessage/VoiceNoteHandler";
 import { useChatActions, useChatStore } from "@/features/chat";
+import { SendMsIcon } from "@/shared/ui/icons";
 import { useInputTextMessage, useIsRecording } from "@/store/inputMessage";
-import { SendMsIcon } from "@/utils/icons";
 
 function InputMessageButtons() {
   const { textMessage, setTextMessage } = useInputTextMessage();

@@ -1,7 +1,7 @@
 import { render, screen, fireEvent } from "@testing-library/react";
 
 import ContactsSideBar from "@/components/Contacts/ContactsSideBar";
-import { DarkMode, SetDarkMode, ShowContacts, SetShowContacts } from "@/types/SideBar";
+import { DarkMode, SetDarkMode, ShowContacts, SetShowContacts } from "@/shared/lib/shell-props";
 
 describe("ContactsSideBar", () => {
   const mockSetDarkMode: SetDarkMode = jest.fn();

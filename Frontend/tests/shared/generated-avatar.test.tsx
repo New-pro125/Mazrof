@@ -1,11 +1,11 @@
 import { render, screen } from "@testing-library/react";
 
-import Avatar from "@/components/SideBar/Avatar"; // Adjust the path based on your file structure
-import { genAvatar } from "@/utils/genAvatar";
+import { genAvatar } from "@/shared/lib/gen-avatar";
+import { GeneratedAvatar } from "@/shared/ui/generated-avatar";
 import "@testing-library/jest-dom";
 
 // Mock the genAvatar function
-jest.mock("../../../utils/genAvatar");
+jest.mock("@/shared/lib/gen-avatar");
 
 describe("Avatar component", () => {
   it("should render an avatar with the correct letter", () => {
@@ -13,7 +13,7 @@ describe("Avatar component", () => {
     (genAvatar as jest.Mock).mockReturnValue("A");
 
     // Render the Avatar component
-    render(<Avatar name="Alice" />);
+    render(<GeneratedAvatar name="Alice" />);
 
     // Check if the avatar letter 'A' is rendered
     const avatarLetter = screen.getByText("A");
@@ -25,7 +25,7 @@ describe("Avatar component", () => {
     (genAvatar as jest.Mock).mockReturnValue(null);
 
     // Render the Avatar component
-    render(<Avatar name="123" />); // Test with a non-letter name
+    render(<GeneratedAvatar name="123" />); // Test with a non-letter name
 
     // Check if the avatar is not rendered at all
     const avatarContainer = screen.queryByRole("img"); // Assuming the avatar has a role of img or you can adjust to the container element's role

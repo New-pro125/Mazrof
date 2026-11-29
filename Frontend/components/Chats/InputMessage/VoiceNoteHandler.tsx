@@ -4,10 +4,10 @@ import React, { useRef, useState } from "react";
 
 import { useChatActions, useChatStore } from "@/features/chat";
 import { Card, CardContent } from "@/shared/ui/card";
+import { DeleteIcon, SendMsIcon, StopRecordingIcon, VoiceIcon } from "@/shared/ui/icons";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/shared/ui/tooltip";
 import { toast } from "@/shared/ui/use-toast";
 import { useIsRecording } from "@/store/inputMessage";
-import { DeleteIcon, SendMsIcon, StopRecordingIcon, VoiceIcon } from "@/utils/icons";
 
 const VoiceNoteHandler = () => {
   const { isRecording, setIsRecording } = useIsRecording();

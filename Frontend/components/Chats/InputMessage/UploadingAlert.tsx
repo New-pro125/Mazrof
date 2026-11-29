@@ -5,6 +5,7 @@ import React, { useEffect, useState } from "react";
 import ShowUploadedFiles from "@/components/Chats/InputMessage/ShowUploadedFiles";
 import { useChatActions, useChatStore } from "@/features/chat";
 import { useSettings } from "@/features/settings";
+import { capitalizeFirstLetter, getFileType } from "@/shared/lib/file";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -15,6 +16,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/shared/ui/alert-dialog";
+import { CloseIcon } from "@/shared/ui/icons";
 import { toast } from "@/shared/ui/use-toast";
 import {
   useOpenAlert,
@@ -23,8 +25,6 @@ import {
   useInputTextMessage,
   useIsMaxSizeError,
 } from "@/store/inputMessage";
-import { CloseIcon } from "@/utils/icons";
-import { capitalizeFirstLetter, getFileType } from "@/utils/inputMessage";
 
 export function UploadingAlert() {
   const { isOpenAlert, setIsOpenAlert } = useOpenAlert();

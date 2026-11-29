@@ -7,7 +7,7 @@ import {
   MuteIcon,
   QuitFullScreenIcon,
   VideoCallIcon,
-} from "@/utils/icons";
+} from "@/shared/ui/icons";
 
 type VoicecallProps = {
   setIsOpen: (arg: boolean) => void;

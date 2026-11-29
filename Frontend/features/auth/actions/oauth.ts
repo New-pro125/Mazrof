@@ -1,11 +1,10 @@
 "use server";
 
-import { toActionError, type ActionResult } from "@/shared/lib/action-result";
-import { setSessionCookies } from "@/shared/server/auth";
-
 import type { MfaChallenge, SessionUser } from "@/features/auth/domain/session";
 import { invalidateAuth } from "@/features/auth/server/cache";
 import { oauthExchange } from "@/features/auth/server/commands";
+import { toActionError, type ActionResult } from "@/shared/lib/action-result";
+import { setSessionCookies } from "@/shared/server/auth";
 
 export async function exchangeOAuthCodeAction(
   code: string,

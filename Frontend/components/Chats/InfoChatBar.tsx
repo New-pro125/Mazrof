@@ -5,10 +5,10 @@ import { useState, ReactNode } from "react";
 import Image from "next/image";
 
 import { useChatStore } from "@/features/chat";
-import { LeftArrowIcon, VoiceCallIcon, VideoCallIcon } from "@/utils/icons";
+import { GeneratedAvatar } from "@/shared/ui/generated-avatar";
+import { LeftArrowIcon, VoiceCallIcon, VideoCallIcon } from "@/shared/ui/icons";
 
 import PersonalDropDownMenu from "../PersonalChats/PersonalDropDownMenu";
-import Avatar from "../SideBar/Avatar";
 import Voicecall from "../Voicecalls/Voicecall";
 
 type InfoChatBarSearchProps = {
@@ -81,7 +81,7 @@ function InfoChatBar({
             />
           ) : (
             <div className="rounded-full object-cover" data-test="chatList-chat-avatar">
-              <Avatar name={name} />
+              <GeneratedAvatar name={name} />
             </div>
           )}
           <div className="flex flex-col">

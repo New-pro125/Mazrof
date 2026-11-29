@@ -2,8 +2,7 @@
 
 import { displayNameFor, isTombstone, useChatStore, useChats } from "@/features/chat";
 import { useSession } from "@/shared/client/session";
-
-import Avatar from "./Avatar";
+import { GeneratedAvatar } from "@/shared/ui/generated-avatar";
 
 const ChatList = () => {
   const chats = useChats();
@@ -23,7 +22,7 @@ const ChatList = () => {
             onClick={() => setSelectedChat(chat)}
           >
             <div className="rounded-full object-cover" data-test="chatList-chat-avatar">
-              <Avatar name={displayNameFor(chat, session?.id ?? "")} />
+              <GeneratedAvatar name={displayNameFor(chat, session?.id ?? "")} />
             </div>
             <div className="ml-4 flex-grow">
               <div className="flex items-center justify-between">

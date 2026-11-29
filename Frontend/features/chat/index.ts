@@ -38,3 +38,9 @@ export type { ChatSearchStatus } from "./client/use-chat-search";
 export type { ManagedChatViewerRole } from "./domain/managed-chat";
 export { chatIdDtoSchema } from "./contract/chat.dto";
 export { memberRefSchema, tokenInputSchema } from "./contract/managed-chat.inputs";
+export {
+  compressMedia,
+  compressImage,
+  convertFileToImageVideo,
+  KnowFileType,
+} from "./client/input-message-media";

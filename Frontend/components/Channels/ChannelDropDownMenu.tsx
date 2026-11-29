@@ -9,7 +9,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/shared/ui/dropdown-menu";
-import { ThreeDotsIcon } from "@/utils/icons";
+import { ThreeDotsIcon } from "@/shared/ui/icons";
 
 import AddSubscriber from "./AddSubscriber";
 import ChannelSettings from "./ChannelSettings";

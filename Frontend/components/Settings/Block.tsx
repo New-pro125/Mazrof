@@ -6,8 +6,8 @@ import { useRouter } from "next/navigation";
 
 import { useSettingsPageType } from "@/features/settings";
 import { getBlockedUsers, unBlockUser } from "@/services/User";
+import { genericResponse, failResponse, successResponse } from "@/shared/lib/api-response";
 import { useBlockUsers } from "@/store/user";
-import { genericResponse, failResponse, successResponse } from "@/types/api";
 import { BlockUser, BlockListResponse } from "@/types/user";
 
 import AvatarPhoto from "./Avatar";

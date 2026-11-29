@@ -10,7 +10,7 @@ import {
   SetShowGlobalSearch,
   ShowContacts,
   ShowGlobalSearch,
-} from "@/types/SideBar";
+} from "@/shared/lib/shell-props";
 
 import ChatList from "./ChatsList";
 import ChatsSearchBar from "./ChatsSearchBar";

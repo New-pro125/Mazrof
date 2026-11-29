@@ -1,7 +1,7 @@
 "use client";
 import Image from "next/image";
 
-import { ShowContacts, SetShowContacts } from "@/types/SideBar";
+import { ShowContacts, SetShowContacts } from "@/shared/lib/shell-props";
 
 export default function ContactsSearchBar({
   showContacts,

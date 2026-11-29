@@ -1,23 +1,7 @@
 import imageCompression from "browser-image-compression";
-export function checkClickOutside(event: MouseEvent, element: HTMLDivElement | null) {
-  return element && !element.contains(event.target as Node);
-}
-export function capitalizeFirstLetter(str: string) {
-  if (!str) return "";
-  return str.charAt(0).toUpperCase() + str.slice(1).toLowerCase();
-}
-export function formatFileSize(size: number | undefined) {
-  if (size) {
-    if (size < 1024) return size + " Bytes";
-    else if (size < 1024 * 1024) return Math.round(size / 1024) + " KB";
-    else return Math.round(size / (1024 * 1024)) + " MB";
-  } else return "";
-}
-export function isAllowedFileSize(size: number, userMaxSize: number) {
-  const maxSize = userMaxSize * 1024 * 1024; // 100 MB in bytes
-  return size <= maxSize;
-}
+
 export const KnowFileType = (file: File) => {
+  // eslint-disable-next-line no-console -- helper body moved verbatim from utils/inputMessage.ts
   console.log("file", file.type);
   const fileType = file.type.startsWith("image")
     ? "image"
@@ -48,6 +32,7 @@ export const compressImage = async (file: File) => {
       return file; // Keep the original if it's already smaller
     }
   } catch (error) {
+    // eslint-disable-next-line no-console -- helper body moved verbatim from utils/inputMessage.ts
     console.log(error);
     return file;
   }
@@ -70,30 +55,10 @@ export const convertFileToImageVideo = (
       if (typeof result === "string") {
         setUrl(result);
         setIsOpenAlert(true);
+        // eslint-disable-next-line no-console -- helper body moved verbatim from utils/inputMessage.ts
         console.log("file", result);
       }
     };
     reader.readAsDataURL(file);
   }
-};
-
-export function getFileType(fileType: string) {
-  return fileType === "" || fileType === "image" || fileType === "video" ? fileType : "file";
-}
-export const convertToBase64 = (
-  file: Blob | File,
-  callback: (base64: string | null, error: string | null) => void,
-) => {
-  const reader = new FileReader();
-
-  reader.onload = () => {
-    const base64String = reader.result as string;
-    callback(base64String, null);
-  };
-
-  reader.onerror = (error) => {
-    callback(null, `Error: ${error}`);
-  };
-
-  reader.readAsDataURL(file);
 };

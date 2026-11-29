@@ -1,5 +1,5 @@
-type statusType = "fail" | "success" | "error";
-type failResponse = {
+export type statusType = "fail" | "success" | "error";
+export type failResponse = {
   message: string;
   status: statusType;
   stack: "string";
@@ -9,7 +9,7 @@ type failResponse = {
     isOperational: boolean;
   };
 };
-type successResponse<T> = {
+export type successResponse<T> = {
   status: statusType;
   data: T;
 };

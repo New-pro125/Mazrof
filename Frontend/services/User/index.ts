@@ -1,6 +1,5 @@
-import apiHandler from "@/lib/apiHandler";
-import { genericResponse } from "@/types/api";
-import { ApiRequest } from "@/types/request";
+import apiHandler, { type ApiRequest } from "@/shared/client/http";
+import { genericResponse } from "@/shared/lib/api-response";
 import { LoginResponse } from "@/types/settings";
 import { BlockListResponse, user, WhoAmI } from "@/types/user";
 const server = `${process.env.NEXT_SERVER_IP}api/v1`;

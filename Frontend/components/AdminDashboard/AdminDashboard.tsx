@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react";
 
 import { GetUsers, GetGroups, FilterandRemovefilter, BanandUnban } from "@/services/AdminDashboard";
-import { genericResponse, successResponse } from "@/types/api";
+import { genericResponse, successResponse } from "@/shared/lib/api-response";
 import { Group, user } from "@/types/user";
 
 function AdminDashboard() {

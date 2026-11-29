@@ -1,4 +1,4 @@
-import { DarkMode, SetDarkMode, SetShowContacts, ShowContacts } from "@/types/SideBar";
+import { DarkMode, SetDarkMode, SetShowContacts, ShowContacts } from "@/shared/lib/shell-props";
 
 import ContactsList from "./ContactsList";
 import ContactsSearchBar from "./ContactsSearchBar";

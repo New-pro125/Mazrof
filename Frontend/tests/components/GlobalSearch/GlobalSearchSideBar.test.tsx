@@ -7,7 +7,7 @@ import {
   SetDarkMode,
   SetShowGlobalSearch,
   ShowGlobalSearch,
-} from "@/types/SideBar";
+} from "@/shared/lib/shell-props";
 
 // Mock ContactsList and ContactsSearchBar components
 jest.mock("../../../components/GlobalSearch/ContactsList", () => ({

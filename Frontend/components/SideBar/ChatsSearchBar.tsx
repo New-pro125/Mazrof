@@ -11,7 +11,7 @@ import {
   ShowContacts,
   SetShowGlobalSearch,
   ShowGlobalSearch,
-} from "@/types/SideBar";
+} from "@/shared/lib/shell-props";
 
 type ChatsSearchBarProps = {
   setDarkMode: SetDarkMode;

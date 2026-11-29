@@ -1,8 +1,8 @@
 import { Loader2 } from "lucide-react";
 import Image from "next/image";
 
+import { getFileType, formatFileSize } from "@/shared/lib/file";
 import { useFileInfo, useFileInput } from "@/store/inputMessage";
-import { getFileType, formatFileSize } from "@/utils/inputMessage";
 
 function ShowUploadedFiles() {
   const { uploadedFile } = useFileInput();

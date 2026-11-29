@@ -1,8 +1,6 @@
-import React from "react";
+import { genAvatar } from "../lib/gen-avatar";
 
-import { genAvatar } from "../../utils/genAvatar";
-
-const Avatar = ({ name }: { name: string }) => {
+export function GeneratedAvatar({ name }: { name: string }) {
   const avatarLetter = genAvatar(name || "Normal");
 
   return (
@@ -10,6 +8,4 @@ const Avatar = ({ name }: { name: string }) => {
       <span className="text-lg font-bold">{avatarLetter}</span>
     </div>
   );
-};
-
-export default Avatar;
+}

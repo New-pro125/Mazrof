@@ -6,15 +6,14 @@ jest.mock("next/image", () => ({
   __esModule: true,
   default: (props: { alt: string }) => <span>{props.alt}</span>,
 }));
-jest.mock("@/components/SideBar/Avatar", () => ({
-  __esModule: true,
-  default: ({ name }: { name: string }) => <span>{name}</span>,
+jest.mock("@/shared/ui/generated-avatar", () => ({
+  GeneratedAvatar: ({ name }: { name: string }) => <span>{name}</span>,
 }));
 jest.mock("@/components/Voicecalls/Voicecall", () => ({
   __esModule: true,
   default: () => <div>Voice call</div>,
 }));
-jest.mock("@/utils/icons", () => ({
+jest.mock("@/shared/ui/icons", () => ({
   LeftArrowIcon: () => <span>left</span>,
   VoiceCallIcon: () => <span>voice</span>,
   VideoCallIcon: () => <span>video</span>,

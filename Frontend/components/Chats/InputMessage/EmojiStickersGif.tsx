@@ -1,7 +1,7 @@
 import { Suspense, useEffect, useRef, useState } from "react";
 
-import { SmileFaceIcon, StickersIcon, GifIcon } from "@/utils/icons";
-import { checkClickOutside } from "@/utils/inputMessage";
+import { checkClickOutside } from "@/shared/client/click-outside";
+import { SmileFaceIcon, StickersIcon, GifIcon } from "@/shared/ui/icons";
 
 import Emoji from "./Emoji";
 import StickersGif from "./StickersGifs";

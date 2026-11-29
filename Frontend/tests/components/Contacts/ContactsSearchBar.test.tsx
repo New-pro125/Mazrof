@@ -1,7 +1,7 @@
 import { render, screen, fireEvent } from "@testing-library/react";
 
 import ContactsSearchBar from "@/components/Contacts/ContactsSearchBar";
-import { ShowContacts, SetShowContacts } from "@/types/SideBar";
+import { ShowContacts, SetShowContacts } from "@/shared/lib/shell-props";
 
 // Mock the functions
 const mockSetShowContacts: SetShowContacts = jest.fn();

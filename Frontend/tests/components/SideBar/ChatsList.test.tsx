@@ -18,9 +18,10 @@ jest.mock("@/features/chat", () => ({
   isTombstone: jest.fn(() => false),
 }));
 jest.mock("@/shared/client/session", () => ({ useSession: jest.fn(() => ({ id: "viewer-1" })) }));
-jest.mock("../../../components/SideBar/Avatar", () => ({
-  __esModule: true,
-  default: ({ name }: { name: string }) => <div data-testid={`avatar-mock-${name}`}>Avatar</div>,
+jest.mock("@/shared/ui/generated-avatar", () => ({
+  GeneratedAvatar: ({ name }: { name: string }) => (
+    <div data-testid={`avatar-mock-${name}`}>Avatar</div>
+  ),
 }));
 
 const CHAT_ID = "018f4e5a-7c2b-7c3d-8a1b-2c3d4e5f6a7b";

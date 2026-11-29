@@ -13,8 +13,7 @@ jest.mock("../../../store/inputMessage", () => ({
   useFileInput: () => ({ setUploadedFile: jest.fn() }),
   useIsMaxSizeError: () => ({ setIsMaxSize: setIsMaxSizeMock }),
 }));
-jest.mock("../../../utils/inputMessage", () => ({
-  ...jest.requireActual("../../../utils/inputMessage"), // Keep all real functions from inputMessage
+jest.mock("@/features/chat", () => ({
   compressMedia: () => compressMediaMock(),
   convertFileToImageVideo: (...args: unknown[]) => convertFileMock(...args),
 }));

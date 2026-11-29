@@ -8,12 +8,11 @@ import MessageLoading from "@/components/Chats/Message/MessageLoading";
 import ContactsSideBar from "@/components/Contacts/ContactsSideBar";
 import GlobalSearchSideBar from "@/components/GlobalSearch/GlobalSearchSideBar";
 import SideBar from "@/components/SideBar/SideBar";
-import { getViewerAction } from "@/features/auth";
+import { getViewerAction, useWhoAmI } from "@/features/auth";
 import { ChatSyncProvider } from "@/features/chat";
 import { SettingsContainer } from "@/features/settings";
 import { SessionContext } from "@/shared/client/session";
 import type { SessionUser } from "@/shared/lib/session";
-import { useWhoAmI } from "@/store/user";
 
 export default function Home() {
   const [showContacts, setShowContacts] = useState(false);

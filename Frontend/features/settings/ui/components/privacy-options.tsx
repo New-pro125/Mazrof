@@ -6,6 +6,8 @@ import { RadioGroup, RadioGroupItem } from "@/shared/ui/radio-group";
 
 import type { PrivacySettings } from "../../domain/settings";
 
+import { SubmitStatus, type SubmitStatusValue } from "./submit-status";
+
 type VisibilityKey = keyof Pick<
   PrivacySettings,
   "profilePhotoVisibility" | "lastSeenVisibility" | "storiesVisibility"
@@ -14,7 +16,7 @@ type VisibilityKey = keyof Pick<
 export type PrivacyOptionsProps = {
   privacy: PrivacySettings;
   onUpdate: (input: Partial<PrivacySettings>) => void;
-  status?: "saving" | "saved" | "error";
+  status?: SubmitStatusValue;
 };
 
 const groups: { key: VisibilityKey; label: string }[] = [
@@ -22,12 +24,6 @@ const groups: { key: VisibilityKey; label: string }[] = [
   { key: "lastSeenVisibility", label: "Last seen" },
   { key: "storiesVisibility", label: "Stories" },
 ];
-
-const statusText: Record<NonNullable<PrivacyOptionsProps["status"]>, string> = {
-  saving: "Saving...",
-  saved: "Saved.",
-  error: "Could not save.",
-};
 
 export function PrivacyOptions({ privacy, onUpdate, status }: PrivacyOptionsProps) {
   return (
@@ -68,14 +64,7 @@ export function PrivacyOptions({ privacy, onUpdate, status }: PrivacyOptionsProp
           Read receipts
         </Label>
       </div>
-      {status ? (
-        <p
-          role="status"
-          className={`text-sm ${status === "error" ? "text-red-900" : "text-blue-700"}`}
-        >
-          {statusText[status]}
-        </p>
-      ) : null}
+      {status ? <SubmitStatus status={status} /> : null}
     </section>
   );
 }

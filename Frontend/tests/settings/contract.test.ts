@@ -1,8 +1,4 @@
-import {
-  blockUserSchema,
-  blockedUsersDtoSchema,
-  toBlockedUsers,
-} from "@/features/settings/contract/blocks";
+import { blockedUsersDtoSchema, toBlockedUsers } from "@/features/settings/contract/blocks";
 import {
   avatarSchema,
   emailChangeSchema,
@@ -114,7 +110,7 @@ describe("settings contract", () => {
     expect(otpSchema.safeParse({ code: "12345" }).success).toBe(false);
     expect(avatarSchema.safeParse({ mediaId: "not-a-uuid" }).success).toBe(false);
     expect(userIdSchema.safeParse({ userId: id }).success).toBe(true);
+    expect(userIdSchema.safeParse({ userId: "not-a-uuid" }).success).toBe(false);
     expect(sessionIdSchema.safeParse({ sessionId: id }).success).toBe(true);
-    expect(blockUserSchema.safeParse({ userId: id }).success).toBe(true);
   });
 });

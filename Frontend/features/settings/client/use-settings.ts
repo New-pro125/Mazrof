@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useContext, useMemo } from "react";
+import { createContext, useContext } from "react";
 
 import { useStore } from "zustand";
 
@@ -24,21 +24,20 @@ export function useSettings<T>(selector: (state: SettingsState) => T): T {
   return useStore(store, selector);
 }
 
+const actions = {
+  updateProfileAction,
+  updatePrivacyAction,
+  blockUserAction,
+  unblockUserAction,
+  revokeSessionAction,
+  setAvatarAction,
+  clearAvatarAction,
+  uploadAvatarAction,
+  requestEmailChangeAction,
+  verifyEmailChangeAction,
+  updateStorageAction,
+};
+
 export function useSettingsActions() {
-  return useMemo(
-    () => ({
-      updateProfileAction,
-      updatePrivacyAction,
-      blockUserAction,
-      unblockUserAction,
-      revokeSessionAction,
-      setAvatarAction,
-      clearAvatarAction,
-      uploadAvatarAction,
-      requestEmailChangeAction,
-      verifyEmailChangeAction,
-      updateStorageAction,
-    }),
-    [],
-  );
+  return actions;
 }

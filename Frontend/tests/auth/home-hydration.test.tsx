@@ -1,14 +1,16 @@
 import { render, waitFor } from "@testing-library/react";
 
 import Home from "@/app/page";
-import { getViewerAction } from "@/features/auth";
-import { useWhoAmI } from "@/store/user";
+import { getViewerAction, useWhoAmI } from "@/features/auth";
 
-jest.mock("@/features/auth", () => ({ getViewerAction: jest.fn() }));
+jest.mock("@/features/auth", () => ({
+  ...jest.requireActual("@/features/auth"),
+  getViewerAction: jest.fn(),
+  useWhoAmI: jest.fn(),
+}));
 jest.mock("@/features/chat", () => ({
   ChatSyncProvider: ({ children }: { children: React.ReactNode }) => children,
 }));
-jest.mock("@/store/user", () => ({ useWhoAmI: jest.fn() }));
 jest.mock("next/navigation", () => ({ useRouter: jest.fn(() => ({ push: jest.fn() })) }));
 jest.mock("@/components/Chats/ChatRoom", () => () => null);
 jest.mock("@/components/Chats/Message/MessageLoading", () => () => null);

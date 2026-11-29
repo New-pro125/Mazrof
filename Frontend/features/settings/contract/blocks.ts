@@ -12,8 +12,6 @@ export const blockedUsersDtoSchema = z.array(
   }),
 );
 
-export const blockUserSchema = z.object({ userId: z.string().uuid() });
-
 export function toBlockedUsers(dto: z.infer<typeof blockedUsersDtoSchema>): BlockedUser[] {
   return dto.map((item) => ({
     id: item.id,

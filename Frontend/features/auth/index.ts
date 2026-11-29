@@ -37,3 +37,6 @@ export {
 export type { LoginInput } from "./contract/login.inputs";
 export type { RegisterInput } from "./contract/register.inputs";
 export type { AuthResult, MfaChallenge, SessionUser } from "./domain/session";
+
+export { useWhoAmI } from "./client/viewer-store";
+export type { WhoAmI, useWhoAmIType } from "./domain/viewer";

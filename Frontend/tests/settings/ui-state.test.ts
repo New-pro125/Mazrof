@@ -5,9 +5,33 @@ import {
   useWhoCanAttributes as publicUseWhoCanAttributes,
 } from "@/features/settings";
 import { useSettingsPageType, useWhoCanAttributes } from "@/features/settings/client/ui-state";
-import type { PageNameEnum, WhoCanAttributeObject } from "@/types/settings";
+import type {
+  PageNameEnum,
+  PrivacyOptionsEnum,
+  PrivacyTitleEnum,
+  WhoCanAttributeObject,
+} from "@/features/settings/domain/navigation";
 
 describe("settings UI state stores", () => {
+  it("pins the complete navigation enum families", () => {
+    const pages: PageNameEnum[] = [
+      "Personal Settings",
+      "Block",
+      "Profile Update",
+      "Devices",
+      "Privacy Settings",
+      "Privacy",
+      "Storage",
+      null,
+    ];
+    const titles: PrivacyTitleEnum[] = ["Last Seen", "Profile Photo", "Stories", "Read Receipts"];
+    const options: PrivacyOptionsEnum[] = ["everyone", "contacts", "nobody"];
+
+    expect(pages).toHaveLength(8);
+    expect(titles).toHaveLength(4);
+    expect(options).toHaveLength(3);
+  });
+
   it("tracks the selected settings page", () => {
     const { result } = renderHook(() => useSettingsPageType());
     act(() => result.current.setPageName(null));

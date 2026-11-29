@@ -1,64 +1,120 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
+import { useOtpStore } from "@/features/auth";
+import { SettingsContainer, SettingsProvider, type SettingsSnapshot } from "@/features/settings";
 import { unblockUserAction } from "@/features/settings/actions/blocks";
-import { BlockedUsers } from "@/features/settings/ui/components/blocked-users";
 
+jest.mock("@/features/settings/actions/profile", () => ({ updateProfileAction: jest.fn() }));
+jest.mock("@/features/settings/actions/privacy", () => ({ updatePrivacyAction: jest.fn() }));
+jest.mock("@/features/settings/actions/storage", () => ({ updateStorageAction: jest.fn() }));
 jest.mock("@/features/settings/actions/blocks", () => ({
   blockUserAction: jest.fn(),
   unblockUserAction: jest.fn(),
 }));
+jest.mock("@/features/settings/actions/sessions", () => ({ revokeSessionAction: jest.fn() }));
+jest.mock("@/features/settings/actions/avatar", () => ({
+  setAvatarAction: jest.fn(),
+  clearAvatarAction: jest.fn(),
+  uploadAvatarAction: jest.fn(),
+}));
+jest.mock("@/features/settings/actions/email-change", () => ({
+  requestEmailChangeAction: jest.fn(),
+  verifyEmailChangeAction: jest.fn(),
+}));
+jest.mock("@/features/auth", () => ({ useOtpStore: jest.fn() }));
 
-const blockedUsers = [
-  {
-    id: "u2",
-    username: "blocked",
-    displayName: "Blocked",
+const snapshot: SettingsSnapshot = {
+  viewer: {
+    id: "u1",
+    email: "user@example.com",
+    displayName: "User",
+    username: null,
+    bio: null,
+    phone: null,
     avatarKey: null,
-    blockedAt: "2026-01-01T00:00:00.000Z",
+    avatarUrl: null,
+    avatarUrlExpiresAt: null,
+    pendingEmail: null,
+    emailVerifiedAt: null,
   },
-];
+  privacy: {
+    profilePhotoVisibility: "everyone",
+    lastSeenVisibility: "everyone",
+    storiesVisibility: "everyone",
+    readReceiptsEnabled: true,
+  },
+  blockedUsers: [
+    {
+      id: "u2",
+      username: "blocked",
+      displayName: "Blocked",
+      avatarKey: null,
+      blockedAt: "2026-01-01T00:00:00.000Z",
+    },
+  ],
+  sessions: [],
+  storage: { autoDownloadSizeLimit: 50, maxLimitFileSize: 50 },
+};
+
+function renderContainer() {
+  return render(
+    <SettingsProvider initial={snapshot}>
+      <SettingsContainer />
+    </SettingsProvider>,
+  );
+}
 
 describe("blocked users", () => {
+  beforeEach(() => {
+    (useOtpStore as unknown as jest.Mock).mockImplementation(
+      (selector?: (state: unknown) => unknown) =>
+        selector ? selector({ setOTPContext: jest.fn() }) : {},
+    );
+  });
+
   afterEach(() => jest.clearAllMocks());
 
   it("renders the blocked user's name, username and block date", () => {
-    render(<BlockedUsers blockedUsers={blockedUsers} onUnblock={jest.fn()} />);
+    renderContainer();
 
     expect(screen.getByText("Blocked")).toBeInTheDocument();
     expect(screen.getByText("@blocked")).toBeInTheDocument();
     expect(screen.getByText("2026-01-01T00:00:00.000Z")).toBeInTheDocument();
   });
 
-  it("does not remove a row when unblock fails", async () => {
+  it("does not remove a row when unblock fails through the container", async () => {
     (unblockUserAction as jest.Mock).mockResolvedValue({
       ok: false,
       error: { code: "HTTP_ERROR", message: "Failed" },
     });
-    const onRemove = jest.fn();
 
-    render(
-      <BlockedUsers
-        blockedUsers={blockedUsers}
-        onUnblock={async (id) => {
-          const result = await unblockUserAction(id);
-          if (result.ok) onRemove(id);
-        }}
-      />,
-    );
+    renderContainer();
 
     await userEvent.click(screen.getByRole("button", { name: /unblock/i }));
 
     await waitFor(() => expect(unblockUserAction).toHaveBeenCalledWith("u2"));
-    expect(onRemove).not.toHaveBeenCalled();
+    expect(await screen.findByRole("alert")).toHaveTextContent("Failed");
+    expect(screen.getByText("Blocked")).toBeInTheDocument();
   });
 
-  it("passes the blocked user id to the unblock callback", async () => {
-    const onUnblock = jest.fn();
-    render(<BlockedUsers blockedUsers={blockedUsers} onUnblock={onUnblock} />);
+  it("disables the unblock button while the action is pending", async () => {
+    let resolveAction: (result: { ok: true; data: null }) => void = () => undefined;
+    (unblockUserAction as jest.Mock).mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          resolveAction = resolve;
+        }),
+    );
+
+    renderContainer();
 
     await userEvent.click(screen.getByRole("button", { name: /unblock/i }));
 
-    expect(onUnblock).toHaveBeenCalledWith("u2");
+    await waitFor(() => expect(unblockUserAction).toHaveBeenCalledWith("u2"));
+    expect(screen.getByRole("button", { name: /unblock/i })).toBeDisabled();
+
+    resolveAction({ ok: true, data: null });
+    await waitFor(() => expect(screen.queryByText("Blocked")).not.toBeInTheDocument());
   });
 });

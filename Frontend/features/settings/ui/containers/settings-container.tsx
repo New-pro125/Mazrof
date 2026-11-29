@@ -13,10 +13,12 @@ import { DevicesList } from "../components/devices-list";
 import { EmailChangeForm } from "../components/email-change-form";
 import { PrivacyOptions } from "../components/privacy-options";
 import { ProfileForm } from "../components/profile-form";
-import { StorageSettings } from "../components/storage-settings";
+import type { SubmitStatusValue } from "../components/submit-status";
+
+import { StorageSettings } from "./storage-settings";
 
 type Panel = "profile" | "privacy" | "storage";
-type SubmitState = { panel: Panel; state: "saving" | "saved" | "error" };
+type SubmitState = { panel: Panel; state: Exclude<SubmitStatusValue, "idle"> };
 
 export function SettingsContainer() {
   const viewer = useSettings((state) => state.viewer);
@@ -45,14 +47,21 @@ export function SettingsContainer() {
   const [error, setError] = useState<string | null>(initialError);
   const [submitState, setSubmitState] = useState<SubmitState | null>(null);
   const [pendingEmail, setPendingEmail] = useState<string | null>(viewer.pendingEmail);
+  const [pendingBlockedUserId, setPendingBlockedUserId] = useState<string | null>(null);
+  const [pendingSessionId, setPendingSessionId] = useState<string | null>(null);
   const privacyRequestIdRef = useRef(0);
 
   async function submit<T>(
     panel: Panel,
     action: () => Promise<ActionResult<T>>,
     apply: (data: T) => void,
+    noChange = false,
   ) {
     setError(null);
+    if (noChange) {
+      setSubmitState({ panel, state: "no-change" });
+      return;
+    }
     setSubmitState({ panel, state: "saving" });
     const result = await action();
     if ("error" in result) {
@@ -60,7 +69,7 @@ export function SettingsContainer() {
       setSubmitState({ panel, state: "error" });
     } else {
       apply(result.data);
-      setSubmitState({ panel, state: "saved" });
+      setSubmitState({ panel, state: "success" });
     }
   }
 
@@ -75,7 +84,7 @@ export function SettingsContainer() {
       setSubmitState({ panel: "privacy", state: "error" });
     } else {
       setPrivacy(result.data);
-      setSubmitState({ panel: "privacy", state: "saved" });
+      setSubmitState({ panel: "privacy", state: "success" });
     }
   }
 
@@ -122,22 +131,32 @@ export function SettingsContainer() {
 
   async function unblock(userId: string) {
     setError(null);
-    const result = await unblockUserAction(userId);
-    if ("error" in result) {
-      setError(result.error.message);
-      return;
+    setPendingBlockedUserId(userId);
+    try {
+      const result = await unblockUserAction(userId);
+      if ("error" in result) {
+        setError(result.error.message);
+        return;
+      }
+      removeBlockedUser(userId);
+    } finally {
+      setPendingBlockedUserId(null);
     }
-    removeBlockedUser(userId);
   }
 
   async function revoke(sessionId: string) {
     setError(null);
-    const result = await revokeSessionAction(sessionId);
-    if ("error" in result) {
-      setError(result.error.message);
-      return;
+    setPendingSessionId(sessionId);
+    try {
+      const result = await revokeSessionAction(sessionId);
+      if ("error" in result) {
+        setError(result.error.message);
+        return;
+      }
+      removeSession(sessionId);
+    } finally {
+      setPendingSessionId(null);
     }
-    removeSession(sessionId);
   }
 
   const statusFor = (panel: Panel) =>
@@ -157,12 +176,23 @@ export function SettingsContainer() {
       <AvatarPicker viewer={viewer} onUpload={uploadAvatar} onClear={clearAvatar} />
       <EmailChangeForm pendingEmail={pendingEmail} onSubmit={requestCode} onVerify={verifyCode} />
       <PrivacyOptions privacy={privacy} status={statusFor("privacy")} onUpdate={submitPrivacy} />
-      <BlockedUsers blockedUsers={blockedUsers} onUnblock={unblock} />
-      <DevicesList sessions={sessions} onRevoke={revoke} />
+      <BlockedUsers
+        blockedUsers={blockedUsers}
+        onUnblock={unblock}
+        pendingId={pendingBlockedUserId}
+      />
+      <DevicesList sessions={sessions} onRevoke={revoke} pendingId={pendingSessionId} />
       <StorageSettings
         storage={storage}
         status={statusFor("storage")}
-        onSave={(input) => submit("storage", () => updateStorageAction(input), setStorage)}
+        onSave={(input) =>
+          submit(
+            "storage",
+            () => updateStorageAction(input),
+            setStorage,
+            Object.keys(input).length === 0,
+          )
+        }
       />
     </div>
   );

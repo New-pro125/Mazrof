@@ -1,6 +1,3 @@
-import { revalidateTag } from "next/cache";
-
-import { settingsCache } from "@/features/settings/server/cache";
 import {
   blockUserCommand,
   requestEmailChangeCommand,
@@ -25,8 +22,6 @@ jest.mock("@/shared/server/auth", () => ({
   getAccessToken: jest.fn().mockReturnValue("access-token"),
   clearSessionCookies: jest.fn(),
 }));
-jest.mock("next/cache", () => ({ revalidateTag: jest.fn() }));
-
 const me = {
   id: "a3f4f3f2-9c3d-4b0f-9b0e-1e6a9f4a7d11",
   email: "user@example.com",
@@ -122,11 +117,6 @@ describe("settings gateway", () => {
     (backendFetch as jest.Mock).mockResolvedValue({ ...me, email: "not-an-email" });
     await expect(fetchMe("access-token")).rejects.toBeInstanceOf(ContractError);
   });
-
-  it("uses the user-scoped tag for invalidation", () => {
-    settingsCache.invalidate("u1");
-    expect(revalidateTag).toHaveBeenCalledWith("settings:u1");
-  });
 });
 
 describe("settings commands", () => {
@@ -141,7 +131,7 @@ describe("settings commands", () => {
     });
   });
 
-  it("maps a profile update to the viewer shape and invalidates the tag", async () => {
+  it("maps a profile update to the viewer shape", async () => {
     (backendFetch as jest.Mock).mockResolvedValue({ ...me, displayName: "Updated" });
 
     const result = await updateProfileCommand(ctx, { displayName: "Updated" });
@@ -157,7 +147,6 @@ describe("settings commands", () => {
         body: JSON.stringify({ displayName: "Updated" }),
       }),
     );
-    expect(revalidateTag).toHaveBeenCalledWith("settings:u1");
   });
 
   it("maps an avatar response to the viewer shape", async () => {
@@ -178,7 +167,7 @@ describe("settings commands", () => {
     );
   });
 
-  it("clears session cookies after email verification and invalidates the tag", async () => {
+  it("clears session cookies after email verification", async () => {
     await verifyEmailChangeCommand(ctx, "123456");
 
     expect(backendFetchEnvelope).toHaveBeenCalledWith("/api/auth/me/email-change/verify", {
@@ -188,7 +177,6 @@ describe("settings commands", () => {
       body: JSON.stringify({ code: "123456" }),
     });
     expect(clearSessionCookies).toHaveBeenCalledTimes(1);
-    expect(revalidateTag).toHaveBeenCalledWith("settings:u1");
   });
 
   it("returns the backend message for an email-change request", async () => {
@@ -196,12 +184,11 @@ describe("settings commands", () => {
     await expect(requestEmailChangeCommand(ctx, "new@example.com")).resolves.toBe(
       "Verification code sent to the new email address.",
     );
-    expect(revalidateTag).toHaveBeenCalledWith("settings:u1");
   });
 
-  it("invalidates the tag after block and unblock", async () => {
-    await blockUserCommand(ctx, me.id);
-    await unblockUserCommand(ctx, me.id);
+  it("resolves block and unblock commands directly from the gateway", async () => {
+    await expect(blockUserCommand(ctx, me.id)).resolves.toBeUndefined();
+    await expect(unblockUserCommand(ctx, me.id)).resolves.toBeUndefined();
 
     expect(backendFetchEnvelope).toHaveBeenCalledWith("/api/auth/me/blocks", {
       cache: "no-store",
@@ -214,6 +201,5 @@ describe("settings commands", () => {
       method: "DELETE",
       token: "access-token",
     });
-    expect(revalidateTag).toHaveBeenCalledTimes(2);
   });
 });

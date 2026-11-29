@@ -7,9 +7,10 @@ import type { BlockedUser } from "../../domain/settings";
 export type BlockedUsersProps = {
   blockedUsers: BlockedUser[];
   onUnblock: (userId: string) => void | Promise<void>;
+  pendingId?: string | null;
 };
 
-export function BlockedUsers({ blockedUsers, onUnblock }: BlockedUsersProps) {
+export function BlockedUsers({ blockedUsers, onUnblock, pendingId }: BlockedUsersProps) {
   return (
     <section aria-label="Blocked users" className="flex flex-col gap-4">
       <h2 className="font-medium">Blocked users</h2>
@@ -26,7 +27,12 @@ export function BlockedUsers({ blockedUsers, onUnblock }: BlockedUsersProps) {
               {user.blockedAt}
             </time>
           </div>
-          <Button type="button" variant="outline" onClick={() => void onUnblock(user.id)}>
+          <Button
+            type="button"
+            variant="outline"
+            disabled={pendingId === user.id}
+            onClick={() => void onUnblock(user.id)}
+          >
             Unblock
           </Button>
         </div>

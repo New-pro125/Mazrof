@@ -155,4 +155,6 @@ The design spec follows in `2026-11-29-settings-integration-design.md`.
 
 ## 10. Post-slice status (2026-11-29)
 
-The settings integration slice resolves C1 and the settings/profile/privacy/blocks/devices portion of the architecture findings: legacy settings consumers now route through `features/settings`, `backendFetch`, and the real `/api/auth/me*`, `/api/auth/me/privacy`, `/api/auth/me/blocks`, `/api/auth/me/storage-preferences`, `/api/auth/me/avatar`, `/api/auth/me/email-change`, and `/api/auth/sessions` endpoints. C2-C5 and every remaining Important/Minor row above stay open, including the Cypress login helper `/api/v1` gap at `cypress/support/commands.ts:95-108` and `cypress/support/api.commands.ts:4-20`. This note is a status record only; the historical audit body is unchanged.
+The settings integration slice resolves C1 and the settings/profile/privacy/blocks/devices portion of the architecture findings: legacy settings consumers now route through `features/settings`, `backendFetch`, and the real `/api/auth/me*`, `/api/auth/me/privacy`, `/api/auth/me/blocks`, `/api/auth/me/storage-preferences`, `/api/auth/me/avatar`, `/api/auth/me/email-change`, and `/api/auth/sessions` endpoints. C2-C5 and every remaining Important/Minor row above stay open.
+
+The Cypress login helper `/api/v1` gap remains open separately: `cypress/support/commands.ts:95-108` and `cypress/support/api.commands.ts:4-20` still target the removed route. This note is a status record only; the historical audit body is unchanged.

@@ -68,19 +68,21 @@ describe("SettingsProvider", () => {
 
   it("exposes the settings actions from the public hook", () => {
     const { result } = renderHook(() => useSettingsActions());
-    expect(Object.keys(result.current)).toEqual([
-      "updateProfileAction",
-      "updatePrivacyAction",
-      "blockUserAction",
-      "unblockUserAction",
-      "revokeSessionAction",
-      "setAvatarAction",
-      "clearAvatarAction",
-      "uploadAvatarAction",
-      "requestEmailChangeAction",
-      "verifyEmailChangeAction",
-      "updateStorageAction",
-    ]);
+    expect(Object.keys(result.current).sort()).toEqual(
+      [
+        "updateProfileAction",
+        "updatePrivacyAction",
+        "blockUserAction",
+        "unblockUserAction",
+        "revokeSessionAction",
+        "setAvatarAction",
+        "clearAvatarAction",
+        "uploadAvatarAction",
+        "requestEmailChangeAction",
+        "verifyEmailChangeAction",
+        "updateStorageAction",
+      ].sort(),
+    );
     expect(Object.values(result.current).every((action) => typeof action === "function")).toBe(
       true,
     );

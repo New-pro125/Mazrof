@@ -148,7 +148,7 @@ describe("SettingsContainer", () => {
     await userEvent.click(screen.getAllByRole("button", { name: /save/i })[0]);
 
     expect(await screen.findByText("Profile save failed")).toBeInTheDocument();
-    expect(screen.getAllByRole("status")[0]).toHaveTextContent("Could not save");
+    expect(screen.getByText("Could not save.")).toBeInTheDocument();
     expect(screen.getByLabelText("Screen name")).toHaveValue("User");
   });
 
@@ -178,6 +178,19 @@ describe("SettingsContainer", () => {
 
     expect(updateStorageAction).toHaveBeenCalledWith({ autoDownloadSizeLimit: 120 });
     expect(await screen.findByText("Saved.")).toBeInTheDocument();
+  });
+
+  it("does not call the storage action when nothing changed", async () => {
+    render(
+      <SettingsProvider initial={snapshot}>
+        <SettingsContainer />
+      </SettingsProvider>,
+    );
+
+    await userEvent.click(screen.getAllByRole("button", { name: /save/i })[1]);
+
+    expect(updateStorageAction).not.toHaveBeenCalled();
+    expect(await screen.findByText("No changes to save.")).toBeInTheDocument();
   });
 
   it("keeps the newer privacy choice when an older response resolves last", async () => {

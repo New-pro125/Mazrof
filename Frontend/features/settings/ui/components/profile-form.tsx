@@ -6,6 +6,8 @@ import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/input";
 import { Label } from "@/shared/ui/label";
 
+import { SubmitStatus, type SubmitStatusValue } from "./submit-status";
+
 export type ProfileFormProps = {
   displayName: string;
   username: string;
@@ -17,13 +19,7 @@ export type ProfileFormProps = {
     bio: string | null;
     phone: string | null;
   }) => void;
-  status?: "saving" | "saved" | "error";
-};
-
-const statusText: Record<NonNullable<ProfileFormProps["status"]>, string> = {
-  saving: "Saving...",
-  saved: "Saved.",
-  error: "Could not save.",
+  status?: SubmitStatusValue;
 };
 
 export function ProfileForm({
@@ -93,14 +89,7 @@ export function ProfileForm({
         <Button type="submit" disabled={status === "saving"}>
           Save
         </Button>
-        {status ? (
-          <p
-            role="status"
-            className={`text-sm ${status === "error" ? "text-red-900" : "text-blue-700"}`}
-          >
-            {statusText[status]}
-          </p>
-        ) : null}
+        {status ? <SubmitStatus status={status} /> : null}
       </div>
     </form>
   );

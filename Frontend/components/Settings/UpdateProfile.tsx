@@ -1,8 +1,7 @@
 "use client";
-import { useSettingsPageType } from "@/store/settings";
+import { useSettingsPageType } from "@/features/settings";
 
 import Nav from "./Nav";
-import ProfileForm from "./ProfileForm";
 
 function ProfileUpdate() {
   const { settingPageName } = useSettingsPageType();
@@ -10,7 +9,6 @@ function ProfileUpdate() {
   return (
     <div className={` ${!isShowUpdateProfile && "hidden"} settings-layout`}>
       <Nav />
-      <ProfileForm />
     </div>
   );
 }

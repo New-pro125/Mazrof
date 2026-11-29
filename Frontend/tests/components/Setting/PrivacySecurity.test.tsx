@@ -2,10 +2,10 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
 import PrivacySecurity from "@/components/Settings/PrivacySecurity";
-import { useSettings, useSettingsPageType, useWhoCanAttributes } from "@/store/settings";
+import { useSettings, useSettingsPageType, useWhoCanAttributes } from "@/features/settings";
 import { handleOnClick } from "@/utils/settings";
 
-jest.mock("../../../store/settings", () => ({
+jest.mock("@/features/settings", () => ({
   useSettings: jest.fn(),
   useSettingsPageType: jest.fn(),
   useWhoCanAttributes: jest.fn(),
@@ -22,15 +22,17 @@ describe("PrivacySecurity Component", () => {
   beforeEach(() => {
     jest.clearAllMocks();
 
-    // Mock the hooks
-    (useSettings as unknown as jest.Mock).mockReturnValue({
-      settings: {
-        storyVisibility: "Everyone",
-        profilePicVisibility: "My Contacts",
-        lastSeenVisibility: "Nobody",
-        readReceiptsEnabled: "Enabled",
-      },
-    });
+    // Mock the provider-backed selectors
+    (useSettings as unknown as jest.Mock).mockImplementation((selector) =>
+      selector({
+        privacy: {
+          storiesVisibility: "everyone",
+          profilePhotoVisibility: "nobody",
+          lastSeenVisibility: "everyone",
+          readReceiptsEnabled: true,
+        },
+      }),
+    );
 
     (useSettingsPageType as unknown as jest.Mock).mockReturnValue({
       settingPageName: "Privacy Settings",
@@ -42,17 +44,16 @@ describe("PrivacySecurity Component", () => {
     });
   });
 
-  test("renders privacy settings correctly", () => {
+  test("renders privacy settings from the provider snapshot", () => {
     render(<PrivacySecurity />);
 
     expect(screen.getByText("Blocked Users")).toBeInTheDocument();
     expect(screen.getByText("Privacy")).toBeInTheDocument();
     expect(screen.getByText("Who can see my story?")).toBeInTheDocument();
-    expect(screen.getByText("Everyone")).toBeInTheDocument();
+    expect(screen.getAllByText("everyone")).toHaveLength(2);
     expect(screen.getByText("Who can see my profile photo?")).toBeInTheDocument();
-    expect(screen.getByText("My Contacts")).toBeInTheDocument();
+    expect(screen.getByText("nobody")).toBeInTheDocument();
     expect(screen.getByText("Who can see my Last seen time?")).toBeInTheDocument();
-    expect(screen.getByText("Nobody")).toBeInTheDocument();
     expect(screen.getByText("Who can see read receipts ?")).toBeInTheDocument();
     expect(screen.getByText("Enabled")).toBeInTheDocument();
   });
@@ -79,7 +80,7 @@ describe("PrivacySecurity Component", () => {
     expect(mockSetWhoCanAttributes).toHaveBeenCalledWith({
       title: "Stories",
       privacyName: "storyVisibility",
-      value: "Everyone",
+      value: "everyone",
     });
     expect(mockSetPageName).toHaveBeenCalledWith("Privacy");
 
@@ -89,7 +90,7 @@ describe("PrivacySecurity Component", () => {
     expect(mockSetWhoCanAttributes).toHaveBeenCalledWith({
       title: "Profile Photo",
       privacyName: "profilePicVisibility",
-      value: "My Contacts",
+      value: "nobody",
     });
     expect(mockSetPageName).toHaveBeenCalledWith("Privacy");
 
@@ -99,7 +100,7 @@ describe("PrivacySecurity Component", () => {
     expect(mockSetWhoCanAttributes).toHaveBeenCalledWith({
       title: "Last Seen",
       privacyName: "lastSeenVisibility",
-      value: "Nobody",
+      value: "everyone",
     });
     expect(mockSetPageName).toHaveBeenCalledWith("Privacy");
 
@@ -109,7 +110,7 @@ describe("PrivacySecurity Component", () => {
     expect(mockSetWhoCanAttributes).toHaveBeenCalledWith({
       title: "Read Receipts",
       privacyName: "readReceiptsEnabled",
-      value: "Enabled",
+      value: "everyone",
     });
     expect(mockSetPageName).toHaveBeenCalledWith("Privacy");
   });

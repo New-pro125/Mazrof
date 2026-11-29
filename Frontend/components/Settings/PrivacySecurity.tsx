@@ -1,7 +1,7 @@
 "use client";
 import { Ban } from "lucide-react";
 
-import { useSettings, useSettingsPageType, useWhoCanAttributes } from "@/store/settings";
+import { useSettings, useSettingsPageType, useWhoCanAttributes } from "@/features/settings";
 import { PrivacyOptionsEnum, PrivacyTitleEnum } from "@/types/settings";
 import { handleOnClick } from "@/utils/settings";
 
@@ -10,7 +10,7 @@ import Nav from "./Nav";
 function PrivacySecurity() {
   const { settingPageName, setPageName } = useSettingsPageType();
   const { setWhoCanAttributes } = useWhoCanAttributes();
-  const { settings } = useSettings();
+  const privacy = useSettings((state) => state.privacy);
   const isShowPrivacySettings = settingPageName === "Privacy Settings";
   function handleWhoCan(
     event: React.MouseEvent<HTMLButtonElement>,
@@ -24,7 +24,7 @@ function PrivacySecurity() {
   }
 
   return (
-    settings && (
+    privacy && (
       <div className={` ${!isShowPrivacySettings && "hidden"} settings-layout px-5`}>
         <Nav />
         <div className="w-full border-b-2 border-gray-600 pb-7">
@@ -42,11 +42,11 @@ function PrivacySecurity() {
             className="settings-who-can"
             data-test="settings-privacySecurity-seeStory"
             onClick={(event) =>
-              handleWhoCan(event, "Stories", "storyVisibility", settings.storyVisibility)
+              handleWhoCan(event, "Stories", "storyVisibility", privacy.storiesVisibility)
             }
           >
             <h2>Who can see my story?</h2>
-            <h3>{settings?.storyVisibility}</h3>
+            <h3>{privacy.storiesVisibility}</h3>
           </button>
 
           <button
@@ -57,23 +57,23 @@ function PrivacySecurity() {
                 event,
                 "Profile Photo",
                 "profilePicVisibility",
-                settings.profilePicVisibility,
+                privacy.profilePhotoVisibility,
               )
             }
           >
             <h2>Who can see my profile photo?</h2>
-            <h3>{settings?.profilePicVisibility}</h3>
+            <h3>{privacy.profilePhotoVisibility}</h3>
           </button>
 
           <button
             className="settings-who-can"
             data-test="settings-privacySecurity-seeLastSeen"
             onClick={(event) =>
-              handleWhoCan(event, "Last Seen", "lastSeenVisibility", settings.lastSeenVisibility)
+              handleWhoCan(event, "Last Seen", "lastSeenVisibility", privacy.lastSeenVisibility)
             }
           >
             <h2>Who can see my Last seen time?</h2>
-            <h3>{settings?.lastSeenVisibility}</h3>
+            <h3>{privacy.lastSeenVisibility}</h3>
           </button>
 
           <button
@@ -84,12 +84,12 @@ function PrivacySecurity() {
                 event,
                 "Read Receipts",
                 "readReceiptsEnabled",
-                settings.readReceiptsEnabled,
+                privacy.readReceiptsEnabled ? "everyone" : "nobody",
               )
             }
           >
             <h2>Who can see read receipts ?</h2>
-            <h3>{settings?.readReceiptsEnabled}</h3>
+            <h3>{privacy.readReceiptsEnabled ? "Enabled" : "Disabled"}</h3>
           </button>
         </div>
       </div>

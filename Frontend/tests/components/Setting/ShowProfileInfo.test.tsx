@@ -8,9 +8,9 @@ type AvatarProp = {
     url: string | undefined;
   };
 };
-const setSettingsMock = jest.fn();
-jest.mock("../../../store/settings.ts", () => ({
-  useSettings: () => setSettingsMock(),
+const mockUseSettings = jest.fn();
+jest.mock("@/features/settings", () => ({
+  useSettings: (selector: (state: unknown) => unknown) => mockUseSettings(selector),
 }));
 jest.mock("../../../components/Settings/Avatar.tsx", () => ({
   __esModule: true, // This line is necessary for default exports
@@ -27,27 +27,22 @@ jest.mock("../../../components/Settings/Avatar.tsx", () => ({
       ),
   ),
 }));
-
 describe("ShowProfileInfo Component", () => {
-  afterEach(() => {
-    jest.clearAllMocks();
+  beforeEach(() => {
+    mockUseSettings.mockReset();
   });
   it("renders the profile photo", () => {
-    setSettingsMock.mockReturnValue({
-      settings: {
-        photo: "/images/Avatar-2.png", // or undefined
-      },
-    });
+    mockUseSettings.mockImplementation((selector) =>
+      selector({ viewer: { avatarUrl: "/images/Avatar-2.png", displayName: "User" } }),
+    );
 
     render(<ShowProfileInfo />);
     expect(screen.getByTestId("mock-image")).toBeInTheDocument();
   });
   it("Not renders the profile photo", () => {
-    setSettingsMock.mockReturnValue({
-      settings: {
-        photo: null, // or undefined
-      },
-    });
+    mockUseSettings.mockImplementation((selector) =>
+      selector({ viewer: { avatarUrl: null, displayName: "User" } }),
+    );
 
     render(<ShowProfileInfo />);
     // Use queryByTestId to check for the absence of the image element
@@ -55,11 +50,9 @@ describe("ShowProfileInfo Component", () => {
   });
 
   it("renders the screen Name when provided", () => {
-    setSettingsMock.mockReturnValue({
-      settings: {
-        screenName: "Nesma",
-      },
-    });
+    mockUseSettings.mockImplementation((selector) =>
+      selector({ viewer: { avatarUrl: null, displayName: "Nesma" } }),
+    );
 
     render(<ShowProfileInfo />);
     const profilePhoto = screen.getByText("Nesma");

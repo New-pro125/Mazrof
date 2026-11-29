@@ -1,10 +1,10 @@
 import { render, screen, fireEvent } from "@testing-library/react";
 
 import SettingsOptions from "@/components/Settings/SettingsOptions";
-import { useSettingsPageType } from "@/store/settings";
+import { useSettingsPageType } from "@/features/settings";
 import * as settingsUtils from "@/utils/settings";
 
-jest.mock("../../../store/settings", () => ({
+jest.mock("@/features/settings", () => ({
   useSettingsPageType: jest.fn(),
 }));
 

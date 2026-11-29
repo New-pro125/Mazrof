@@ -2,7 +2,7 @@
 import React from "react";
 
 import { useChatStore } from "@/features/chat";
-import { useSettingsPageType } from "@/store/settings";
+import { useSettingsPageType } from "@/features/settings";
 import {
   DarkMode,
   SetDarkMode,

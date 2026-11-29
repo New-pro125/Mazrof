@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 
-import { useSettingsPageType } from "@/store/settings";
+import { useSettingsPageType } from "@/features/settings";
 import {
   SetDarkMode,
   SetShowContacts,

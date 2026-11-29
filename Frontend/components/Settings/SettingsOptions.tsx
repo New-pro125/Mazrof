@@ -2,7 +2,7 @@
 
 import { Database, HardDrive, Lock } from "lucide-react";
 
-import { useSettingsPageType } from "@/store/settings";
+import { useSettingsPageType } from "@/features/settings";
 import { handleOnClick } from "@/utils/settings";
 
 function SettingsOptions() {

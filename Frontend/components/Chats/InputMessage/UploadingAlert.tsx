@@ -4,6 +4,7 @@ import React, { useEffect, useState } from "react";
 
 import ShowUploadedFiles from "@/components/Chats/InputMessage/ShowUploadedFiles";
 import { useChatActions, useChatStore } from "@/features/chat";
+import { useSettings } from "@/features/settings";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -22,7 +23,6 @@ import {
   useInputTextMessage,
   useIsMaxSizeError,
 } from "@/store/inputMessage";
-import { useSettings } from "@/store/settings";
 import { CloseIcon } from "@/utils/icons";
 import { capitalizeFirstLetter, getFileType } from "@/utils/inputMessage";
 
@@ -32,7 +32,7 @@ export function UploadingAlert() {
   const { caption, setCaption, setUploadedFile, uploadedFile } = useFileInput();
   const { textMessage, setTextMessage } = useInputTextMessage();
   const { setIsMaxSize, isMaxSize } = useIsMaxSizeError();
-  const { settings } = useSettings();
+  const maxLimitFileSize = useSettings((state) => state.storage.maxLimitFileSize);
   const { sendMediaMessage } = useChatActions();
   const selectedChatRoom = useChatStore((state) => state.selectedChatRoom);
   const [isSending, setIsSending] = useState(false);
@@ -89,9 +89,7 @@ export function UploadingAlert() {
             Send {capitalizeFirstLetter(type)}
           </AlertDialogTitle>
           <AlertDialogDescription className="text-center text-xl">
-            {isMaxSize
-              ? `This File is exceeding the maximum size ${settings?.maxLimitFileSize}`
-              : ""}
+            {isMaxSize ? `This File is exceeding the maximum size ${maxLimitFileSize}` : ""}
           </AlertDialogDescription>
         </AlertDialogHeader>
         <div className={`max-h-96 w-full overflow-hidden ${isMaxSize ? "hidden" : ""}`}>

@@ -1,11 +1,10 @@
 /* eslint-disable react/display-name */
 
-import { fireEvent, render, screen } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 
 import SideBar from "@/components/SideBar/SideBar";
 import { useChatStore, type Chat } from "@/features/chat";
-import { useSettingsPageType } from "@/store/settings";
-import { SettingsPageName } from "@/types/settings";
+import { useSettingsPageType } from "@/features/settings";
 
 // Mocking child components
 jest.mock("../../../components/SideBar/ChatsSearchBar", () => () => (
@@ -18,17 +17,13 @@ jest.mock("../../../components/SideBar/NewChatButton", () => () => (
   <div data-testid="new-chat-button">New Chat Button</div>
 ));
 
-// jest.mock("../../../store/settings", () => ({
-//     useSettingsPageType: jest.fn(),
-// }));
-jest.mock("../../../store/settings", () => ({
+jest.mock("@/features/settings", () => ({
   useSettingsPageType: jest.fn(() => ({
     settingPageName: null, // Default value for the page name
     setPageName: jest.fn(), // Mocked function for setting the page name
-  })) as unknown as jest.Mock<SettingsPageName>, // Casting to avoid type mismatch
+  })),
 }));
 describe("SideBar Component", () => {
-  const mockSetChat = jest.fn();
   const mockSetDarkMode = jest.fn();
   const mockSetShowContacts = jest.fn();
   const mockSetShowGlobalSearch = jest.fn();
@@ -47,13 +42,11 @@ describe("SideBar Component", () => {
   beforeEach(() => {
     useChatStore.setState({ selectedChatRoom: null });
     // Reset mocks before each test
-    mockSetChat.mockReset();
     mockSetDarkMode.mockReset();
     mockSetShowContacts.mockReset();
     mockSetShowGlobalSearch.mockReset();
 
     // Mock hook returns
-
     (useSettingsPageType as unknown as jest.Mock).mockReturnValue({
       settingPageName: "", // Default: no settings page selected
     });

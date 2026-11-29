@@ -5,7 +5,6 @@ import {
   useWhoCanAttributes as publicUseWhoCanAttributes,
 } from "@/features/settings";
 import { useSettingsPageType, useWhoCanAttributes } from "@/features/settings/client/ui-state";
-import * as legacySettingsStore from "@/store/settings";
 import type { PageNameEnum, WhoCanAttributeObject } from "@/types/settings";
 
 describe("settings UI state stores", () => {
@@ -36,10 +35,15 @@ describe("settings UI state stores", () => {
     expect(result.current.attribute).toEqual(attribute);
   });
 
-  it("is the single source of the barrel and legacy store re-exports", () => {
+  it("exposes the same store instances through the public barrel", () => {
     expect(publicUseSettingsPageType).toBe(useSettingsPageType);
     expect(publicUseWhoCanAttributes).toBe(useWhoCanAttributes);
-    expect(legacySettingsStore.useSettingsPageType).toBe(useSettingsPageType);
-    expect(legacySettingsStore.useWhoCanAttributes).toBe(useWhoCanAttributes);
+  });
+
+  it("no longer ships the legacy store or settings service modules", () => {
+    const legacyStore = ["@", "store", "settings"].join("/");
+    const legacyService = ["@", "services", "Settings"].join("/");
+    expect(() => require.resolve(legacyStore)).toThrow();
+    expect(() => require.resolve(legacyService)).toThrow();
   });
 });

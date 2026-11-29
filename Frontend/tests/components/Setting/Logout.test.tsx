@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 
 import { Logout } from "@/components/Settings/Logout";
 import { logoutAction } from "@/features/auth";
-import { useSettingsPageType } from "@/store/settings";
+import { useSettingsPageType } from "@/features/settings";
 
 // Mock external dependencies
 jest.mock("next/navigation", () => ({
@@ -15,7 +15,7 @@ jest.mock("@/features/auth", () => ({
   logoutAction: jest.fn(),
 }));
 
-jest.mock("../../../store/settings", () => ({
+jest.mock("@/features/settings", () => ({
   useSettingsPageType: jest.fn(),
 }));
 

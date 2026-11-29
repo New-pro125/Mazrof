@@ -2,9 +2,7 @@
 "use client";
 import { useEffect, useRef } from "react";
 
-import { useRouter } from "next/navigation";
-
-import { getProfile } from "@/services/Settings";
+import { canUpload, useSettings } from "@/features/settings";
 import {
   useShowFileOptions,
   useFileInput,
@@ -12,29 +10,17 @@ import {
   useOpenAlert,
   useIsMaxSizeError,
 } from "@/store/inputMessage";
-import { useSettings } from "@/store/settings";
-import { useWhoAmI } from "@/store/user";
-import { failResponse, genericResponse, successResponse } from "@/types/api";
-import { SettingsObject, SettingResponse } from "@/types/settings";
-import { WhoAmI } from "@/types/user";
 import { UploadImageIcon, UploadFileIcon, CompressIcon } from "@/utils/icons";
-import {
-  checkClickOutside,
-  convertFileToImageVideo,
-  isAllowedFileSize,
-  compressMedia,
-} from "@/utils/inputMessage";
+import { checkClickOutside, convertFileToImageVideo, compressMedia } from "@/utils/inputMessage";
 
 function UploadFilesOption() {
   const optionRef = useRef<HTMLDivElement | null>(null);
-  const { settings, setSettings } = useSettings();
+  const maxLimitFileSize = useSettings((state) => state.storage.maxLimitFileSize);
   const { isShow, setIsShow } = useShowFileOptions();
   const { setUploadedFile } = useFileInput();
   const { setUrl, setFileType } = useFileInfo();
   const { setIsOpenAlert } = useOpenAlert();
   const { setIsMaxSize } = useIsMaxSizeError();
-  const { user } = useWhoAmI();
-  const router = useRouter();
   const handleClickOutside = (event: MouseEvent) => {
     if (checkClickOutside(event, optionRef.current)) {
       setIsShow();
@@ -47,26 +33,8 @@ function UploadFilesOption() {
       filesChecks(compress); //if he close the alert before loading has been completed
     }
   };
-  const getSettings = async () => {
-    const response: genericResponse<SettingResponse> = await getProfile(user as WhoAmI);
-    if (response.status === "fail") {
-      const failApiResponse = response as failResponse;
-      if (
-        failApiResponse?.error?.statusCode === 401 ||
-        failApiResponse?.error?.statusCode === 404
-      ) {
-        router.push("/login");
-      } else throw new Error(failApiResponse?.message);
-    } else {
-      const data: SettingResponse = (response as successResponse<SettingResponse>).data;
-      const user: SettingsObject = data.user;
-      setSettings(user);
-    }
-  };
-  const filesChecks = async (file: File | undefined) => {
-    await getSettings();
-    if (!settings) return;
-    if (file && isAllowedFileSize(file.size, settings?.maxLimitFileSize)) {
+  const filesChecks = (file: File | undefined) => {
+    if (file && canUpload(file.size, maxLimitFileSize)) {
       convertFileToImageVideo(file, setFileType, setUrl, setIsOpenAlert);
       setUploadedFile(file);
     } else {
@@ -74,10 +42,10 @@ function UploadFilesOption() {
       setIsOpenAlert(true);
     }
   };
-  const handleOnChooseFile = async (event: React.ChangeEvent<HTMLInputElement>) => {
+  const handleOnChooseFile = (event: React.ChangeEvent<HTMLInputElement>) => {
     if (event.target.files && event.target.files.length > 0) {
       const file: File = event.target.files[0];
-      await filesChecks(file);
+      filesChecks(file);
     }
   };
   useEffect(() => {

@@ -10,6 +10,7 @@ export { SettingsContainer } from "./ui/containers/settings-container";
 export { SettingsProvider } from "./ui/containers/settings-provider";
 export { useSettings, useSettingsActions } from "./client/use-settings";
 export { useSettingsPageType, useWhoCanAttributes } from "./client/ui-state";
+export { canUpload } from "./client/upload-gate";
 export type {
   BlockedUser,
   PrivacySettings,

@@ -1,19 +1,22 @@
 "use client";
 import { AtSign, Info, Mail, Phone } from "lucide-react";
 
-import { useSettings } from "@/store/settings";
+import { useSettings } from "@/features/settings";
 
 import DisplayInfo from "./DisplayInfo";
 
 function DisplayInfoList() {
-  const { settings } = useSettings();
+  const email = useSettings((state) => state.viewer.email);
+  const phone = useSettings((state) => state.viewer.phone);
+  const username = useSettings((state) => state.viewer.username);
+  const bio = useSettings((state) => state.viewer.bio);
 
   return (
     <div className="flex flex-col gap-4 pb-3">
       <DisplayInfo
         prop={{
           infoType: "email",
-          infoContent: settings?.email,
+          infoContent: email,
           icon: <Mail className="settings-icons" />,
           dataTest: "settings-email",
         }}
@@ -22,7 +25,7 @@ function DisplayInfoList() {
       <DisplayInfo
         prop={{
           infoType: "phone",
-          infoContent: settings?.phone,
+          infoContent: phone ?? undefined,
           icon: <Phone className="settings-icons" />,
           dataTest: "settings-phone",
         }}
@@ -31,7 +34,7 @@ function DisplayInfoList() {
       <DisplayInfo
         prop={{
           infoType: "UserName",
-          infoContent: settings?.username,
+          infoContent: username ?? undefined,
           icon: <AtSign className="settings-icons" />,
           dataTest: "settings-username",
         }}
@@ -40,7 +43,7 @@ function DisplayInfoList() {
       <DisplayInfo
         prop={{
           infoType: "bio",
-          infoContent: settings?.bio,
+          infoContent: bio ?? undefined,
           icon: <Info className="settings-icons" />,
           dataTest: "settings-bio",
         }}

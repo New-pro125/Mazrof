@@ -1,28 +1,22 @@
 import { screen, render, waitFor, fireEvent } from "@testing-library/react";
 
 import UploadFilesOption from "@/components/Chats/InputMessage/UploadFileOptions";
+import { SettingsProvider, type SettingsSnapshot } from "@/features/settings";
 
-const testFile = new File(["file content"], "test-file.txt", {
-  type: "text/plain",
-});
 const isOpenMock = jest.fn();
-const compressMediaMock = jest.fn().mockReturnValue(testFile);
-const isAllowedFileSizeMock = jest.fn();
+const compressMediaMock = jest.fn();
 const convertFileMock = jest.fn();
-const getProfileMock = jest.fn();
+const setIsMaxSizeMock = jest.fn();
 jest.mock("../../../store/inputMessage", () => ({
   ...jest.requireActual("../../../store/inputMessage"), // Keep all real functions from inputMessage
   useOpenAlert: () => ({ setIsOpenAlert: isOpenMock }),
+  useFileInput: () => ({ setUploadedFile: jest.fn() }),
+  useIsMaxSizeError: () => ({ setIsMaxSize: setIsMaxSizeMock }),
 }));
 jest.mock("../../../utils/inputMessage", () => ({
   ...jest.requireActual("../../../utils/inputMessage"), // Keep all real functions from inputMessage
   compressMedia: () => compressMediaMock(),
-  isAllowedFileSize: () => isAllowedFileSizeMock(),
-  convertFileToImageVideo: () => convertFileMock(),
-}));
-jest.mock("../../../services/Settings/index.ts", () => ({
-  ...jest.requireActual("../../../services/Settings/index.ts"), // Keep all real functions from inputMessage
-  getProfile: () => getProfileMock(),
+  convertFileToImageVideo: (...args: unknown[]) => convertFileMock(...args),
 }));
 // Mock the next/router module
 jest.mock("next/navigation", () => ({
@@ -32,95 +26,114 @@ jest.mock("next/navigation", () => ({
     push: jest.fn(),
   }),
 }));
+
+function fileWithSize(size: number) {
+  const file = new File(["file content"], "clip.mp4", { type: "video/mp4" });
+  Object.defineProperty(file, "size", { value: size });
+  return file;
+}
+
+function snapshot(maxLimitFileSize: number): SettingsSnapshot {
+  return {
+    viewer: {
+      id: "20",
+      email: "user@example.com",
+      displayName: "User",
+      username: "user",
+      bio: null,
+      phone: null,
+      avatarKey: null,
+      avatarUrl: null,
+      avatarUrlExpiresAt: null,
+      pendingEmail: null,
+      emailVerifiedAt: null,
+    },
+    privacy: {
+      profilePhotoVisibility: "everyone",
+      lastSeenVisibility: "everyone",
+      storiesVisibility: "everyone",
+      readReceiptsEnabled: true,
+    },
+    blockedUsers: [],
+    sessions: [],
+    storage: { autoDownloadSizeLimit: 20, maxLimitFileSize },
+  };
+}
+
+function renderOptions(maxLimitFileSize = 20) {
+  return render(
+    <SettingsProvider initial={snapshot(maxLimitFileSize)}>
+      <UploadFilesOption />
+    </SettingsProvider>,
+  );
+}
+
 describe("Upload File Options", () => {
   beforeEach(() => {
     compressMediaMock.mockReset();
     isOpenMock.mockReset();
-    isAllowedFileSizeMock.mockReset();
     convertFileMock.mockReset();
-    getProfileMock.mockReset();
+    setIsMaxSizeMock.mockReset();
   });
   describe("Render", () => {
     it("should render Compress Media field ", () => {
-      render(<UploadFilesOption />);
+      renderOptions();
       const compressMediaFiled = screen.getByTestId("Compress Media");
       expect(compressMediaFiled).toBeInTheDocument();
     });
     it("should render Photo or Video field ", () => {
-      render(<UploadFilesOption />);
+      renderOptions();
       const photoOrVideo = screen.getByTestId("Photo or Video");
       expect(photoOrVideo).toBeInTheDocument();
     });
     it("should render Document field ", () => {
-      render(<UploadFilesOption />);
+      renderOptions();
       const document = screen.getByTestId("Document");
       expect(document).toBeInTheDocument();
     });
   });
   describe("Functionality", () => {
-    it("should call setIsOpenAlert with true value when choose compress media", async () => {
-      render(<UploadFilesOption />);
-      getProfileMock.mockReturnValue({ status: "sucess", data: { user: { id: "20" } } });
-      const compressMediaField = screen.getByTestId("Compress Media");
-      fireEvent.change(compressMediaField, {
-        target: { files: [testFile] },
+    it("rejects a compressed file above the provider's first-selection limit", async () => {
+      const tooLarge = fileWithSize(30 * 1024 * 1024);
+      compressMediaMock.mockReturnValue(tooLarge);
+      renderOptions();
+      fireEvent.change(screen.getByTestId("Compress Media"), {
+        target: { files: [new File(["x"], "raw.mp4", { type: "video/mp4" })] },
       });
       await waitFor(() => {
-        expect(isOpenMock).toHaveBeenCalledWith(true);
+        expect(setIsMaxSizeMock).toHaveBeenCalledWith(true);
       });
+      expect(isOpenMock).toHaveBeenCalledWith(true);
+      expect(convertFileMock).not.toHaveBeenCalled();
     });
 
-    it("should call compress function  when choose compress media", async () => {
-      render(<UploadFilesOption />);
-      getProfileMock.mockReturnValue({ status: "sucess", data: { user: { id: "20" } } });
-      compressMediaMock.mockReturnValue(testFile);
-      const compressMediaField = screen.getByTestId("Compress Media");
-      fireEvent.change(compressMediaField, {
-        target: { files: [testFile] },
+    it("accepts a compressed file below the provider's first-selection limit", async () => {
+      const allowed = fileWithSize(10 * 1024 * 1024);
+      compressMediaMock.mockReturnValue(allowed);
+      renderOptions();
+      fireEvent.change(screen.getByTestId("Compress Media"), {
+        target: { files: [new File(["x"], "raw.mp4", { type: "video/mp4" })] },
       });
       await waitFor(() => {
-        expect(compressMediaMock).toHaveBeenCalledTimes(1);
+        expect(convertFileMock).toHaveBeenCalledWith(
+          allowed,
+          expect.any(Function),
+          expect.any(Function),
+          expect.any(Function),
+        );
       });
+      expect(setIsMaxSizeMock).not.toHaveBeenCalled();
     });
-    it("should call setOpenAlert with true value if isAllowedFileSize is false", async () => {
-      isAllowedFileSizeMock.mockReturnValue(false);
-      compressMediaMock.mockReturnValue(testFile);
-      getProfileMock.mockReturnValue({ status: "sucess", data: { user: { id: "20" } } });
-      render(<UploadFilesOption />);
-      const compressMediaField = screen.getByTestId("Compress Media");
-      fireEvent.change(compressMediaField, {
-        target: { files: [testFile] },
-      });
-      await waitFor(() => {
-        expect(isOpenMock).toHaveBeenCalledTimes(2);
-      });
-    });
-    it("shouldnot call setIsOpenAlert if isAllowedFileSize is true", async () => {
-      isAllowedFileSizeMock.mockReturnValue(true);
-      compressMediaMock.mockReturnValue(testFile);
-      getProfileMock.mockReturnValue({ status: "sucess", data: { user: { id: "20" } } });
 
-      render(<UploadFilesOption />);
-      const compressMediaField = screen.getByTestId("Compress Media");
-      fireEvent.change(compressMediaField, {
-        target: { files: [testFile] },
+    it("gates a directly chosen file with the provider's limit", async () => {
+      const tooLarge = fileWithSize(30 * 1024 * 1024);
+      renderOptions(20);
+      fireEvent.change(screen.getByTestId("Photo or Video"), {
+        target: { files: [tooLarge] },
       });
-      await waitFor(() => {
-        expect(isOpenMock).toHaveBeenCalledTimes(1);
-      });
-    });
-    it("should call convertFileToImageVideo if isAllowedFileSize is true", async () => {
-      isAllowedFileSizeMock.mockReturnValue(true);
-      compressMediaMock.mockReturnValue(testFile);
-      getProfileMock.mockReturnValue({ status: "sucess", data: { user: { id: "20" } } });
-      render(<UploadFilesOption />);
-      const compressMediaField = screen.getByTestId("Compress Media");
-      fireEvent.change(compressMediaField, {
-        target: { files: [testFile] },
-      });
-      await waitFor(() => {
-        expect(convertFileMock).toHaveBeenCalledTimes(1);
-      });
+      expect(setIsMaxSizeMock).toHaveBeenCalledWith(true);
+      expect(isOpenMock).toHaveBeenCalledWith(true);
+      expect(convertFileMock).not.toHaveBeenCalled();
     });
   });
 });

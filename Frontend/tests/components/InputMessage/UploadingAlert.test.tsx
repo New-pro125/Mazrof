@@ -15,6 +15,10 @@ const sendMediaMessage = jest.fn();
 const CHAT_ID = "018f4e5a-7c2b-7c3d-8a1b-2c3d4e5f6a7b";
 
 jest.mock("@/shared/ui/use-toast", () => ({ toast: jest.fn() }));
+jest.mock("@/features/settings", () => ({
+  useSettings: (selector: (state: unknown) => unknown) =>
+    selector({ storage: { maxLimitFileSize: 50 } }),
+}));
 jest.mock("@/features/chat", () => ({
   useChatActions: () => ({ sendMediaMessage }),
   useChatStore: (selector: (state: unknown) => unknown) =>
@@ -60,5 +64,14 @@ describe("UploadingAlert", () => {
     expect(useFileInput.getState().caption).toBe("");
     expect(useFileInfo.getState().url).toBe("");
     expect(toast).not.toHaveBeenCalled();
+  });
+
+  it("shows the provider upload limit in the size error", () => {
+    useIsMaxSizeError.setState({ isMaxSize: true });
+    useOpenAlert.setState({ isOpenAlert: true });
+
+    render(<UploadingAlert />);
+
+    expect(screen.getByText(/maximum size 50/)).toBeInTheDocument();
   });
 });

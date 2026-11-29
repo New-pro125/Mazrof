@@ -2,18 +2,23 @@ import { screen, render } from "@testing-library/react";
 
 import DisplayInfoList from "@/components/Settings/DisplayInfoList";
 
-const setSettingsMock = jest.fn();
-jest.mock("../../../store/settings.ts", () => ({
-  useSettings: () => setSettingsMock(),
+const mockUseSettings = jest.fn();
+jest.mock("@/features/settings", () => ({
+  useSettings: (selector: (state: unknown) => unknown) => mockUseSettings(selector),
 }));
 describe(" Display Info List", () => {
-  setSettingsMock.mockReturnValue({
-    settings: {
-      email: "nesma2172003@gmail.com",
-      phone: "+201067193062",
-      username: "nesmaosama",
-      bio: "student at cairo university",
-    },
+  beforeEach(() => {
+    mockUseSettings.mockReset();
+    mockUseSettings.mockImplementation((selector) =>
+      selector({
+        viewer: {
+          email: "nesma2172003@gmail.com",
+          phone: "+201067193062",
+          username: "nesmaosama",
+          bio: "student at cairo university",
+        },
+      }),
+    );
   });
   describe("Render", () => {
     it(`should show email `, () => {

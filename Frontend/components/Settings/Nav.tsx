@@ -1,7 +1,7 @@
 "use client";
 import { Pencil } from "lucide-react";
 
-import { useSettingsPageType } from "@/store/settings";
+import { useSettingsPageType } from "@/features/settings";
 import { LeftArrowIcon } from "@/utils/icons";
 
 import { Logout } from "./Logout";

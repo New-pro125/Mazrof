@@ -2,7 +2,7 @@
 import React, { useEffect } from "react";
 
 import { useChatStore } from "@/features/chat";
-import { useSettingsPageType } from "@/store/settings";
+import { useSettingsPageType } from "@/features/settings";
 
 import Nav from "./Nav";
 import SettingsOptions from "./SettingsOptions";

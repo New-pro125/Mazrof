@@ -1,13 +1,13 @@
 import { useState } from "react";
 
+import type { ChannelData } from "@/features/channels";
+import type { GroupData } from "@/features/groups";
 import {
   DarkMode,
   SetDarkMode,
   SetShowGlobalSearch,
   ShowGlobalSearch,
 } from "@/shared/lib/shell-props";
-import { ChannelData } from "@/types/channel";
-import { GroupData } from "@/types/group";
 import { SecondUser } from "@/types/user";
 
 import ContactsList from "./ContactsList";

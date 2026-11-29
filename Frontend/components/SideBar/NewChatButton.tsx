@@ -3,8 +3,8 @@ import { useState } from "react";
 
 import Image from "next/image";
 
-import ChannelDialog from "../Channels/ChannelDialog";
-import GroupDialog from "../Groups/GroupDialog";
+import { ChannelDialog } from "@/features/channels";
+import { GroupDialog } from "@/features/groups";
 
 export default function NewChatButton() {
   const [isMenuOpen, setIsMenuOpen] = useState(false);

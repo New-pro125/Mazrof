@@ -1,9 +1,9 @@
 import { render, screen } from "@testing-library/react";
 
-import ChannelChats from "@/components/Channels/ChannelChats/ChannelChats";
 import ContactsList from "@/components/Contacts/ContactsList";
 import GlobalSearchContactsList from "@/components/GlobalSearch/ContactsList";
-import GroupChats from "@/components/Groups/GroupChats/GroupChats";
+import { ChannelChats } from "@/features/channels";
+import { GroupChats } from "@/features/groups";
 
 jest.mock("@/features/chat", () => ({
   ...jest.requireActual("@/features/chat"),

@@ -1,7 +1,7 @@
 "use client";
 
-import type { ChannelData } from "@/types/channel";
-import type { GroupData } from "@/types/group";
+import type { ChannelData } from "@/features/channels";
+import type { GroupData } from "@/features/groups";
 import type { SecondUser } from "@/types/user";
 
 export default function ContactsList({

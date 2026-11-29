@@ -1,5 +1,5 @@
 import { HttpError, UnauthorizedError } from "@/shared/lib/errors";
-import { backendFetch, backendFetchEnvelope } from "@/shared/server/http";
+import { backendFetch, backendFetchEnvelope, putToExternalUrl } from "@/shared/server/http";
 
 jest.mock("server-only", () => ({}), { virtual: true });
 
@@ -125,5 +125,42 @@ describe("backendFetch", () => {
     expect(init.headers.get("Content-Type")).toBeNull();
     expect(init.headers.get("Authorization")).toBe("Bearer access");
     expect(init.cache).toBe("no-store");
+  });
+});
+
+describe("putToExternalUrl", () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    global.fetch = jest.fn();
+  });
+
+  it("PUTs the buffer to the signed URL with the given headers and no cache", async () => {
+    (fetch as jest.Mock).mockResolvedValue({ ok: true, status: 200 });
+    const body = new Uint8Array([1, 2, 3]).buffer;
+
+    await putToExternalUrl("https://storage.example/upload?sig=abc", {
+      headers: { "x-amz-meta-media": "m1" },
+      body,
+    });
+
+    expect(fetch).toHaveBeenCalledWith("https://storage.example/upload?sig=abc", {
+      headers: { "x-amz-meta-media": "m1" },
+      body,
+      method: "PUT",
+      cache: "no-store",
+    });
+  });
+
+  it("throws HttpError with the status when the signed upload fails", async () => {
+    (fetch as jest.Mock).mockResolvedValue({ ok: false, status: 503, statusText: "Unavailable" });
+
+    await expect(
+      putToExternalUrl("https://storage.example/upload", { body: new ArrayBuffer(0) }),
+    ).rejects.toMatchObject({
+      name: "HttpError",
+      code: "HTTP_ERROR",
+      message: "Upload failed with status 503",
+      status: 503,
+    });
   });
 });

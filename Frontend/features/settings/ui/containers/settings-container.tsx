@@ -6,6 +6,8 @@ import type { ActionResult } from "@/shared/lib/action-result";
 
 import { useSettings, useSettingsActions } from "../../client/use-settings";
 import type { PrivacySettings } from "../../domain/settings";
+import { AvatarPicker } from "../components/avatar-picker";
+import { EmailChangeForm } from "../components/email-change-form";
 import { PrivacyOptions } from "../components/privacy-options";
 import { ProfileForm } from "../components/profile-form";
 import { StorageSettings } from "../components/storage-settings";
@@ -21,9 +23,18 @@ export function SettingsContainer() {
   const setViewer = useSettings((state) => state.setViewer);
   const setPrivacy = useSettings((state) => state.setPrivacy);
   const setStorage = useSettings((state) => state.setStorage);
-  const { updateProfileAction, updatePrivacyAction, updateStorageAction } = useSettingsActions();
+  const {
+    updateProfileAction,
+    updatePrivacyAction,
+    updateStorageAction,
+    uploadAvatarAction,
+    clearAvatarAction,
+    requestEmailChangeAction,
+    verifyEmailChangeAction,
+  } = useSettingsActions();
   const [error, setError] = useState<string | null>(initialError);
   const [submitState, setSubmitState] = useState<SubmitState | null>(null);
+  const [pendingEmail, setPendingEmail] = useState<string | null>(viewer.pendingEmail);
   const privacyRequestIdRef = useRef(0);
 
   async function submit<T>(
@@ -58,6 +69,46 @@ export function SettingsContainer() {
     }
   }
 
+  async function uploadAvatar(file: File) {
+    setError(null);
+    const result = await uploadAvatarAction(file);
+    if ("error" in result) {
+      setError(result.error.message);
+      return;
+    }
+    setViewer(result.data);
+  }
+
+  async function clearAvatar() {
+    setError(null);
+    const result = await clearAvatarAction();
+    if ("error" in result) {
+      setError(result.error.message);
+      return;
+    }
+    setViewer(result.data);
+  }
+
+  async function requestCode(email: string) {
+    setError(null);
+    const result = await requestEmailChangeAction(email);
+    if ("error" in result) {
+      setError(result.error.message);
+      return;
+    }
+    setPendingEmail(email);
+  }
+
+  async function verifyCode(code: string) {
+    setError(null);
+    const result = await verifyEmailChangeAction(code);
+    if ("error" in result) {
+      setError(result.error.message);
+      return;
+    }
+    window.location.assign("/login?emailChanged=1");
+  }
+
   const statusFor = (panel: Panel) =>
     submitState?.panel === panel ? submitState.state : undefined;
 
@@ -72,6 +123,8 @@ export function SettingsContainer() {
         status={statusFor("profile")}
         onSave={(input) => submit("profile", () => updateProfileAction(input), setViewer)}
       />
+      <AvatarPicker viewer={viewer} onUpload={uploadAvatar} onClear={clearAvatar} />
+      <EmailChangeForm pendingEmail={pendingEmail} onSubmit={requestCode} onVerify={verifyCode} />
       <PrivacyOptions privacy={privacy} status={statusFor("privacy")} onUpdate={submitPrivacy} />
       <StorageSettings
         storage={storage}

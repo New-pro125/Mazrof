@@ -52,6 +52,16 @@ export function VerificationContainer() {
           router.push("/reset-password?token=" + encodeURIComponent(result.data));
           return;
         }
+        if (OTPContext === "changeEmail") {
+          const result = await verification.submitEmailChange(otp);
+          if ("error" in result) {
+            setError("root", { type: "manual", message: result.error.message });
+            return;
+          }
+          cleanOTPContext();
+          router.push("/login?emailChanged=1");
+          return;
+        }
         const result = await verification.submit(otp);
         if ("error" in result) {
           setError("root", { type: "manual", message: result.error.message });

@@ -17,3 +17,4 @@ export type {
   StoragePreferences,
   ViewerSettings,
 } from "./domain/settings";
+export { uploadAvatarAction } from "./actions/avatar";

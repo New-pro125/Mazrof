@@ -4,7 +4,7 @@ import { createContext, useContext, useMemo } from "react";
 
 import { useStore } from "zustand";
 
-import { clearAvatarAction, setAvatarAction } from "../actions/avatar";
+import { clearAvatarAction, setAvatarAction, uploadAvatarAction } from "../actions/avatar";
 import { blockUserAction, unblockUserAction } from "../actions/blocks";
 import { requestEmailChangeAction, verifyEmailChangeAction } from "../actions/email-change";
 import { updatePrivacyAction } from "../actions/privacy";
@@ -34,6 +34,7 @@ export function useSettingsActions() {
       revokeSessionAction,
       setAvatarAction,
       clearAvatarAction,
+      uploadAvatarAction,
       requestEmailChangeAction,
       verifyEmailChangeAction,
       updateStorageAction,

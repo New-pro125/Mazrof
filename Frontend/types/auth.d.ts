@@ -1,7 +1,7 @@
 export type type = string;
 export type placeholder = string;
 export type label = string;
-type OTPContextType = "verifyAccount" | "resetPassword" | "";
+type OTPContextType = "verifyAccount" | "resetPassword" | "changeEmail" | "";
 export type OTPState = {
   email: string;
   OTPContext: OTPContextType;

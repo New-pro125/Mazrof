@@ -29,6 +29,7 @@ describe("VerificationPage", () => {
   const mockPush = jest.fn();
   const mockCleanOTPContext = jest.fn();
   const submit = jest.fn();
+  const submitEmailChange = jest.fn();
   const resend = jest.fn();
 
   beforeEach(() => {
@@ -41,7 +42,7 @@ describe("VerificationPage", () => {
       setOTPContext: jest.fn(),
       cleanOTPContext: mockCleanOTPContext,
     });
-    (useVerification as jest.Mock).mockReturnValue({ submit, resend });
+    (useVerification as jest.Mock).mockReturnValue({ submit, submitEmailChange, resend });
   });
 
   it("renders correctly", () => {
@@ -75,5 +76,25 @@ describe("VerificationPage", () => {
 
     expect(resendButton).toBeInTheDocument();
     expect(resend).toHaveBeenCalled();
+  });
+
+  it("verifies an email change and redirects to login with the changed flag", async () => {
+    (useOtpStore as unknown as jest.Mock).mockReturnValue({
+      OTPContext: "changeEmail",
+      email: "new@example.com",
+      setOTPContext: jest.fn(),
+      cleanOTPContext: mockCleanOTPContext,
+    });
+    submitEmailChange.mockResolvedValue({ ok: true, data: null });
+
+    render(<VerificationContainer />);
+
+    await userEvent.type(screen.getByRole("textbox"), "123456");
+    await userEvent.click(screen.getByText(/Verify/i));
+
+    await waitFor(() => expect(submitEmailChange).toHaveBeenCalledWith("123456"));
+    expect(submit).not.toHaveBeenCalled();
+    expect(mockCleanOTPContext).toHaveBeenCalled();
+    expect(mockPush).toHaveBeenCalledWith("/login?emailChanged=1");
   });
 });

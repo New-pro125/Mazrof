@@ -7,6 +7,11 @@ import {
   type PrivacySettings,
   type SettingsSnapshot,
 } from "@/features/settings";
+import { clearAvatarAction, uploadAvatarAction } from "@/features/settings/actions/avatar";
+import {
+  requestEmailChangeAction,
+  verifyEmailChangeAction,
+} from "@/features/settings/actions/email-change";
 import { updatePrivacyAction } from "@/features/settings/actions/privacy";
 import { updateProfileAction } from "@/features/settings/actions/profile";
 import { updateStorageAction } from "@/features/settings/actions/storage";
@@ -14,6 +19,15 @@ import { updateStorageAction } from "@/features/settings/actions/storage";
 jest.mock("@/features/settings/actions/profile", () => ({ updateProfileAction: jest.fn() }));
 jest.mock("@/features/settings/actions/privacy", () => ({ updatePrivacyAction: jest.fn() }));
 jest.mock("@/features/settings/actions/storage", () => ({ updateStorageAction: jest.fn() }));
+jest.mock("@/features/settings/actions/avatar", () => ({
+  setAvatarAction: jest.fn(),
+  clearAvatarAction: jest.fn(),
+  uploadAvatarAction: jest.fn(),
+}));
+jest.mock("@/features/settings/actions/email-change", () => ({
+  requestEmailChangeAction: jest.fn(),
+  verifyEmailChangeAction: jest.fn(),
+}));
 
 const snapshot: SettingsSnapshot = {
   viewer: {
@@ -149,5 +163,123 @@ describe("SettingsContainer", () => {
     expect(screen.getAllByLabelText("Nobody")[2]).toBeChecked();
     expect(updatePrivacyAction).toHaveBeenCalledWith({ storiesVisibility: "nobody" });
     expect(updatePrivacyAction).toHaveBeenCalledWith({ readReceiptsEnabled: false });
+  });
+
+  it("uploads and removes the avatar, updating the viewer from each result", async () => {
+    const avatarViewer = {
+      ...snapshot.viewer,
+      avatarKey: "media/u1/m1.png",
+      avatarUrl: "https://cdn.example/avatar.png",
+    };
+    const uploaded = {
+      ...avatarViewer,
+      avatarKey: "media/u1/m2.png",
+      avatarUrl: "https://cdn.example/avatar2.png",
+    };
+    (uploadAvatarAction as jest.Mock).mockResolvedValue({ ok: true, data: uploaded });
+    (clearAvatarAction as jest.Mock).mockResolvedValue({
+      ok: true,
+      data: { ...uploaded, avatarKey: null, avatarUrl: null },
+    });
+
+    render(
+      <SettingsProvider initial={{ ...snapshot, viewer: avatarViewer }}>
+        <SettingsContainer />
+      </SettingsProvider>,
+    );
+
+    const file = new File(["bytes"], "avatar.png", { type: "image/png" });
+    await userEvent.upload(screen.getByLabelText("Upload avatar"), file);
+
+    expect(uploadAvatarAction).toHaveBeenCalledWith(file);
+    await waitFor(() =>
+      expect(screen.getByAltText("Profile avatar")).toHaveAttribute(
+        "src",
+        "https://cdn.example/avatar2.png",
+      ),
+    );
+
+    await userEvent.click(screen.getByRole("button", { name: /remove avatar/i }));
+
+    expect(clearAvatarAction).toHaveBeenCalled();
+    await waitFor(() => expect(screen.queryByAltText("Profile avatar")).not.toBeInTheDocument());
+  });
+
+  it("requests a code, tracks the pending email, then verifies and redirects", async () => {
+    const originalLocation = Object.getOwnPropertyDescriptor(window, "location");
+    Object.defineProperty(window, "location", {
+      configurable: true,
+      value: { assign: jest.fn() },
+    });
+    const assign = jest.spyOn(window.location, "assign");
+    try {
+      (requestEmailChangeAction as jest.Mock).mockResolvedValue({ ok: true, data: "Code sent" });
+      (verifyEmailChangeAction as jest.Mock).mockResolvedValue({ ok: true, data: null });
+
+      render(
+        <SettingsProvider initial={snapshot}>
+          <SettingsContainer />
+        </SettingsProvider>,
+      );
+
+      await userEvent.type(screen.getByLabelText("New email"), "new@example.com");
+      await userEvent.click(screen.getByRole("button", { name: /send code/i }));
+
+      expect(requestEmailChangeAction).toHaveBeenCalledWith("new@example.com");
+      expect(await screen.findByText(/code sent to new@example.com/i)).toBeInTheDocument();
+
+      await userEvent.type(screen.getByLabelText("Verification code"), "123456");
+      await userEvent.click(screen.getByRole("button", { name: /verify code/i }));
+
+      await waitFor(() => expect(verifyEmailChangeAction).toHaveBeenCalledWith("123456"));
+      expect(assign).toHaveBeenCalledWith("/login?emailChanged=1");
+    } finally {
+      assign.mockRestore();
+      if (originalLocation) Object.defineProperty(window, "location", originalLocation);
+    }
+  });
+
+  it("shows email-change failures in the alert without redirecting", async () => {
+    const originalLocation = Object.getOwnPropertyDescriptor(window, "location");
+    Object.defineProperty(window, "location", {
+      configurable: true,
+      value: { assign: jest.fn() },
+    });
+    const assign = jest.spyOn(window.location, "assign");
+    try {
+      (requestEmailChangeAction as jest.Mock)
+        .mockResolvedValueOnce({
+          ok: false,
+          error: { code: "CONFLICT", message: "Email already in use" },
+        })
+        .mockResolvedValueOnce({ ok: true, data: "Code sent" });
+      (verifyEmailChangeAction as jest.Mock).mockResolvedValue({
+        ok: false,
+        error: { code: "VALIDATION", message: "Invalid verification code." },
+      });
+
+      render(
+        <SettingsProvider initial={snapshot}>
+          <SettingsContainer />
+        </SettingsProvider>,
+      );
+
+      await userEvent.type(screen.getByLabelText("New email"), "taken@example.com");
+      await userEvent.click(screen.getByRole("button", { name: /send code/i }));
+
+      expect(await screen.findByText("Email already in use")).toBeInTheDocument();
+
+      await userEvent.click(screen.getByRole("button", { name: /send code/i }));
+      await userEvent.type(screen.getByLabelText("Verification code"), "000000");
+      await userEvent.click(screen.getByRole("button", { name: /verify code/i }));
+
+      expect(await screen.findByText("Invalid verification code.")).toBeInTheDocument();
+      expect(requestEmailChangeAction).toHaveBeenCalledTimes(2);
+      expect(verifyEmailChangeAction).toHaveBeenCalledWith("000000");
+      expect(assign).not.toHaveBeenCalled();
+    } finally {
+      assign.mockRestore();
+      if (originalLocation) Object.defineProperty(window, "location", originalLocation);
+    }
   });
 });

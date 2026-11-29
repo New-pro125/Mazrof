@@ -1,4 +1,8 @@
-import { clearAvatarAction, setAvatarAction } from "@/features/settings/actions/avatar";
+import {
+  clearAvatarAction,
+  setAvatarAction,
+  uploadAvatarAction,
+} from "@/features/settings/actions/avatar";
 import { blockUserAction, unblockUserAction } from "@/features/settings/actions/blocks";
 import {
   requestEmailChangeAction,
@@ -22,6 +26,7 @@ import {
 } from "@/features/settings/server/commands";
 import { HttpError } from "@/shared/lib/errors";
 import { getAccessToken, requireSession } from "@/shared/server/auth";
+import { backendFetch, backendFetchEnvelope, putToExternalUrl } from "@/shared/server/http";
 
 jest.mock("server-only", () => ({}), { virtual: true });
 jest.mock("@/features/settings/server/commands", () => ({
@@ -40,9 +45,25 @@ jest.mock("@/shared/server/auth", () => ({
   requireSession: jest.fn().mockResolvedValue({ id: "u1" }),
   getAccessToken: jest.fn().mockReturnValue("access-token"),
 }));
+jest.mock("@/shared/server/http", () => ({
+  backendFetch: jest.fn(),
+  backendFetchEnvelope: jest.fn(),
+  putToExternalUrl: jest.fn(),
+}));
 
 const id = "a3f4f3f2-9c3d-4b0f-9b0e-1e6a9f4a7d11";
 const ctx = { userId: "u1", accessToken: "access-token" };
+const uploadTicket = {
+  mediaId: id,
+  uploadUrl: "https://storage.example/upload?sig=abc",
+  headers: { "x-amz-meta-media": id },
+};
+const imageFile = (type = "image/png") =>
+  ({
+    type,
+    size: 5,
+    arrayBuffer: jest.fn().mockResolvedValue(new Uint8Array([1, 2, 3]).buffer),
+  }) as unknown as File;
 
 const viewer = {
   id,
@@ -72,6 +93,9 @@ describe("settings actions", () => {
     (requestEmailChangeCommand as jest.Mock).mockResolvedValue("Code sent");
     (updateStorageCommand as jest.Mock).mockResolvedValue({ autoDownloadSizeLimit: 120 });
     (verifyEmailChangeCommand as jest.Mock).mockResolvedValue(undefined);
+    (backendFetch as jest.Mock).mockResolvedValue(uploadTicket);
+    (backendFetchEnvelope as jest.Mock).mockResolvedValue({ data: null });
+    (putToExternalUrl as jest.Mock).mockResolvedValue(undefined);
   });
 
   it("rejects invalid profile fields before calling the command", async () => {
@@ -158,5 +182,55 @@ describe("settings actions", () => {
       error: { code: "CONFLICT", message: "Username is already taken" },
     });
     expect(requireSession).toHaveBeenCalled();
+  });
+
+  it("uploads an image to the signed URL, finalizes it, and returns the viewer", async () => {
+    const file = imageFile();
+    const body = await file.arrayBuffer();
+
+    const result = await uploadAvatarAction(file);
+
+    expect(backendFetch).toHaveBeenCalledWith("/api/media/uploads", {
+      cache: "no-store",
+      token: "access-token",
+      method: "POST",
+      body: JSON.stringify({ contentType: "image/png", sizeBytes: 5 }),
+    });
+    expect(putToExternalUrl).toHaveBeenCalledWith(uploadTicket.uploadUrl, {
+      headers: { ...uploadTicket.headers, "Content-Type": "image/png" },
+      body,
+    });
+    expect(backendFetchEnvelope).toHaveBeenCalledWith(
+      `/api/media/${id}/finalize`,
+      expect.objectContaining({ cache: "no-store", token: "access-token", method: "POST" }),
+    );
+    expect(setAvatarCommand).toHaveBeenCalledWith(ctx, id);
+    expect(result).toEqual({ ok: true, data: viewer });
+  });
+
+  it("rejects a non-image upload before requesting an upload ticket", async () => {
+    const result = await uploadAvatarAction(imageFile("text/plain"));
+
+    expect(result).toEqual({
+      ok: false,
+      error: { code: "VALIDATION", message: "Avatar must be an image." },
+    });
+    expect(backendFetch).not.toHaveBeenCalled();
+    expect(putToExternalUrl).not.toHaveBeenCalled();
+  });
+
+  it("maps a failed presigned upload to a typed action error without setting the avatar", async () => {
+    (putToExternalUrl as jest.Mock).mockRejectedValueOnce(
+      new HttpError("HTTP_ERROR", "Upload failed with status 503", 503),
+    );
+
+    const result = await uploadAvatarAction(imageFile());
+
+    expect(result).toEqual({
+      ok: false,
+      error: { code: "HTTP_ERROR", message: "Upload failed with status 503" },
+    });
+    expect(backendFetchEnvelope).not.toHaveBeenCalled();
+    expect(setAvatarCommand).not.toHaveBeenCalled();
   });
 });

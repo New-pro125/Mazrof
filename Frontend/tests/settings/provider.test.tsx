@@ -76,6 +76,7 @@ describe("SettingsProvider", () => {
       "revokeSessionAction",
       "setAvatarAction",
       "clearAvatarAction",
+      "uploadAvatarAction",
       "requestEmailChangeAction",
       "verifyEmailChangeAction",
       "updateStorageAction",

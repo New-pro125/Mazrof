@@ -73,3 +73,17 @@ export async function backendFetch<T>(path: string, options: BackendFetchOptions
   const { data } = await backendFetchEnvelope<T>(path, options);
   return data as T;
 }
+
+export async function putToExternalUrl(
+  url: string,
+  init: { headers?: HeadersInit; body: ArrayBuffer },
+): Promise<void> {
+  const response = await fetch(url, { ...init, method: "PUT", cache: "no-store" });
+  if (!response.ok) {
+    throw new HttpError(
+      "HTTP_ERROR",
+      `Upload failed with status ${response.status}`,
+      response.status,
+    );
+  }
+}

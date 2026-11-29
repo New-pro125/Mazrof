@@ -2,7 +2,7 @@
 
 import { create } from "zustand";
 
-type OtpContextType = "verifyAccount" | "resetPassword" | "mfa" | "";
+type OtpContextType = "verifyAccount" | "resetPassword" | "mfa" | "changeEmail" | "";
 type OtpState = {
   email: string;
   OTPContext: OtpContextType;

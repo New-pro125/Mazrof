@@ -1,195 +1,75 @@
 import userData from "../../fixtures/users.json";
+
 describe("Personal Settings", () => {
   beforeEach(() => {
-    cy.loginByApi(userData.email.valid, userData.password.valid).then((user) => {
-      cy.wrap(user.body.data.user).as("user"); // Store user as alias
-      cy.visit("/");
-      cy.getBySel("sidebar-menuButton").click();
-      cy.getBySel("sidebar-settings").click();
-    });
+    cy.loginByApi(userData.email.valid, userData.password.valid);
+    cy.visit("/");
+    cy.getBySel("sidebar-menuButton").click();
+    cy.getBySel("sidebar-settings").click();
   });
-  context("Personal Settings", function () {
-    beforeEach(() => {});
-    it("test this.user", function () {
-      console.log("user ", this.user);
-    });
-    it("Profile Info", function () {
-      cy.wait(2000);
 
-      cy.getBySel("settings-email")
-        .should("be.visible")
-        .invoke("text")
-        .should("eq", userData.email.valid);
+  it("saves the display name through the profile form", () => {
+    const displayName = "Settings Integration Name";
 
-      cy.getBySel("settings-phone")
-        .should("be.visible")
-        .invoke("text")
-        .and("eq", userData.phone.valid.english);
-
-      cy.getBySel("settings-username")
-        .should("be.visible")
-        .invoke("text")
-        .and("eq", userData.username.valid);
-    });
-  });
-  context("settings-profileUpdate", function () {
-    this.beforeEach(() => {
-      cy.getBySel("settings-profileUpdate").click();
-    });
-    it("Validate Value in Profile Form is the same for the user", function () {
-      cy.getBySel("settings-profile-email")
-        .should("exist")
-        .invoke("val")
-        .should("eq", this.user.email || "");
-
-      cy.getBySel("settings-profile-phone")
-        .should("exist")
-        .invoke("val")
-        .should("eq", this.user.phone || "");
-
-      cy.getBySel("settings-profile-username")
-        .should("exist")
-        .invoke("val")
-        .should("eq", this.user.username || "");
-
-      cy.getBySel("settings-profile-screenName")
-        .should("exist")
-        .invoke("val")
-        .should("eq", this.user.screenName || "");
-
-      cy.getBySel("settings-profile-bio")
-        .should("exist")
-        .invoke("val")
-        .should("eq", this.user.bio || "");
-    });
-
-    it("Update value in Profile Form and reload to check ", function () {
-      cy.getBySel("settings-profile-email").invoke("val", userData.email.newValid);
-      cy.getBySel("settings-profile-emailButton").click();
-      cy.getBySel("settings-profile-emailError", { timeout: 0 }).should("not.exist");
-
-      cy.getBySel("settings-profile-phone").invoke("val", userData.phone.newValid);
-      cy.getBySel("settings-profile-phoneButton").click();
-      cy.getBySel("settings-profile-phoneError", { timeout: 0 }).should("not.exist");
-
-      cy.getBySel("settings-profile-username").invoke("val", userData.username.newValid);
-      cy.getBySel("settings-profile-usernameButton").click();
-      cy.getBySel("settings-profile-usernameError", { timeout: 0 }).should("not.exist");
-
-      cy.getBySel("settings-profile-screenName").invoke("val", userData.screenName.valid1);
-      cy.getBySel("settings-profile-screenNameButton").click();
-      cy.getBySel("settings-profile-screenNameError", { timeout: 0 }).should("not.exist");
-
-      cy.getBySel("settings-profile-bio").invoke("val", userData.bio);
-      cy.getBySel("settings-profile-bioButton").click();
-
-      cy.visit("/");
-      cy.getBySel("sidebar-menuButton").click();
-      cy.getBySel("sidebar-settings").click();
-      cy.getBySel("settings-profileUpdate").click();
-
-      cy.wait(20000);
-
-      cy.getBySel("settings-profile-email")
-        .should("exist")
-        .invoke("val")
-        .should("eq", userData.email.newValid);
-
-      cy.getBySel("settings-profile-username")
-        .should("exist")
-        .invoke("val")
-        .should("eq", userData.username.newValid);
-
-      cy.getBySel("settings-profile-phone")
-        .should("exist")
-        .invoke("val")
-        .should("eq", userData.phone.newValid);
-
-      cy.getBySel("settings-profile-screenName")
-        .should("exist")
-        .invoke("val")
-        .should("eq", userData.screenName.valid1);
-
-      cy.getBySel("settings-profile-bio").should("exist").invoke("val").should("eq", userData.bio);
-    });
-
-    it("Update the fields that needs distinct value (email, username, phone)", () => {
-      cy.getBySel("settings-profile-email").invoke("val", userData.email.duplicated);
-      cy.getBySel("settings-profile-emailButton").click();
-      cy.getBySel("settings-profile-emailError", { timeout: 0 }).should("exist");
-
-      cy.getBySel("settings-profile-phone").invoke("val", userData.phone.duplicated);
-      cy.getBySel("settings-profile-phoneButton").click();
-      cy.getBySel("settings-profile-phoneError", { timeout: 0 }).should("exist");
-
-      cy.getBySel("settings-profile-username").invoke("val", userData.username.duplicated);
-      cy.getBySel("settings-profile-usernameButton").click();
-      cy.getBySel("settings-profile-usernameError", { timeout: 0 }).should("exist");
-    });
-    it("update new image", () => {
-      cy.getBySel("settings-profile-image").should("exist");
-      cy.getBySel("settings-profile-image").selectFile("../../fixtures/image.png", {
-        force: true,
+    cy.get("#profile-displayName").clear().type(displayName);
+    cy.get("#profile-displayName")
+      .closest("form")
+      .within(() => {
+        cy.get('button[type="submit"]').click();
+        cy.get('[role="status"]').should("have.text", "Saved.");
       });
-    });
 
-    it("delete image", () => {
-      cy.getBySel("settings-profile-deleteImageButton").click();
-      cy.getBySel("settings-profile-image")
-        .invoke("src")
-        .should(
-          "eq",
-          "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAQAA…YdEVYSUY6T3JpZW50YXRpb24AMYRY7O8AAAAASUVORK5CYII=",
-        );
-    });
+    cy.reload();
+    cy.get("#profile-displayName").should("have.value", displayName);
   });
-  context("Privacy and Security", () => {
-    beforeEach(() => {
-      cy.getBySel("settings-privacySecurityButton").click();
+
+  it("offers only everyone and nobody as privacy options", () => {
+    cy.get('[role="radio"][value]').then(($radios) => {
+      const values = Array.from($radios, (radio) => radio.getAttribute("value"));
+      expect([...new Set(values)].sort()).to.deep.equal(["everyone", "nobody"]);
     });
-    it.only("", () => {
-      const buttons = ["seeStory", "seePhoto", "seeLastSeen", "seeReadReceipts"];
+    cy.get('[role="radio"][value="contacts"]').should("not.exist");
+  });
 
-      for (const button of buttons) {
-        cy.getBySel(`settings-privacySecurity-${button}`).click();
+  it("persists both storage limits through the preferences form", () => {
+    const autoDownloadSizeLimit = 80;
+    const maxLimitFileSize = 120;
 
-        cy.get('button[role="radio"][value="contacts"]')
-          .click() // Click the button to select it
-          .should("have.attr", "aria-checked", "true"); // Verify that the button is checked
+    cy.get("#auto-download-size-limit").invoke("val", autoDownloadSizeLimit);
+    cy.get("#max-limit-file-size").invoke("val", maxLimitFileSize);
+    cy.get("#max-limit-file-size")
+      .closest("form")
+      .within(() => {
+        cy.get('button[type="submit"]').click();
+        cy.get('[role="status"]').should("have.text", "Saved.");
+      });
 
-        // Verify that other radio buttons are not checked
-        cy.get('button[role="radio"][value="everyone"]').should(
-          "have.attr",
-          "aria-checked",
-          "false",
-        );
-        cy.get('button[role="radio"][value="nobody"]').should("have.attr", "aria-checked", "false");
+    cy.reload();
+    cy.get("#auto-download-size-limit").should("have.value", String(autoDownloadSizeLimit));
+    cy.get("#max-limit-file-size").should("have.value", String(maxLimitFileSize));
+  });
 
-        // reload and check that it's saved
-        cy.visit("/");
-        cy.getBySel("sidebar-menuButton").click();
-        cy.getBySel("sidebar-settings").click();
-        cy.getBySel("settings-privacySecurityButton").click();
-        cy.getBySel(`settings-privacySecurity-${button}`).click();
+  it("shows verification and redirects after a mocked 204", () => {
+    const newEmail = `settings-${Date.now()}@example.com`;
 
-        cy.get('button[role="radio"][value="contacts"]').should(
-          "have.attr",
-          "aria-checked",
-          "true",
-        );
+    cy.get("#email-change-email").clear().type(newEmail);
+    cy.contains("button", "Send code").click();
+    cy.contains(`Code sent to ${newEmail}`).should("be.visible");
 
-        cy.get('button[role="radio"][value="everyone"]').should(
-          "have.attr",
-          "aria-checked",
-          "false",
-        );
+    // Registered after the real send so only the verify action is mocked. A 204
+    // with x-action-redirect is treated by Next as a full-page redirect.
+    cy.intercept(
+      { method: "POST", url: "**", headers: { "next-action": /.+/ } },
+      {
+        statusCode: 204,
+        headers: { "x-action-redirect": "/login?emailChanged=1" },
+      },
+    ).as("verifyEmailChange");
 
-        cy.get('button[role="radio"][value="nobody"]').should("have.attr", "aria-checked", "false");
-
-        cy.get(
-          "div.false.settings-layout button[data-test=settings-leftArrowReturnButton]",
-        ).click();
-      }
-    });
+    cy.get("#email-change-code").type("123456");
+    cy.contains("button", "Verify code").click();
+    cy.wait("@verifyEmailChange");
+    cy.location("pathname").should("eq", "/login");
+    cy.location("search").should("eq", "?emailChanged=1");
   });
 });

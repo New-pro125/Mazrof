@@ -4,7 +4,7 @@ Items deliberately left undone after the auth refactor, the direct-chat backend 
 direct-chat media integration. This document is a record, not an approved plan: each item needs its own
 brainstorm/spec/plan before implementation.
 
-Last updated: 2026-11-28. Status legend: **open** (not started), **verify** (recorded as deferred; current
+Last updated: 2026-11-29. Status legend: **open** (not started), **verify** (recorded as deferred; current
 status unconfirmed), **user** (requires action outside the code repo). Priority is a rough ordering hint,
 not a commitment.
 
@@ -103,6 +103,7 @@ and are not duplicated here.
 | Temporary TypeScript path shims and compat declarations were removed.                                                                                  | `tests/tsconfig.typecheck.json`                                                                                                    | Resolved |
 | Root typecheck excludes Cypress config and uses Jest/Node types; the unused `Announcement.tsx` was deleted.                                            | `tsconfig.json`, `components/Chats/Message/Announcement.tsx`                                                                       | Resolved |
 | Build-time ESLint and TypeScript checks are enabled; auth pages now use client/Suspense boundaries correctly.                                          | `next.config.mjs`, `features/auth/ui/components/phone-number.tsx`, `app/(auth)/login/page.tsx`, `app/(auth)/verification/page.tsx` | Resolved |
+| Settings profile, privacy, blocks, devices, avatar, email change, and storage are now backend-integrated in this slice; Cypress `loginByApi` still targets `/api/v1/auth/login`. | `2026-11-29-settings-integration`; `features/settings/**`; `cypress/support/commands.ts:95-108`                                    | Resolved |
 | README still documents json-server mocks and auth-only setup; mock fixtures remain in `services/mocks/`.                                               | `README.md:29-45`; `services/mocks/db.json`, `services/mocks/server.js`                                                            | Low      |
 | Legacy input helpers and singleton stores still consumed by upload/sticker UI.                                                                         | `utils/inputMessage.ts:20-83`; `store/inputMessage.ts:14-57`                                                                       | Medium   |
 

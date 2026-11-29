@@ -4,10 +4,8 @@ import { useEffect } from "react";
 
 import Image from "next/image";
 
-import { Stickers, Gifs } from "@/data";
+import { Gifs, Stickers, useStickersGifs, type StickerGif } from "@/features/chat";
 import { toast } from "@/shared/ui/use-toast";
-import { useStickersGifs } from "@/store/inputMessage";
-import { StickerGif } from "@/types/inputMessage";
 
 function StickersGifs({ option }: { option: string }) {
   function onSendStickers() {

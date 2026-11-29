@@ -7,15 +7,13 @@ const isOpenMock = jest.fn();
 const compressMediaMock = jest.fn();
 const convertFileMock = jest.fn();
 const setIsMaxSizeMock = jest.fn();
-jest.mock("../../../store/inputMessage", () => ({
-  ...jest.requireActual("../../../store/inputMessage"), // Keep all real functions from inputMessage
-  useOpenAlert: () => ({ setIsOpenAlert: isOpenMock }),
-  useFileInput: () => ({ setUploadedFile: jest.fn() }),
-  useIsMaxSizeError: () => ({ setIsMaxSize: setIsMaxSizeMock }),
-}));
 jest.mock("@/features/chat", () => ({
+  ...jest.requireActual("@/features/chat"),
   compressMedia: () => compressMediaMock(),
   convertFileToImageVideo: (...args: unknown[]) => convertFileMock(...args),
+  useFileInput: () => ({ setUploadedFile: jest.fn() }),
+  useIsMaxSizeError: () => ({ setIsMaxSize: setIsMaxSizeMock }),
+  useOpenAlert: () => ({ setIsOpenAlert: isOpenMock }),
 }));
 // Mock the next/router module
 jest.mock("next/navigation", () => ({

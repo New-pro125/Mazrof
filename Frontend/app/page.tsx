@@ -4,12 +4,11 @@ import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 
 import ChatRoom from "@/components/Chats/ChatRoom";
-import MessageLoading from "@/components/Chats/Message/MessageLoading";
 import ContactsSideBar from "@/components/Contacts/ContactsSideBar";
 import GlobalSearchSideBar from "@/components/GlobalSearch/GlobalSearchSideBar";
 import SideBar from "@/components/SideBar/SideBar";
 import { getViewerAction, useWhoAmI } from "@/features/auth";
-import { ChatSyncProvider } from "@/features/chat";
+import { ChatSyncProvider, MessageLoading } from "@/features/chat";
 import { SettingsContainer } from "@/features/settings";
 import { SessionContext } from "@/shared/client/session";
 import type { SessionUser } from "@/shared/lib/session";

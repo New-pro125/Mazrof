@@ -2,13 +2,14 @@ import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
 import VoiceNoteHandler from "@/components/Chats/InputMessage/VoiceNoteHandler";
-import { useIsRecording } from "@/store/inputMessage";
+import { useIsRecording } from "@/features/chat/client/input-message-store";
 
 const sendMediaMessage = jest.fn();
 const CHAT_ID = "018f4e5a-7c2b-7c3d-8a1b-2c3d4e5f6a7b";
 
 jest.mock("@/shared/ui/use-toast", () => ({ toast: jest.fn() }));
 jest.mock("@/features/chat", () => ({
+  ...jest.requireActual("@/features/chat"),
   useChatActions: () => ({ sendMediaMessage }),
   useChatStore: (selector: (state: unknown) => unknown) =>
     selector({ selectedChatRoom: { id: "018f4e5a-7c2b-7c3d-8a1b-2c3d4e5f6a7b" } }),

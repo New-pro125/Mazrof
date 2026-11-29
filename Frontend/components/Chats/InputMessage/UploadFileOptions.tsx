@@ -2,17 +2,18 @@
 "use client";
 import { useEffect, useRef } from "react";
 
-import { compressMedia, convertFileToImageVideo } from "@/features/chat";
+import {
+  compressMedia,
+  convertFileToImageVideo,
+  useFileInfo,
+  useFileInput,
+  useIsMaxSizeError,
+  useOpenAlert,
+  useShowFileOptions,
+} from "@/features/chat";
 import { canUpload, useSettings } from "@/features/settings";
 import { checkClickOutside } from "@/shared/client/click-outside";
 import { UploadImageIcon, UploadFileIcon, CompressIcon } from "@/shared/ui/icons";
-import {
-  useShowFileOptions,
-  useFileInput,
-  useFileInfo,
-  useOpenAlert,
-  useIsMaxSizeError,
-} from "@/store/inputMessage";
 
 function UploadFilesOption() {
   const optionRef = useRef<HTMLDivElement | null>(null);

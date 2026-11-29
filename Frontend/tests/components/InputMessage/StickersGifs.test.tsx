@@ -1,7 +1,7 @@
 import { screen, render } from "@testing-library/react";
 
 import StickersGifs from "@/components/Chats/InputMessage/StickersGifs";
-import { StickerGif } from "@/types/inputMessage";
+import type { StickerGif } from "@/features/chat";
 
 const mockStickers: StickerGif[] = [
   {
@@ -16,7 +16,8 @@ const mockGifs: StickerGif[] = [
   },
 ];
 const setStickersGifsMock = jest.fn();
-jest.mock("../../../store/inputMessage.ts", () => ({
+jest.mock("@/features/chat", () => ({
+  ...jest.requireActual("@/features/chat"),
   useStickersGifs: () => setStickersGifsMock(),
 }));
 describe("Stickers Gifs", () => {

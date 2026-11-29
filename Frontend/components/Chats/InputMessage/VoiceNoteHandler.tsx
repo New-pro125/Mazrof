@@ -2,12 +2,11 @@
 
 import React, { useRef, useState } from "react";
 
-import { useChatActions, useChatStore } from "@/features/chat";
+import { useChatActions, useChatStore, useIsRecording } from "@/features/chat";
 import { Card, CardContent } from "@/shared/ui/card";
 import { DeleteIcon, SendMsIcon, StopRecordingIcon, VoiceIcon } from "@/shared/ui/icons";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/shared/ui/tooltip";
 import { toast } from "@/shared/ui/use-toast";
-import { useIsRecording } from "@/store/inputMessage";
 
 const VoiceNoteHandler = () => {
   const { isRecording, setIsRecording } = useIsRecording();

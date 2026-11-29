@@ -5,12 +5,11 @@ import InputMessageButtons from "@/components/Chats/InputMessage/InputMessageBut
 
 const textMock = jest.fn();
 const recordingMock = jest.fn();
-jest.mock("../../../store/inputMessage.ts", () => ({
+jest.mock("@/features/chat", () => ({
+  ...jest.requireActual("@/features/chat"),
+  useChatActions: () => ({ sendMessage: jest.fn().mockResolvedValue({ ok: true, data: {} }) }),
   useInputTextMessage: () => textMock(),
   useIsRecording: () => recordingMock(),
-}));
-jest.mock("@/features/chat", () => ({
-  useChatActions: () => ({ sendMessage: jest.fn().mockResolvedValue({ ok: true, data: {} }) }),
   useChatStore: (selector: (state: { selectedChatRoom: { id: string } | null }) => unknown) =>
     selector({ selectedChatRoom: { id: "chat-1" } }),
 }));

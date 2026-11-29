@@ -6,11 +6,12 @@ import { toast } from "@/shared/client/use-toast";
 
 import { searchMessagesAction } from "../actions/chats";
 import type { Message } from "../domain/chat";
+import type { ChatSearchStatus } from "../domain/message-presentation";
 
 import { useChatStore } from "./chat-store";
 import { handleChatUnauthorized, isUnauthorizedResult } from "./session-expiry";
 
-export type ChatSearchStatus = "idle" | "loading" | "ready" | "error";
+export type { ChatSearchStatus } from "../domain/message-presentation";
 
 export type ChatSearchController = {
   isOpen: boolean;

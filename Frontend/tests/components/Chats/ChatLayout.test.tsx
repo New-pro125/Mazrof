@@ -6,6 +6,7 @@ import { useChatStore } from "@/features/chat/client/chat-store";
 const loadOlder = jest.fn();
 
 jest.mock("@/features/chat", () => ({
+  ...jest.requireActual("@/features/chat"),
   isTombstone: jest.fn((message: { deletedAt: string | null }) => message.deletedAt !== null),
   useChatActions: jest.fn(() => ({ loadOlder })),
   useMessages: jest.fn(),

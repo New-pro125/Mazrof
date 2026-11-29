@@ -9,11 +9,12 @@ jest.mock("@/features/auth", () => ({
   useWhoAmI: jest.fn(),
 }));
 jest.mock("@/features/chat", () => ({
+  ...jest.requireActual("@/features/chat"),
   ChatSyncProvider: ({ children }: { children: React.ReactNode }) => children,
+  MessageLoading: () => null,
 }));
 jest.mock("next/navigation", () => ({ useRouter: jest.fn(() => ({ push: jest.fn() })) }));
 jest.mock("@/components/Chats/ChatRoom", () => () => null);
-jest.mock("@/components/Chats/Message/MessageLoading", () => () => null);
 jest.mock("@/components/Contacts/ContactsSideBar", () => () => null);
 jest.mock("@/components/GlobalSearch/GlobalSearchSideBar", () => () => null);
 jest.mock("@/features/settings", () => ({ SettingsContainer: () => null }));

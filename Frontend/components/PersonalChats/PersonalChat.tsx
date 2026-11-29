@@ -3,11 +3,10 @@
 import { useEffect } from "react";
 
 import ChatLayout from "@/components/Chats/ChatLayout";
-import ChatSearchResults from "@/components/Chats/ChatSearchResults";
 import InfoChatBar from "@/components/Chats/InfoChatBar";
 import InputMessage from "@/components/Chats/InputMessage/InputMessage";
 import { UploadingAlert } from "@/components/Chats/InputMessage/UploadingAlert";
-import { displayNameFor, useChatSearch, useChatStore } from "@/features/chat";
+import { ChatSearchResults, displayNameFor, useChatSearch, useChatStore } from "@/features/chat";
 import { useSession } from "@/shared/client/session";
 
 function PersonalChat() {

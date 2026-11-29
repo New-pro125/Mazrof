@@ -2,17 +2,23 @@
 
 import { useEffect } from "react";
 
-import { Message } from "@/components/Chats/Message/Message";
-import { VoiceMessage } from "@/components/Chats/Message/VoiceMessage";
-import { isTombstone, useChatActions, useChatStore, useMessages } from "@/features/chat";
-import { useSession } from "@/shared/client/session";
+import ReactPlayer from "react-player";
 
-import { MessageCreatedAt } from "./Message/MessageCreatedAt";
-import MessageFile from "./Message/MessageFile";
-import { MessageImage } from "./Message/MessageImage";
-import { MessageText } from "./Message/MessageText";
-import { MessageVideo } from "./Message/MessageVideo";
-import { presentationalFields } from "./message-presentation";
+import {
+  ChatMessage,
+  isTombstone,
+  MessageCreatedAt,
+  MessageFile,
+  MessageImage,
+  MessageText,
+  MessageVideo,
+  presentationalFields,
+  useChatActions,
+  useChatStore,
+  useMessages,
+  VoiceMessage,
+} from "@/features/chat";
+import { useSession } from "@/shared/client/session";
 
 type ChatLayoutProps = {
   highlightedMessageId?: string | null;
@@ -41,32 +47,33 @@ function ChatLayout({ highlightedMessageId = null }: ChatLayoutProps) {
           Load older messages
         </button>
       )}
-      {messages.map((message) => (
-        <div
-          id={`message-${message.id}`}
-          data-testid={`message-row-${message.id}`}
-          data-message-id={message.id}
-          className={`container ${
-            message.senderId === session?.id ? "ml-auto" : "mr-auto"
-          } ${message.id === highlightedMessageId ? "ring-2 ring-blue-500" : ""} w-1/2 px-5 lg:w-1/3`}
-          key={message.id}
-        >
-          {isTombstone(message) ? (
-            <p className="text-sm text-gray-400">Deleted message</p>
-          ) : (
-            <Message
-              message={{ id: message.id, chatId: message.chatId, ...presentationalFields(message) }}
-            >
-              <MessageImage />
-              <MessageVideo />
-              <VoiceMessage />
-              <MessageFile />
-              <MessageText />
-              <MessageCreatedAt />
-            </Message>
-          )}
-        </div>
-      ))}
+      {messages.map((message) => {
+        const view = presentationalFields(message);
+        return (
+          <div
+            id={`message-${message.id}`}
+            data-testid={`message-row-${message.id}`}
+            data-message-id={message.id}
+            className={`container ${
+              message.senderId === session?.id ? "ml-auto" : "mr-auto"
+            } ${message.id === highlightedMessageId ? "ring-2 ring-blue-500" : ""} w-1/2 px-5 lg:w-1/3`}
+            key={message.id}
+          >
+            {isTombstone(message) ? (
+              <p className="text-sm text-gray-400">Deleted message</p>
+            ) : (
+              <ChatMessage message={{ id: message.id, chatId: message.chatId, ...view }}>
+                <MessageImage imageUrl={view.imageUrl} />
+                <MessageVideo videoUrl={view.videoUrl} VideoPlayer={ReactPlayer} />
+                <VoiceMessage audioUrl={view.audioUrl} />
+                <MessageFile documentUrl={view.documentUrl} name={view.name} size={view.size} />
+                <MessageText text={view.text} />
+                <MessageCreatedAt createdAt={view.createdAt} />
+              </ChatMessage>
+            )}
+          </div>
+        );
+      })}
     </div>
   );
 }

@@ -3,7 +3,15 @@
 import React, { useEffect, useState } from "react";
 
 import ShowUploadedFiles from "@/components/Chats/InputMessage/ShowUploadedFiles";
-import { useChatActions, useChatStore } from "@/features/chat";
+import {
+  useChatActions,
+  useChatStore,
+  useFileInfo,
+  useFileInput,
+  useInputTextMessage,
+  useIsMaxSizeError,
+  useOpenAlert,
+} from "@/features/chat";
 import { useSettings } from "@/features/settings";
 import { capitalizeFirstLetter, getFileType } from "@/shared/lib/file";
 import {
@@ -18,13 +26,6 @@ import {
 } from "@/shared/ui/alert-dialog";
 import { CloseIcon } from "@/shared/ui/icons";
 import { toast } from "@/shared/ui/use-toast";
-import {
-  useOpenAlert,
-  useFileInfo,
-  useFileInput,
-  useInputTextMessage,
-  useIsMaxSizeError,
-} from "@/store/inputMessage";
 
 export function UploadingAlert() {
   const { isOpenAlert, setIsOpenAlert } = useOpenAlert();

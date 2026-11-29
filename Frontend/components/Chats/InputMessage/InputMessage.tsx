@@ -1,5 +1,5 @@
 "use client";
-import { useInputTextMessage, useIsRecording } from "@/store/inputMessage";
+import { useInputTextMessage, useIsRecording } from "@/features/chat";
 
 import AttachFiles from "./AttachFiles";
 import EmojiStickersGif from "./EmojiStickersGif";

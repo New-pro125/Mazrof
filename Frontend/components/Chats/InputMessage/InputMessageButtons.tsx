@@ -1,9 +1,8 @@
 "use client";
 
 import VoiceNoteHandler from "@/components/Chats/InputMessage/VoiceNoteHandler";
-import { useChatActions, useChatStore } from "@/features/chat";
+import { useChatActions, useChatStore, useInputTextMessage, useIsRecording } from "@/features/chat";
 import { SendMsIcon } from "@/shared/ui/icons";
-import { useInputTextMessage, useIsRecording } from "@/store/inputMessage";
 
 function InputMessageButtons() {
   const { textMessage, setTextMessage } = useInputTextMessage();

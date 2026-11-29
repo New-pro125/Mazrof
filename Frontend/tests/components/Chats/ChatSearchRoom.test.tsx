@@ -28,10 +28,6 @@ jest.mock("@/components/Chats/ChatLayout", () => ({
     <div data-testid="history" data-highlight={highlightedMessageId ?? ""} />
   ),
 }));
-jest.mock("@/components/Chats/ChatSearchResults", () => ({
-  __esModule: true,
-  default: () => <div data-testid="results" />,
-}));
 jest.mock("@/components/Chats/InputMessage/UploadingAlert", () => ({
   __esModule: true,
   UploadingAlert: () => <div />,
@@ -53,6 +49,8 @@ jest.mock("@/components/Channels/ChannelDropDownMenu", () => ({
   default: () => <div />,
 }));
 jest.mock("@/features/chat", () => ({
+  ...jest.requireActual("@/features/chat"),
+  ChatSearchResults: () => <div data-testid="results" />,
   displayNameFor: jest.fn(() => "Bob"),
   useChatSearch: jest.fn(),
   useChatStore: jest.fn((selector: (state: unknown) => unknown) =>

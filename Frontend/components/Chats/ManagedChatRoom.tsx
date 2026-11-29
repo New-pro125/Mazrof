@@ -4,11 +4,11 @@ import { useEffect } from "react";
 
 import ChannelDropDownMenu from "@/components/Channels/ChannelDropDownMenu";
 import ChatLayout from "@/components/Chats/ChatLayout";
-import ChatSearchResults from "@/components/Chats/ChatSearchResults";
 import InfoChatBar from "@/components/Chats/InfoChatBar";
 import { UploadingAlert } from "@/components/Chats/InputMessage/UploadingAlert";
 import GroupDropDownMenu from "@/components/Groups/GroupDropDownMenu";
 import {
+  ChatSearchResults,
   displayNameFor,
   useChatSearch,
   useChatStore,

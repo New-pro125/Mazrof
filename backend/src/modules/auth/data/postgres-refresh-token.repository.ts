@@ -5,6 +5,8 @@ import { PostgresErrorInspector } from '@/core/database/database.error-inspector
 import type { AppDatabase } from '@/core/database/database.provider.js';
 import { refreshTokens } from '@/core/database/schema/index.js';
 import { PersistenceException, UniqueConstraintException } from '@/core/errors/repository.error.js';
+import { AUTH_TYPES } from '@/modules/auth/auth.types.js';
+import type { RefreshTokenRevocationWriter } from '@/modules/auth/data/refresh-token-revocation.writer.js';
 import {
   ActiveSessionRecord,
   RefreshTokenRecord,
@@ -60,7 +62,11 @@ type ActiveSessionRow = Pick<
 export class PostgresRefreshTokenRepository implements RefreshTokenRepository {
   private readonly errors = new PostgresErrorInspector();
 
-  constructor(@inject(CORE_TYPES.Db) private readonly db: AppDatabase) {}
+  constructor(
+    @inject(CORE_TYPES.Db) private readonly db: AppDatabase,
+    @inject(AUTH_TYPES.RefreshTokenRevocationWriter)
+    private readonly revocations: RefreshTokenRevocationWriter,
+  ) {}
 
   async create(input: CreateRefreshTokenInput): Promise<RefreshTokenRecord> {
     try {
@@ -174,20 +180,8 @@ export class PostgresRefreshTokenRepository implements RefreshTokenRepository {
     return rows.length > 0;
   }
 
-  async revokeAllForUser(userId: string, reason: string, revokedAt: Date): Promise<number> {
-    const rows = await this.db
-      .update(refreshTokens)
-      .set({ revokedAt, revokedReason: reason, updatedAt: sql`now()` })
-      .where(
-        and(
-          eq(refreshTokens.userId, userId),
-          isNull(refreshTokens.rotatedAt),
-          isNull(refreshTokens.revokedAt),
-        ),
-      )
-      .returning({ id: refreshTokens.id });
-
-    return rows.length;
+  revokeAllForUser(userId: string, reason: string, revokedAt: Date): Promise<number> {
+    return this.revocations.revokeAllForUser(userId, reason, revokedAt);
   }
 
   async revokeFamily(familyId: string, reason: string, revokedAt: Date): Promise<number> {

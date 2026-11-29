@@ -5,3 +5,4 @@ package*.json
 jest.*
 *.mjs
 *.config.*
+*.md

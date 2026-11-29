@@ -5,6 +5,7 @@ export const AUTH_TYPES = {
   EmailVerificationRepository: Symbol.for('Auth.EmailVerificationRepository'),
   MfaRepository: Symbol.for('Auth.MfaRepository'),
   RefreshTokenRepository: Symbol.for('Auth.RefreshTokenRepository'),
+  RefreshTokenRevocationWriter: Symbol.for('Auth.RefreshTokenRevocationWriter'),
   UserPrivacyRepository: Symbol.for('Auth.UserPrivacyRepository'),
   StoragePreferenceRepository: Symbol.for('Auth.StoragePreferenceRepository'),
   EmailChangeRepository: Symbol.for('Auth.EmailChangeRepository'),

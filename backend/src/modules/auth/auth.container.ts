@@ -34,6 +34,7 @@ import { PostgresUserBlockRepository } from '@/modules/auth/data/postgres-user-b
 import { PostgresUserPrivacyRepository } from '@/modules/auth/data/postgres-user-privacy.repository.js';
 import { RedisOAuthGrantStore } from '@/modules/auth/data/redis-oauth-grant.store.js';
 import { RedisOAuthStateStore } from '@/modules/auth/data/redis-oauth-state.store.js';
+import { RefreshTokenRevocationWriter } from '@/modules/auth/data/refresh-token-revocation.writer.js';
 import { TokenGenerator } from '@/modules/auth/data/token.generator.js';
 import { TurnstileCaptchaVerifier } from '@/modules/auth/data/turnstile-captcha.verifier.js';
 import { AccountLockoutService } from '@/modules/auth/logic/account-lockout.service.js';
@@ -135,6 +136,9 @@ export class AuthContainer extends Container {
       .to(PostgresEmailChangeRepository)
       .inSingletonScope();
     this.bind<MfaRepository>(AUTH_TYPES.MfaRepository).to(PostgresMfaRepository).inSingletonScope();
+    this.bind<RefreshTokenRevocationWriter>(AUTH_TYPES.RefreshTokenRevocationWriter)
+      .to(RefreshTokenRevocationWriter)
+      .inSingletonScope();
     this.bind<RefreshTokenRepository>(AUTH_TYPES.RefreshTokenRepository)
       .to(PostgresRefreshTokenRepository)
       .inSingletonScope();

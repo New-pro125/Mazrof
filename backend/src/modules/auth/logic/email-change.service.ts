@@ -13,7 +13,6 @@ import type { TokenGenerator } from '@/modules/auth/data/token.generator.js';
 import type { EmailSender } from '@/modules/auth/logic/ports/email.sender.js';
 import type { EmailChangeRepository } from '@/modules/auth/logic/ports/email-change.repository.js';
 import type { PasswordHasher } from '@/modules/auth/logic/ports/password.hasher.js';
-import type { RefreshTokenRepository } from '@/modules/auth/logic/ports/refresh-token.repository.js';
 import type { UserRepository } from '@/modules/auth/logic/ports/user.repository.js';
 
 @injectable()
@@ -23,8 +22,6 @@ export class EmailChangeService {
     @inject(AUTH_TYPES.UserRepository) private readonly users: UserRepository,
     @inject(AUTH_TYPES.PasswordHasher) private readonly hasher: PasswordHasher,
     @inject(AUTH_TYPES.TokenGenerator) private readonly tokens: TokenGenerator,
-    @inject(AUTH_TYPES.RefreshTokenRepository)
-    private readonly refreshTokens: RefreshTokenRepository,
     @inject(AUTH_TYPES.EmailSender) private readonly email: EmailSender,
     @inject(CORE_TYPES.Config) private readonly config: AppConfig,
   ) {}
@@ -104,16 +101,19 @@ export class EmailChangeService {
       throw new EmailAlreadyRegisteredException('Email is already in use');
     }
 
+    // TokenService.refresh() does not compare sessionVersion, so revocation is
+    // load-bearing: commit() revokes in the same transaction as the email bump.
     const committed = await this.changes.commit(record.id, {
       email: record.email,
       verifiedAt: new Date(),
       sessionVersion: current.sessionVersion + 1,
+      revokeRefreshTokens: {
+        reason: 'email_change',
+        revokedAt: new Date(),
+      },
     });
     if (!committed) {
       throw new OtpExpiredException('Email-change request has already been used');
     }
-    // TokenService.refresh() does not compare sessionVersion, so the stored
-    // version bump alone would still allow the old refresh token to mint a pair.
-    await this.refreshTokens.revokeAllForUser(userId, 'email_change', new Date());
   }
 }

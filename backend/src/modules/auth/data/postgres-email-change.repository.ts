@@ -9,7 +9,10 @@ import {
   RepositoryException,
   UniqueConstraintException,
 } from '@/core/errors/repository.error.js';
+import { AUTH_TYPES } from '@/modules/auth/auth.types.js';
+import type { RefreshTokenRevocationWriter } from '@/modules/auth/data/refresh-token-revocation.writer.js';
 import type {
+  CommitEmailChangeInput,
   EmailChangeRecord,
   EmailChangeRepository,
   IssueEmailChangeInput,
@@ -19,7 +22,11 @@ import type {
 export class PostgresEmailChangeRepository implements EmailChangeRepository {
   private readonly errors = new PostgresErrorInspector();
 
-  constructor(@inject(CORE_TYPES.Db) private readonly db: AppDatabase) {}
+  constructor(
+    @inject(CORE_TYPES.Db) private readonly db: AppDatabase,
+    @inject(AUTH_TYPES.RefreshTokenRevocationWriter)
+    private readonly revocations: RefreshTokenRevocationWriter,
+  ) {}
 
   findActive(userId: string): Promise<EmailChangeRecord | null> {
     return this.execute('Failed to load email change request', async () => {
@@ -103,10 +110,7 @@ export class PostgresEmailChangeRepository implements EmailChangeRepository {
     });
   }
 
-  commit(
-    id: string,
-    input: { email: string; verifiedAt: Date; sessionVersion: number },
-  ): Promise<boolean> {
+  commit(id: string, input: CommitEmailChangeInput): Promise<boolean> {
     return this.transaction(
       'Failed to commit email change',
       async (tx) => {
@@ -132,6 +136,12 @@ export class PostgresEmailChangeRepository implements EmailChangeRepository {
           .update(emailChangeRequests)
           .set({ consumedAt: new Date() })
           .where(eq(emailChangeRequests.id, id));
+        await this.revocations.revokeAllForUser(
+          record.userId,
+          input.revokeRefreshTokens.reason,
+          input.revokeRefreshTokens.revokedAt,
+          tx,
+        );
         return true;
       },
       'users_email_lower_unique',

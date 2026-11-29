@@ -78,11 +78,83 @@ describe('email change', () => {
     expect(updated.rows[0]?.email).toBe('verified@example.com');
     expect(updated.rows[0]?.email_verified_at).not.toBeNull();
 
-    await app.request
+    // A pre-change refresh token must never mint a new pair after the commit.
+    const staleRefresh = await app.request
       .post('/api/auth/token/refresh')
-      .send({ refreshToken: tokens.refreshToken })
-      .expect(401);
+      .send({ refreshToken: tokens.refreshToken });
+    expectError(staleRefresh, 401, 'REFRESH_TOKEN_INVALID');
+    expect(staleRefresh.body).not.toHaveProperty('data');
     await app.request.get('/api/auth/me').set(bearer).expect(401);
+  });
+
+  it('rolls back the email change when refresh-token revocation fails', async () => {
+    const user = await auth.createUser({ email: 'atomic-failure@example.com' });
+    const tokens = await auth.mintTokens(user);
+    const bearer = auth.bearerHeader(tokens.accessToken);
+    const target = 'atomic-failure-new@example.com';
+
+    await app.request
+      .post('/api/auth/me/email-change')
+      .set(bearer)
+      .send({ email: target })
+      .expect(202);
+    const code = await auth.waitForEmailChangeCode(target);
+
+    const readState = () =>
+      app.pool.query<{
+        email: string;
+        email_verified_at: Date | null;
+        session_version: number;
+        consumed_at: Date | null;
+      }>(
+        `SELECT u.email, u.email_verified_at, u.session_version, r.consumed_at
+           FROM users u
+           JOIN email_change_requests r ON r.user_id = u.id
+          WHERE u.id = $1`,
+        [user.id],
+      );
+
+    const initial = await readState();
+
+    // Force revocation to fail for this user only, so the failure is
+    // deterministic and cannot affect other tests sharing the database.
+    try {
+      await app.pool.query(`
+        CREATE OR REPLACE FUNCTION fail_email_change_revocation() RETURNS trigger AS $$
+        BEGIN
+          RAISE EXCEPTION 'forced refresh-token revocation failure';
+        END;
+        $$ LANGUAGE plpgsql;
+      `);
+      await app.pool.query(`
+        CREATE TRIGGER fail_email_change_revocation
+        BEFORE UPDATE ON refresh_tokens
+        FOR EACH ROW WHEN (OLD.user_id = '${user.id}'::uuid)
+        EXECUTE FUNCTION fail_email_change_revocation();
+      `);
+
+      const verify = await app.request
+        .post('/api/auth/me/email-change/verify')
+        .set(bearer)
+        .send({ code });
+      expectError(verify, 500, 'INTERNAL_ERROR');
+
+      const after = await readState();
+      expect(after.rows[0]?.email).toBe(user.email);
+      expect(after.rows[0]?.email_verified_at).toBe(initial.rows[0]?.email_verified_at);
+      expect(after.rows[0]?.session_version).toBe(initial.rows[0]?.session_version);
+      expect(after.rows[0]?.consumed_at).toBeNull();
+    } finally {
+      await app.pool.query('DROP TRIGGER IF EXISTS fail_email_change_revocation ON refresh_tokens');
+      await app.pool.query('DROP FUNCTION IF EXISTS fail_email_change_revocation()');
+    }
+
+    // The request was not consumed by the failed attempt, so a retry works.
+    await app.request
+      .post('/api/auth/me/email-change/verify')
+      .set(bearer)
+      .send({ code })
+      .expect(204);
   });
 
   it('normalizes the requested email before persisting and mailing the code', async () => {

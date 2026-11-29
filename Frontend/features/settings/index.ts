@@ -28,7 +28,6 @@ export { Devices } from "./ui/containers/devices";
 export { DisplayInfoList } from "./ui/containers/display-info-list";
 export { Logout } from "./ui/containers/logout";
 export { Nav } from "./ui/containers/nav";
-export { PersonalSettings } from "./ui/containers/personal-settings";
 export { PrivacySecurity } from "./ui/containers/privacy-security";
 export { Privacy } from "./ui/containers/privacy";
 export { SettingsOptions } from "./ui/containers/settings-options";

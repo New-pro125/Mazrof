@@ -85,3 +85,24 @@ export {
   useIsMaxSizeError,
   useStickersGifs,
 } from "./client/input-message-store";
+// Leaf input-message exports first: composite containers and other feature
+// barrels consume these while this barrel is still being evaluated.
+export { InputMessageButtons } from "./ui/containers/input-message/input-message-buttons";
+export { AttachFiles } from "./ui/containers/input-message/attach-files";
+export { Emoji } from "./ui/containers/input-message/emoji";
+export { EmojiStickersGif } from "./ui/containers/input-message/emoji-stickers-gif";
+export { StickersGifs } from "./ui/containers/input-message/stickers-gifs";
+export { UploadFilesOption } from "./ui/containers/input-message/upload-file-options";
+export { VoiceNoteHandler } from "./ui/containers/input-message/voice-note-handler";
+export { ShowUploadedFiles } from "./ui/containers/input-message/show-uploaded-files";
+export { UploadingAlert } from "./ui/containers/input-message/uploading-alert";
+export { InputMessage } from "./ui/containers/input-message/input-message";
+export { ChatLayout } from "./ui/containers/chat-layout";
+export { ManagedComposer } from "./ui/containers/managed-composer";
+export { InfoChatBar, type InfoChatBarSearchProps } from "./ui/containers/info-chat-bar";
+
+// Export the room shells last: they are the entry points that pull in other
+// feature barrels, so their dependencies must already be initialized.
+export { ChatRoom, type ChatRoomProps } from "./ui/containers/chat-room";
+export type { ManagedMenuSlotProps, ManagedChatMenuSlot } from "./ui/containers/chat-room";
+export { ManagedChatRoom } from "./ui/containers/managed-chat-room";

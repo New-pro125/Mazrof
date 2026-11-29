@@ -22,6 +22,9 @@ import type { MediaUploadMetadata } from "./media";
 import { getChatSocket, type PollingTransport } from "./polling-transport";
 import { handleChatUnauthorized, isUnauthorizedResult } from "./session-expiry";
 
+export { chatIdDtoSchema } from "../contract/chat.dto";
+export { sendMessageAction } from "../actions/chats";
+
 export function useChats(): Chat[] {
   const chats = useChatStore((state) => state.chats);
   useEffect(() => {

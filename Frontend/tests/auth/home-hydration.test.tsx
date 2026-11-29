@@ -11,10 +11,9 @@ jest.mock("@/features/auth", () => ({
 jest.mock("@/features/chat", () => ({
   ...jest.requireActual("@/features/chat"),
   ChatSyncProvider: ({ children }: { children: React.ReactNode }) => children,
-  MessageLoading: () => null,
 }));
 jest.mock("next/navigation", () => ({ useRouter: jest.fn(() => ({ push: jest.fn() })) }));
-jest.mock("@/components/Chats/ChatRoom", () => () => null);
+jest.mock("@/app/chat-room", () => () => null);
 jest.mock("@/components/Contacts/ContactsSideBar", () => () => null);
 jest.mock("@/components/GlobalSearch/GlobalSearchSideBar", () => () => null);
 jest.mock("@/features/settings", () => ({ SettingsContainer: () => null }));

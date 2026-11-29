@@ -5,9 +5,9 @@ import ContactsList from "@/components/Contacts/ContactsList";
 import GlobalSearchContactsList from "@/components/GlobalSearch/ContactsList";
 import GroupChats from "@/components/Groups/GroupChats/GroupChats";
 
-jest.mock("@/components/Chats/ManagedChatRoom", () => ({
-  __esModule: true,
-  default: ({ chatType }: { chatType: string }) => (
+jest.mock("@/features/chat", () => ({
+  ...jest.requireActual("@/features/chat"),
+  ManagedChatRoom: ({ chatType }: { chatType: string }) => (
     <div data-testid="managed-chat-room">{chatType}</div>
   ),
 }));

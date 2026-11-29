@@ -3,15 +3,16 @@ import { useCallback, useEffect, useState } from "react";
 
 import { useRouter } from "next/navigation";
 
-import ChatRoom from "@/components/Chats/ChatRoom";
 import ContactsSideBar from "@/components/Contacts/ContactsSideBar";
 import GlobalSearchSideBar from "@/components/GlobalSearch/GlobalSearchSideBar";
 import SideBar from "@/components/SideBar/SideBar";
 import { getViewerAction, useWhoAmI } from "@/features/auth";
-import { ChatSyncProvider, MessageLoading } from "@/features/chat";
+import { ChatSyncProvider } from "@/features/chat";
 import { SettingsContainer } from "@/features/settings";
 import { SessionContext } from "@/shared/client/session";
 import type { SessionUser } from "@/shared/lib/session";
+
+import ChatRoomShell from "./chat-room";
 
 export default function Home() {
   const [showContacts, setShowContacts] = useState(false);
@@ -58,7 +59,7 @@ export default function Home() {
             <SideBar {...sideBarProp} />
           )}
           <SettingsContainer />
-          <ChatRoom />
+          <ChatRoomShell />
         </div>
       </ChatSyncProvider>
     </SessionContext.Provider>

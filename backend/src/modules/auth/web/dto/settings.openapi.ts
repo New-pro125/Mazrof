@@ -1,5 +1,13 @@
-import { commonErrorResponses, successEnvelope } from '@/core/http/openapi/openapi.schemas.js';
+import {
+  commonErrorResponses,
+  noContentResponse,
+  successEnvelope,
+} from '@/core/http/openapi/openapi.schemas.js';
 import type { RouteContract } from '@/core/http/openapi/openapi.types.js';
+import {
+  requestEmailChangeSchema,
+  verifyEmailChangeSchema,
+} from '@/modules/auth/web/dto/email-change.schemas.js';
 import {
   storagePreferencesDtoSchema,
   updateStoragePreferencesSchema,
@@ -32,6 +40,28 @@ export const settingsContracts = {
         description: 'Updated storage preferences',
         schema: successEnvelope(storagePreferencesDtoSchema),
       },
+      ...commonErrorResponses,
+    },
+  },
+  requestEmailChange: {
+    operationId: 'auth.requestEmailChange',
+    tags: ['auth'],
+    summary: 'Request a verified email change',
+    security: bearerSecurity,
+    request: { body: requestEmailChangeSchema },
+    responses: {
+      202: { description: 'Verification code sent to the new address' },
+      ...commonErrorResponses,
+    },
+  },
+  verifyEmailChange: {
+    operationId: 'auth.verifyEmailChange',
+    tags: ['auth'],
+    summary: 'Commit a verified email change',
+    security: bearerSecurity,
+    request: { body: verifyEmailChangeSchema },
+    responses: {
+      204: noContentResponse,
       ...commonErrorResponses,
     },
   },

@@ -12,6 +12,7 @@ import type { CaptchaService } from '@/modules/auth/logic/captcha.service.js';
 import type { EmailVerificationService } from '@/modules/auth/logic/email-verification.service.js';
 import type { AuthenticatedUser } from '@/modules/auth/logic/entities/authenticated-user.js';
 import type { DeviceContext } from '@/modules/auth/logic/entities/refresh-token-record.js';
+import type { EmailChangeRepository } from '@/modules/auth/logic/ports/email-change.repository.js';
 import type { TokenService } from '@/modules/auth/logic/token.service.js';
 import { loginSchema, registerSchema } from '@/modules/auth/web/dto/auth.schemas.js';
 
@@ -35,6 +36,7 @@ export class AuthController {
     @inject(CORE_TYPES.ApiResponse) private readonly response: ApiResponse,
     @inject(CORE_TYPES.Logger) private readonly logger: Logger,
     @inject(CORE_TYPES.PrincipalReader) private readonly principals: PrincipalReader,
+    @inject(AUTH_TYPES.EmailChangeRepository) private readonly changes: EmailChangeRepository,
   ) {}
 
   register: RequestHandler = async (req, res) => {
@@ -95,8 +97,14 @@ export class AuthController {
     )(req, res, next);
   };
 
-  me: RequestHandler = (req, res) => {
-    this.response.ok(res, this.principals.require(req));
+  me: RequestHandler = async (req, res, next) => {
+    const user = this.principals.require(req);
+    try {
+      const pending = await this.changes.findActive(user.id);
+      this.response.ok(res, { ...user, pendingEmail: pending?.email ?? null });
+    } catch (error) {
+      next(error);
+    }
   };
 
   /**

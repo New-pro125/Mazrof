@@ -1,0 +1,191 @@
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { AuthFixture } from '../../fixtures/auth.fixture.js';
+import { expectError } from '../../helpers/assertions.js';
+import { TestApp } from '../../helpers/test-app.js';
+
+interface MeBody {
+  email: string;
+  pendingEmail: string | null;
+}
+
+describe('email change', () => {
+  let app: TestApp;
+  let auth: AuthFixture;
+
+  beforeAll(async () => {
+    app = await TestApp.create();
+    auth = new AuthFixture(app);
+  });
+  afterAll(async () => {
+    await app.close();
+  });
+  beforeEach(async () => {
+    await app.clearDatabase();
+    auth.emails.clear();
+  });
+
+  it('sends the code to the new address and leaves the old email active', async () => {
+    const user = await auth.createUser({ email: 'change-old@example.com' });
+    const tokens = await auth.mintTokens(user);
+    const bearer = auth.bearerHeader(tokens.accessToken);
+
+    const before = await app.request.get('/api/auth/me').set(bearer).expect(200);
+    expect(before.body.data.pendingEmail).toBeNull();
+
+    const request = await app.request
+      .post('/api/auth/me/email-change')
+      .set(bearer)
+      .send({ email: 'changed@example.com' })
+      .expect(202);
+    expect(request.body.success).toBe(true);
+
+    const me = await app.request.get('/api/auth/me').set(bearer).expect(200);
+    expect(me.body.data.email).toBe(user.email);
+    expect(me.body.data.pendingEmail).toBe('changed@example.com');
+    expect(auth.emails.emailChangeCodeFor('changed@example.com')).toBeTruthy();
+  });
+
+  it('commits only after the code is verified and revokes sessions', async () => {
+    const user = await auth.createUser({ email: 'change-verify@example.com' });
+    const tokens = await auth.mintTokens(user);
+    const bearer = auth.bearerHeader(tokens.accessToken);
+
+    await app.request
+      .post('/api/auth/me/email-change')
+      .set(bearer)
+      .send({ email: 'verified@example.com' })
+      .expect(202);
+
+    const code = await auth.waitForEmailChangeCode('verified@example.com');
+    const wrongCode = code === '000000' ? '111111' : '000000';
+
+    await app.request
+      .post('/api/auth/me/email-change/verify')
+      .set(bearer)
+      .send({ code: wrongCode })
+      .expect(400);
+
+    await app.request
+      .post('/api/auth/me/email-change/verify')
+      .set(bearer)
+      .send({ code })
+      .expect(204);
+
+    const updated = await app.pool.query<{ email: string; email_verified_at: Date | null }>(
+      'SELECT email, email_verified_at FROM users WHERE id = $1',
+      [user.id],
+    );
+    expect(updated.rows[0]?.email).toBe('verified@example.com');
+    expect(updated.rows[0]?.email_verified_at).not.toBeNull();
+
+    await app.request
+      .post('/api/auth/token/refresh')
+      .send({ refreshToken: tokens.refreshToken })
+      .expect(401);
+    await app.request.get('/api/auth/me').set(bearer).expect(401);
+  });
+
+  it('normalizes the requested email before persisting and mailing the code', async () => {
+    const user = await auth.createUser({ email: 'normalize@example.com' });
+    const tokens = await auth.mintTokens(user);
+    const bearer = auth.bearerHeader(tokens.accessToken);
+
+    await app.request
+      .post('/api/auth/me/email-change')
+      .set(bearer)
+      .send({ email: '  Mixed.Case@Example.COM ' })
+      .expect(202);
+
+    const me = await app.request.get('/api/auth/me').set(bearer).expect(200);
+    expect((me.body.data as MeBody).pendingEmail).toBe('mixed.case@example.com');
+    expect(auth.emails.emailChangeCodeFor('mixed.case@example.com')).toMatch(/^\d{6}$/);
+  });
+
+  it('rejects a current or already registered email with a canonical conflict', async () => {
+    const user = await auth.createUser({ email: 'conflict-own@example.com' });
+    await auth.createUser({ email: 'conflict-taken@example.com' });
+    const tokens = await auth.mintTokens(user);
+    const bearer = auth.bearerHeader(tokens.accessToken);
+
+    const same = await app.request
+      .post('/api/auth/me/email-change')
+      .set(bearer)
+      .send({ email: user.email });
+    expectError(same, 409, 'CONFLICT');
+
+    const taken = await app.request
+      .post('/api/auth/me/email-change')
+      .set(bearer)
+      .send({ email: 'CONFLICT-TAKEN@EXAMPLE.COM' });
+    expectError(taken, 409, 'CONFLICT');
+  });
+
+  it('validates both request bodies and enforces the resend cooldown', async () => {
+    const user = await auth.createUser({ email: 'cooldown@example.com' });
+    const tokens = await auth.mintTokens(user);
+    const bearer = auth.bearerHeader(tokens.accessToken);
+
+    const malformedEmail = await app.request
+      .post('/api/auth/me/email-change')
+      .set(bearer)
+      .send({ email: 'not-an-email' });
+    expectError(malformedEmail, 400, 'VALIDATION_ERROR');
+
+    const malformedCode = await app.request
+      .post('/api/auth/me/email-change/verify')
+      .set(bearer)
+      .send({ code: '12ab' });
+    expectError(malformedCode, 400, 'VALIDATION_ERROR');
+
+    await app.request
+      .post('/api/auth/me/email-change')
+      .set(bearer)
+      .send({ email: 'cooldown-new@example.com' })
+      .expect(202);
+
+    const tooSoon = await app.request
+      .post('/api/auth/me/email-change')
+      .set(bearer)
+      .send({ email: 'cooldown-other@example.com' });
+    expectError(tooSoon, 429, 'RATE_LIMITED');
+    expect(Number(tooSoon.headers['retry-after'])).toBeGreaterThan(0);
+  });
+
+  it('rejects expired codes and leaves the old email unchanged', async () => {
+    const user = await auth.createUser({ email: 'expired-change@example.com' });
+    const tokens = await auth.mintTokens(user);
+    const bearer = auth.bearerHeader(tokens.accessToken);
+
+    await app.request
+      .post('/api/auth/me/email-change')
+      .set(bearer)
+      .send({ email: 'expired-new@example.com' })
+      .expect(202);
+
+    await app.pool.query(
+      "UPDATE email_change_requests SET expires_at = now() - interval '1 second' WHERE user_id = $1",
+      [user.id],
+    );
+
+    const expired = await app.request
+      .post('/api/auth/me/email-change/verify')
+      .set(bearer)
+      .send({ code: await auth.waitForEmailChangeCode('expired-new@example.com') });
+    expectError(expired, 400, 'OTP_EXPIRED');
+
+    const me = await app.request.get('/api/auth/me').set(bearer).expect(200);
+    expect((me.body.data as MeBody).email).toBe(user.email);
+  });
+
+  it('requires a bearer token on both endpoints', async () => {
+    const request = await app.request
+      .post('/api/auth/me/email-change')
+      .send({ email: 'anonymous@example.com' });
+    expectError(request, 401, 'UNAUTHORIZED');
+
+    const verify = await app.request
+      .post('/api/auth/me/email-change/verify')
+      .send({ code: '123456' });
+    expectError(verify, 401, 'UNAUTHORIZED');
+  });
+});

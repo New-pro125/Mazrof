@@ -118,6 +118,8 @@ docs in a deployed environment. The runtime registry rejects duplicate
 | `POST`   | `/api/auth/logout-all`             | Revoke every device for the account              |
 | `GET`    | `/api/auth/me`                     | Return the authenticated user                    |
 | `PATCH`  | `/api/auth/me`                     | Update the authenticated user's profile          |
+| `POST`   | `/api/auth/me/email-change`        | Request a verified email change                  |
+| `POST`   | `/api/auth/me/email-change/verify` | Commit the pending email with a 6-digit code     |
 | `GET`    | `/api/auth/me/privacy`             | Return the caller's privacy settings             |
 | `PATCH`  | `/api/auth/me/privacy`             | Update the caller's privacy settings             |
 | `GET`    | `/api/auth/me/storage-preferences` | Return the caller's storage preferences          |
@@ -164,6 +166,25 @@ value and `null` clears a nullable field. An empty payload is rejected with
 
 `phone` is informational and **not verified** yet; SMS verification and avatar
 uploads arrive in later phases, so treat the stored number as untrusted.
+
+### Email change
+
+`POST /api/auth/me/email-change` accepts `{ "email": "new@example.com" }` and
+returns `202`. The address is trimmed and lowercased; the current email stays
+active until verification. A 6-digit code is sent to the **new** address and
+stored only as an Argon2 hash. Requesting an address already used by any account
+(including the current one) returns `409 CONFLICT`, and a second request inside
+`EMAIL_VERIFICATION_RESEND_COOLDOWN_SECONDS` returns `429 RATE_LIMITED` with a
+`Retry-After` header. `GET /api/auth/me` includes `pendingEmail`, the normalized
+pending address or `null` when no change is pending.
+
+`POST /api/auth/me/email-change/verify` accepts `{ "code": "123456" }` and
+returns `204`. A correct, unexpired code replaces the email, marks it verified,
+bumps the session version, and revokes every refresh token for the account, so
+the client must sign in again. Wrong codes return `400 OTP_INVALID` up to
+`EMAIL_VERIFICATION_MAX_ATTEMPTS`, expired or replayed requests return
+`400 OTP_EXPIRED`, and malformed bodies return `400 VALIDATION_ERROR`. Both
+endpoints require bearer authentication.
 
 ### Privacy settings and blocking
 

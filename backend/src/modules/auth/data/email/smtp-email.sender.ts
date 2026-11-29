@@ -58,4 +58,19 @@ export class SmtpEmailSender implements EmailSender {
 
     this.logger.info({ email }, 'Email verification code sent');
   }
+
+  async sendEmailChangeCode(email: string, code: string, expiresAt: Date): Promise<void> {
+    await this.transporter.sendMail({
+      from: this.config.smtp.from,
+      to: email,
+      subject: 'Confirm your new email address',
+      text: [
+        `Your email-change code is: ${code}`,
+        '',
+        `It expires at ${expiresAt.toISOString()}.`,
+        'If you did not request an email change, you can ignore this email.',
+      ].join('\n'),
+    });
+    this.logger.info({ email }, 'Email-change code sent');
+  }
 }

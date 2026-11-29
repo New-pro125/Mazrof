@@ -104,6 +104,24 @@ export class AuthFixture {
     }
   }
 
+  async waitForEmailChangeCode(email: string, timeoutMs = 5000): Promise<string> {
+    const deadline = Date.now() + timeoutMs;
+
+    for (;;) {
+      const code = this.emails.emailChangeCodeFor(email);
+
+      if (code) {
+        return code;
+      }
+
+      if (Date.now() >= deadline) {
+        throw new Error(`Timed out waiting for an email-change code for ${email}`);
+      }
+
+      await new Promise((resolve) => setTimeout(resolve, 20));
+    }
+  }
+
   linkOAuth(profile: OAuthProfile): Promise<UserRecord> {
     if (profile.email === null) {
       throw new Error('linkOAuth requires a verified email');

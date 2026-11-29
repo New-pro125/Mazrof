@@ -36,4 +36,17 @@ export class LogEmailSender implements EmailSender {
 
     return Promise.resolve();
   }
+
+  sendEmailChangeCode(email: string, code: string, expiresAt: Date): Promise<void> {
+    this.logger.warn(
+      {
+        email,
+        code: this.config.nodeEnv === 'production' ? '[redacted]' : code,
+        expiresAt: expiresAt.toISOString(),
+      },
+      'SMTP is not configured; email-change code was not emailed',
+    );
+
+    return Promise.resolve();
+  }
 }

@@ -22,6 +22,7 @@ import { Argon2PasswordHasher } from '@/modules/auth/data/argon2-password.hasher
 import { DisabledCaptchaVerifier } from '@/modules/auth/data/disabled-captcha.verifier.js';
 import { LogEmailSender } from '@/modules/auth/data/email/log-email.sender.js';
 import { SmtpEmailSender } from '@/modules/auth/data/email/smtp-email.sender.js';
+import { PostgresEmailChangeRepository } from '@/modules/auth/data/postgres-email-change.repository.js';
 import { PostgresEmailVerificationRepository } from '@/modules/auth/data/postgres-email-verification.repository.js';
 import { PostgresMfaRepository } from '@/modules/auth/data/postgres-mfa.repository.js';
 import { PostgresOAuthAccountRepository } from '@/modules/auth/data/postgres-oauth-account.repository.js';
@@ -40,12 +41,14 @@ import { AuthService } from '@/modules/auth/logic/auth.service.js';
 import { AuthPrincipalStore } from '@/modules/auth/logic/auth-principal.store.js';
 import { BlockService } from '@/modules/auth/logic/block.service.js';
 import { CaptchaService } from '@/modules/auth/logic/captcha.service.js';
+import { EmailChangeService } from '@/modules/auth/logic/email-change.service.js';
 import { EmailVerificationService } from '@/modules/auth/logic/email-verification.service.js';
 import { MfaService } from '@/modules/auth/logic/mfa.service.js';
 import { OAuthLoginService } from '@/modules/auth/logic/oauth-login.service.js';
 import { PasswordResetService } from '@/modules/auth/logic/password-reset.service.js';
 import type { CaptchaVerifier } from '@/modules/auth/logic/ports/captcha.verifier.js';
 import type { EmailSender } from '@/modules/auth/logic/ports/email.sender.js';
+import type { EmailChangeRepository } from '@/modules/auth/logic/ports/email-change.repository.js';
 import type { EmailVerificationRepository } from '@/modules/auth/logic/ports/email-verification.repository.js';
 import type { MfaRepository } from '@/modules/auth/logic/ports/mfa.repository.js';
 import type { MfaSecretCipher } from '@/modules/auth/logic/ports/mfa-secret.cipher.js';
@@ -67,6 +70,7 @@ import { TokenService } from '@/modules/auth/logic/token.service.js';
 import { TotpService } from '@/modules/auth/logic/totp.service.js';
 import { AuthController } from '@/modules/auth/web/auth.controller.js';
 import { BlockController } from '@/modules/auth/web/block.controller.js';
+import { EmailChangeController } from '@/modules/auth/web/email-change.controller.js';
 import { EmailVerificationController } from '@/modules/auth/web/email-verification.controller.js';
 import { MfaController } from '@/modules/auth/web/mfa.controller.js';
 import { OAuthController } from '@/modules/auth/web/oauth.controller.js';
@@ -124,6 +128,9 @@ export class AuthContainer extends Container {
       .inSingletonScope();
     this.bind<EmailVerificationRepository>(AUTH_TYPES.EmailVerificationRepository)
       .to(PostgresEmailVerificationRepository)
+      .inSingletonScope();
+    this.bind<EmailChangeRepository>(AUTH_TYPES.EmailChangeRepository)
+      .to(PostgresEmailChangeRepository)
       .inSingletonScope();
     this.bind<MfaRepository>(AUTH_TYPES.MfaRepository).to(PostgresMfaRepository).inSingletonScope();
     this.bind<RefreshTokenRepository>(AUTH_TYPES.RefreshTokenRepository)
@@ -191,6 +198,9 @@ export class AuthContainer extends Container {
       .inSingletonScope();
     this.bind<EmailVerificationService>(AUTH_TYPES.EmailVerificationService)
       .to(EmailVerificationService)
+      .inSingletonScope();
+    this.bind<EmailChangeService>(AUTH_TYPES.EmailChangeService)
+      .to(EmailChangeService)
       .inSingletonScope();
     this.bind<CaptchaService>(AUTH_TYPES.CaptchaService).to(CaptchaService).inSingletonScope();
     this.bind<OAuthLoginService>(AUTH_TYPES.OAuthLoginService)
@@ -265,6 +275,9 @@ export class AuthContainer extends Container {
     this.bind<BlockController>(AUTH_TYPES.BlockController).to(BlockController);
     this.bind<StoragePreferenceController>(AUTH_TYPES.StoragePreferenceController)
       .to(StoragePreferenceController)
+      .inSingletonScope();
+    this.bind<EmailChangeController>(AUTH_TYPES.EmailChangeController)
+      .to(EmailChangeController)
       .inSingletonScope();
 
     this.bind<OAuthRouter>(AUTH_TYPES.OAuthRouter).to(OAuthRouter).inSingletonScope();

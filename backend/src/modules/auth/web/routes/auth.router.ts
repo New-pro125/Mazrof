@@ -12,6 +12,7 @@ import type { AuthController } from '@/modules/auth/web/auth.controller.js';
 import type { BlockController } from '@/modules/auth/web/block.controller.js';
 import { authContracts, tokenContracts } from '@/modules/auth/web/dto/auth.openapi.js';
 import { settingsContracts } from '@/modules/auth/web/dto/settings.openapi.js';
+import type { EmailChangeController } from '@/modules/auth/web/email-change.controller.js';
 import type { EmailVerificationController } from '@/modules/auth/web/email-verification.controller.js';
 import type { MfaController } from '@/modules/auth/web/mfa.controller.js';
 import type { PasswordResetController } from '@/modules/auth/web/password-reset.controller.js';
@@ -152,6 +153,30 @@ export class AuthRouter {
         return req.container
           .get<StoragePreferenceController>(AUTH_TYPES.StoragePreferenceController)
           .update(req, res, next);
+      },
+    );
+
+    this.routes.post(
+      '/me/email-change',
+      settingsContracts.requestEmailChange,
+      this.requireAuth.handle,
+      this.profileLimiter.handle,
+      (req, res, next) => {
+        return req.container
+          .get<EmailChangeController>(AUTH_TYPES.EmailChangeController)
+          .request(req, res, next);
+      },
+    );
+
+    this.routes.post(
+      '/me/email-change/verify',
+      settingsContracts.verifyEmailChange,
+      this.requireAuth.handle,
+      this.profileLimiter.handle,
+      (req, res, next) => {
+        return req.container
+          .get<EmailChangeController>(AUTH_TYPES.EmailChangeController)
+          .verify(req, res, next);
       },
     );
 

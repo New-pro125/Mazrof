@@ -14,6 +14,7 @@ export class CapturingEmailSender implements EmailSender {
 
   private readonly otps = new Map<string, string>();
   private readonly verificationCodes = new Map<string, string>();
+  private readonly emailChangeCodes = new Map<string, string>();
 
   sendOtp(email: string, otp: string): Promise<void> {
     this.otps.set(email, otp);
@@ -37,8 +38,18 @@ export class CapturingEmailSender implements EmailSender {
     return this.otps.get(email);
   }
 
+  sendEmailChangeCode(email: string, code: string, _expiresAt: Date): Promise<void> {
+    this.emailChangeCodes.set(email, code);
+
+    return Promise.resolve();
+  }
+
   verificationCodeFor(email: string): string | undefined {
     return this.verificationCodes.get(email);
+  }
+
+  emailChangeCodeFor(email: string): string | undefined {
+    return this.emailChangeCodes.get(email);
   }
 
   clear(): void {
@@ -46,5 +57,6 @@ export class CapturingEmailSender implements EmailSender {
     this.verificationSendAttempts = 0;
     this.otps.clear();
     this.verificationCodes.clear();
+    this.emailChangeCodes.clear();
   }
 }

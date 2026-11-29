@@ -108,23 +108,25 @@ docs in a deployed environment. The runtime registry rejects duplicate
 
 ### Token authentication
 
-| Method   | Path                          | Description                                      |
-| -------- | ----------------------------- | ------------------------------------------------ |
-| `POST`   | `/api/auth/register`          | Create a user and receive the initial token pair |
-| `POST`   | `/api/auth/login`             | Authenticate and receive a token pair            |
-| `POST`   | `/api/auth/token/refresh`     | Rotate the refresh token and receive a new pair  |
-| `POST`   | `/api/auth/token/grant`       | Exchange an OAuth grant code for a token pair    |
-| `POST`   | `/api/auth/logout`            | Revoke the calling device's tokens               |
-| `POST`   | `/api/auth/logout-all`        | Revoke every device for the account              |
-| `GET`    | `/api/auth/me`                | Return the authenticated user                    |
-| `PATCH`  | `/api/auth/me`                | Update the authenticated user's profile          |
-| `GET`    | `/api/auth/me/privacy`        | Return the caller's privacy settings             |
-| `PATCH`  | `/api/auth/me/privacy`        | Update the caller's privacy settings             |
-| `GET`    | `/api/auth/me/blocks`         | List the users the caller has blocked            |
-| `POST`   | `/api/auth/me/blocks`         | Block a user                                     |
-| `DELETE` | `/api/auth/me/blocks/:userId` | Unblock a user                                   |
-| `GET`    | `/api/auth/sessions`          | List active refresh-token sessions               |
-| `DELETE` | `/api/auth/sessions/:id`      | Revoke one session                               |
+| Method   | Path                               | Description                                      |
+| -------- | ---------------------------------- | ------------------------------------------------ |
+| `POST`   | `/api/auth/register`               | Create a user and receive the initial token pair |
+| `POST`   | `/api/auth/login`                  | Authenticate and receive a token pair            |
+| `POST`   | `/api/auth/token/refresh`          | Rotate the refresh token and receive a new pair  |
+| `POST`   | `/api/auth/token/grant`            | Exchange an OAuth grant code for a token pair    |
+| `POST`   | `/api/auth/logout`                 | Revoke the calling device's tokens               |
+| `POST`   | `/api/auth/logout-all`             | Revoke every device for the account              |
+| `GET`    | `/api/auth/me`                     | Return the authenticated user                    |
+| `PATCH`  | `/api/auth/me`                     | Update the authenticated user's profile          |
+| `GET`    | `/api/auth/me/privacy`             | Return the caller's privacy settings             |
+| `PATCH`  | `/api/auth/me/privacy`             | Update the caller's privacy settings             |
+| `GET`    | `/api/auth/me/storage-preferences` | Return the caller's storage preferences          |
+| `PATCH`  | `/api/auth/me/storage-preferences` | Update the caller's storage preferences          |
+| `GET`    | `/api/auth/me/blocks`              | List the users the caller has blocked            |
+| `POST`   | `/api/auth/me/blocks`              | Block a user                                     |
+| `DELETE` | `/api/auth/me/blocks/:userId`      | Unblock a user                                   |
+| `GET`    | `/api/auth/sessions`               | List active refresh-token sessions               |
+| `DELETE` | `/api/auth/sessions/:id`           | Revoke one session                               |
 
 Successful authentication returns `{ user, tokens }` where `tokens` is
 `{ accessToken, refreshToken, tokenType, expiresIn, refreshExpiresAt }`.
@@ -182,6 +184,22 @@ keep their stored value and an empty payload is rejected with
 contact graph exists. `storiesVisibility` is enforced by the stories endpoints
 below; the remaining settings are **stored but not yet enforced** and are
 honored by messaging and search in later phases.
+
+### Storage preferences
+
+`GET /api/auth/me/storage-preferences` returns the caller's upload limits.
+Accounts that have never changed them receive the defaults (50 and 50) without
+a row being created; the first write creates one.
+
+| Field                   | Rules         | Default |
+| ----------------------- | ------------- | ------- |
+| `autoDownloadSizeLimit` | Integer 1-500 | `50`    |
+| `maxLimitFileSize`      | Integer 1-500 | `50`    |
+
+`PATCH /api/auth/me/storage-preferences` accepts either field, or both;
+omitted fields keep their stored value. Values outside 1-500 and empty
+payloads are rejected with `400 VALIDATION_ERROR`. These limits are stored for
+clients to apply and are **not yet enforced** by the upload pipeline.
 
 Blocking is directional and idempotent. `POST /api/auth/me/blocks` with
 `{ "userId": "..." }` returns `204`; repeating it is a no-op, blocking yourself

@@ -11,12 +11,14 @@ import { AUTH_TYPES } from '@/modules/auth/auth.types.js';
 import type { AuthController } from '@/modules/auth/web/auth.controller.js';
 import type { BlockController } from '@/modules/auth/web/block.controller.js';
 import { authContracts, tokenContracts } from '@/modules/auth/web/dto/auth.openapi.js';
+import { settingsContracts } from '@/modules/auth/web/dto/settings.openapi.js';
 import type { EmailVerificationController } from '@/modules/auth/web/email-verification.controller.js';
 import type { MfaController } from '@/modules/auth/web/mfa.controller.js';
 import type { PasswordResetController } from '@/modules/auth/web/password-reset.controller.js';
 import type { PrivacyController } from '@/modules/auth/web/privacy.controller.js';
 import type { ProfileController } from '@/modules/auth/web/profile.controller.js';
 import type { OAuthRouter } from '@/modules/auth/web/routes/oauth.router.js';
+import type { StoragePreferenceController } from '@/modules/auth/web/storage-preference.controller.js';
 import type { TokenController } from '@/modules/auth/web/token.controller.js';
 
 @injectable()
@@ -126,6 +128,29 @@ export class AuthRouter {
       (req, res, next) => {
         return req.container
           .get<PrivacyController>(AUTH_TYPES.PrivacyController)
+          .update(req, res, next);
+      },
+    );
+
+    this.routes.get(
+      '/me/storage-preferences',
+      settingsContracts.getStoragePreferences,
+      this.requireAuth.handle,
+      (req, res, next) => {
+        return req.container
+          .get<StoragePreferenceController>(AUTH_TYPES.StoragePreferenceController)
+          .get(req, res, next);
+      },
+    );
+
+    this.routes.patch(
+      '/me/storage-preferences',
+      settingsContracts.updateStoragePreferences,
+      this.requireAuth.handle,
+      this.profileLimiter.handle,
+      (req, res, next) => {
+        return req.container
+          .get<StoragePreferenceController>(AUTH_TYPES.StoragePreferenceController)
           .update(req, res, next);
       },
     );

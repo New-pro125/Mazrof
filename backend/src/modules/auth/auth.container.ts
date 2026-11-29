@@ -27,6 +27,7 @@ import { PostgresMfaRepository } from '@/modules/auth/data/postgres-mfa.reposito
 import { PostgresOAuthAccountRepository } from '@/modules/auth/data/postgres-oauth-account.repository.js';
 import { PostgresPasswordResetRepository } from '@/modules/auth/data/postgres-password-reset.repository.js';
 import { PostgresRefreshTokenRepository } from '@/modules/auth/data/postgres-refresh-token.repository.js';
+import { PostgresStoragePreferenceRepository } from '@/modules/auth/data/postgres-storage-preference.repository.js';
 import { PostgresUserRepository } from '@/modules/auth/data/postgres-user.repository.js';
 import { PostgresUserBlockRepository } from '@/modules/auth/data/postgres-user-block.repository.js';
 import { PostgresUserPrivacyRepository } from '@/modules/auth/data/postgres-user-privacy.repository.js';
@@ -54,12 +55,14 @@ import type { OAuthStateStore } from '@/modules/auth/logic/ports/oauth-state.sto
 import type { PasswordHasher } from '@/modules/auth/logic/ports/password.hasher.js';
 import type { PasswordResetRepository } from '@/modules/auth/logic/ports/password-reset.repository.js';
 import type { RefreshTokenRepository } from '@/modules/auth/logic/ports/refresh-token.repository.js';
+import type { StoragePreferenceRepository } from '@/modules/auth/logic/ports/storage-preference.repository.js';
 import type { UserRepository } from '@/modules/auth/logic/ports/user.repository.js';
 import type { UserBlockRepository } from '@/modules/auth/logic/ports/user-block.repository.js';
 import type { UserPrivacyRepository } from '@/modules/auth/logic/ports/user-privacy.repository.js';
 import { PrivacyService } from '@/modules/auth/logic/privacy.service.js';
 import { ProfileService } from '@/modules/auth/logic/profile.service.js';
 import { ReadReceiptPreferenceService } from '@/modules/auth/logic/read-receipt-preference.service.js';
+import { StoragePreferenceService } from '@/modules/auth/logic/storage-preference.service.js';
 import { TokenService } from '@/modules/auth/logic/token.service.js';
 import { TotpService } from '@/modules/auth/logic/totp.service.js';
 import { AuthController } from '@/modules/auth/web/auth.controller.js';
@@ -81,6 +84,7 @@ import { PrivacyController } from '@/modules/auth/web/privacy.controller.js';
 import { ProfileController } from '@/modules/auth/web/profile.controller.js';
 import { AuthRouter } from '@/modules/auth/web/routes/auth.router.js';
 import { OAuthRouter } from '@/modules/auth/web/routes/oauth.router.js';
+import { StoragePreferenceController } from '@/modules/auth/web/storage-preference.controller.js';
 import { TokenController } from '@/modules/auth/web/token.controller.js';
 
 export class AuthContainer extends Container {
@@ -127,6 +131,12 @@ export class AuthContainer extends Container {
       .inSingletonScope();
     this.bind<UserPrivacyRepository>(AUTH_TYPES.UserPrivacyRepository)
       .to(PostgresUserPrivacyRepository)
+      .inSingletonScope();
+    this.bind<StoragePreferenceRepository>(AUTH_TYPES.StoragePreferenceRepository)
+      .to(PostgresStoragePreferenceRepository)
+      .inSingletonScope();
+    this.bind<StoragePreferenceService>(AUTH_TYPES.StoragePreferenceService)
+      .to(StoragePreferenceService)
       .inSingletonScope();
     this.bind<ReadReceiptPreferenceService>(AUTH_TYPES.ReadReceiptPreferenceService)
       .to(ReadReceiptPreferenceService)
@@ -253,6 +263,9 @@ export class AuthContainer extends Container {
     this.bind<ProfileController>(AUTH_TYPES.ProfileController).to(ProfileController);
     this.bind<PrivacyController>(AUTH_TYPES.PrivacyController).to(PrivacyController);
     this.bind<BlockController>(AUTH_TYPES.BlockController).to(BlockController);
+    this.bind<StoragePreferenceController>(AUTH_TYPES.StoragePreferenceController)
+      .to(StoragePreferenceController)
+      .inSingletonScope();
 
     this.bind<OAuthRouter>(AUTH_TYPES.OAuthRouter).to(OAuthRouter).inSingletonScope();
     this.bind<AuthRouter>(AUTH_TYPES.AuthRouter).to(AuthRouter).inSingletonScope();

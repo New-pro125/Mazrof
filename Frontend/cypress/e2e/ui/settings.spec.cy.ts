@@ -28,7 +28,6 @@ describe("Personal Settings", () => {
       const values = Array.from($radios, (radio) => radio.getAttribute("value"));
       expect([...new Set(values)].sort()).to.deep.equal(["everyone", "nobody"]);
     });
-    cy.get('[role="radio"][value="contacts"]').should("not.exist");
   });
 
   it("persists both storage limits through the preferences form", () => {

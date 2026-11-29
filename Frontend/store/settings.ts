@@ -7,4 +7,4 @@ const useSettings = create<UserSettings>((set) => ({
   setSettings: (newSettings) => set({ settings: newSettings }),
 }));
 export { useSettings };
-export { useSettingsPageType, useWhoCanAttributes } from "@/features/settings/client/ui-state";
+export { useSettingsPageType, useWhoCanAttributes } from "@/features/settings";

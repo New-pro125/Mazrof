@@ -4,8 +4,8 @@ import React, { useCallback, useEffect } from "react";
 import { Unlock } from "lucide-react";
 import { useRouter } from "next/navigation";
 
+import { useSettingsPageType } from "@/features/settings";
 import { getBlockedUsers, unBlockUser } from "@/services/User";
-import { useSettingsPageType } from "@/store/settings";
 import { useBlockUsers } from "@/store/user";
 import { genericResponse, failResponse, successResponse } from "@/types/api";
 import { BlockUser, BlockListResponse } from "@/types/user";

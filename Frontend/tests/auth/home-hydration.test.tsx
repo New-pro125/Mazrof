@@ -14,7 +14,7 @@ jest.mock("@/components/Chats/ChatRoom", () => () => null);
 jest.mock("@/components/Chats/Message/MessageLoading", () => () => null);
 jest.mock("@/components/Contacts/ContactsSideBar", () => () => null);
 jest.mock("@/components/GlobalSearch/GlobalSearchSideBar", () => () => null);
-jest.mock("@/components/Settings/Settings", () => () => null);
+jest.mock("@/features/settings", () => ({ SettingsContainer: () => null }));
 jest.mock("@/components/SideBar/SideBar", () => () => null);
 
 describe("home hydration", () => {

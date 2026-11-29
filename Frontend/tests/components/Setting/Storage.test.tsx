@@ -1,67 +1,65 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { useRouter } from "next/navigation";
 
-import Storage from "@/components/Settings/Storage";
-import { updateProfile } from "@/services/Settings";
-import { useSettings, useSettingsPageType } from "@/store/settings";
+import type { StoragePreferences } from "@/features/settings/domain/settings";
+import { StorageSettings } from "@/features/settings/ui/components/storage-settings";
 
-jest.mock("../../../store/settings", () => ({
-  useSettingsPageType: jest.fn(),
-  useSettings: jest.fn(),
-}));
+const storage: StoragePreferences = { autoDownloadSizeLimit: 50, maxLimitFileSize: 50 };
 
-jest.mock("../../../services/Settings", () => ({
-  updateProfile: jest.fn(),
-}));
+describe("StorageSettings", () => {
+  it("renders labeled range inputs bounded between 1 and 500", () => {
+    render(<StorageSettings storage={storage} onSave={jest.fn()} />);
 
-jest.mock("next/navigation", () => ({
-  useRouter: jest.fn(),
-}));
+    const download = screen.getByLabelText("Max Media Size Auto Download");
+    const upload = screen.getByLabelText("Max Media Size Upload");
 
-describe("Storage Component", () => {
-  const mockSetSettings = jest.fn();
-  const mockRouterPush = jest.fn();
-  beforeAll(() => {
-    global.ResizeObserver = jest.fn().mockImplementation(() => ({
-      observe: jest.fn(),
-      unobserve: jest.fn(),
-      disconnect: jest.fn(),
-    }));
-  });
-  beforeEach(() => {
-    (useSettingsPageType as unknown as jest.Mock).mockReturnValue({
-      settingPageName: "Storage",
-    });
-
-    (useSettings as unknown as jest.Mock).mockReturnValue({
-      settings: { autoDownloadSizeLimit: 50, maxLimitFileSize: 50 },
-      setSettings: mockSetSettings,
-    });
-
-    (useRouter as jest.Mock).mockReturnValue({
-      push: mockRouterPush,
-    });
-
-    // Clear mocks before each test
-    jest.clearAllMocks();
+    expect(download).toHaveAttribute("type", "range");
+    expect(download).toHaveAttribute("min", "1");
+    expect(download).toHaveAttribute("max", "500");
+    expect(upload).toHaveAttribute("type", "range");
+    expect(upload).toHaveAttribute("min", "1");
+    expect(upload).toHaveAttribute("max", "500");
   });
 
-  it("renders the component with correct initial values", () => {
-    render(<Storage />);
+  it("saves only the preference that changed", async () => {
+    const onSave = jest.fn();
+    render(<StorageSettings storage={storage} onSave={onSave} />);
 
-    expect(screen.getByText(/Max Media Size Auto Download/)).toBeInTheDocument();
-    expect(screen.getByText(/Max Media Size Upload/)).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText("Max Media Size Auto Download"), {
+      target: { value: "120" },
+    });
+    await userEvent.click(screen.getByRole("button", { name: /save/i }));
+
+    expect(onSave).toHaveBeenCalledWith({ autoDownloadSizeLimit: 120 });
   });
-  it("redirects to login if response status is fail with 401", async () => {
-    const mockResponse = { status: "fail", error: { statusCode: 401 } };
-    (updateProfile as jest.Mock).mockResolvedValueOnce(mockResponse);
 
-    render(<Storage />);
+  it("keeps unsaved values when the container reports a failed save", async () => {
+    const onSave = jest.fn();
+    const view = render(<StorageSettings storage={storage} onSave={onSave} status="error" />);
 
-    const saveButton = screen.getByRole("button", { name: /Save/i });
-    await userEvent.click(saveButton);
+    const download = screen.getByLabelText("Max Media Size Auto Download");
+    fireEvent.change(download, { target: { value: "120" } });
+    await userEvent.click(screen.getByRole("button", { name: /save/i }));
 
-    await waitFor(() => expect(mockRouterPush).toHaveBeenCalledWith("/login"));
+    expect(onSave).toHaveBeenCalledWith({ autoDownloadSizeLimit: 120 });
+    expect(screen.getByLabelText("Max Media Size Auto Download")).toHaveValue("120");
+
+    view.rerender(
+      <StorageSettings
+        storage={{ ...storage, autoDownloadSizeLimit: 120 }}
+        onSave={onSave}
+        status="saved"
+      />,
+    );
+    expect(screen.getByLabelText("Max Media Size Auto Download")).toHaveValue("120");
+  });
+
+  it("shows the submit state supplied by the container", () => {
+    const view = render(<StorageSettings storage={storage} onSave={jest.fn()} status="saving" />);
+
+    expect(screen.getByRole("status")).toHaveTextContent("Saving");
+
+    view.rerender(<StorageSettings storage={storage} onSave={jest.fn()} status="saved" />);
+    expect(screen.getByRole("status")).toHaveTextContent("Saved");
   });
 });

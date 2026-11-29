@@ -1,116 +1,51 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { useRouter } from "next/navigation";
 
-import { RadioGroupDemo } from "@/components/Settings/RadioComponent";
-import { updateProfile } from "@/services/Settings";
-import { useWhoCanAttributes, useSettings } from "@/store/settings";
+import type { PrivacySettings } from "@/features/settings/domain/settings";
+import { PrivacyOptions } from "@/features/settings/ui/components/privacy-options";
 
-jest.mock("next/navigation", () => ({
-  useRouter: jest.fn(),
-}));
+const privacy: PrivacySettings = {
+  profilePhotoVisibility: "everyone",
+  lastSeenVisibility: "everyone",
+  storiesVisibility: "everyone",
+  readReceiptsEnabled: true,
+};
 
-jest.mock("../../../store/settings", () => ({
-  useWhoCanAttributes: jest.fn(),
-  useSettings: jest.fn(),
-}));
+describe("PrivacyOptions", () => {
+  it("offers exactly everyone and nobody for each visibility setting", () => {
+    render(<PrivacyOptions privacy={privacy} onUpdate={jest.fn()} />);
 
-jest.mock("../../../services/Settings", () => ({
-  updateProfile: jest.fn(),
-}));
-
-describe("RadioGroupDemo Component", () => {
-  const mockRouter = { push: jest.fn() };
-  const mockSetWhoCanAttributes = jest.fn();
-  const mockSetSettings = jest.fn();
-
-  beforeEach(() => {
-    (useRouter as jest.Mock).mockReturnValue(mockRouter);
-    (useWhoCanAttributes as unknown as jest.Mock).mockReturnValue({
-      attribute: {
-        privacyName: "storyVisibility",
-        value: "everyone",
-      },
-      setWhoCanAttributes: mockSetWhoCanAttributes,
-    });
-    (useSettings as unknown as jest.Mock).mockReturnValue({
-      setSettings: mockSetSettings,
-    });
+    expect(screen.getAllByLabelText("Everyone")).toHaveLength(3);
+    expect(screen.getAllByLabelText("Nobody")).toHaveLength(3);
+    expect(screen.getAllByRole("radio")).toHaveLength(6);
+    expect(screen.queryByText(/contacts/i)).not.toBeInTheDocument();
+    expect(screen.getByLabelText("Read receipts")).toBeChecked();
   });
 
-  afterEach(() => {
-    jest.clearAllMocks();
+  it("sends only the changed visibility preference", async () => {
+    const onUpdate = jest.fn();
+    render(<PrivacyOptions privacy={privacy} onUpdate={onUpdate} />);
+
+    await userEvent.click(screen.getAllByLabelText("Nobody")[2]);
+
+    expect(onUpdate).toHaveBeenCalledWith({ storiesVisibility: "nobody" });
   });
 
-  it("renders radio buttons correctly when attribute is present", () => {
-    render(<RadioGroupDemo />);
-    expect(screen.getByLabelText("Everyone")).toBeInTheDocument();
-    expect(screen.getByLabelText("Contacts")).toBeInTheDocument();
-    expect(screen.getByLabelText("Nobody")).toBeInTheDocument();
+  it("sends read receipts as a boolean partial update", async () => {
+    const onUpdate = jest.fn();
+    render(<PrivacyOptions privacy={privacy} onUpdate={onUpdate} />);
+
+    await userEvent.click(screen.getByLabelText("Read receipts"));
+
+    expect(onUpdate).toHaveBeenCalledWith({ readReceiptsEnabled: false });
   });
 
-  it("displays 'Loading...' when attribute is null", () => {
-    (useWhoCanAttributes as unknown as jest.Mock).mockReturnValue({
-      attribute: null,
-      setWhoCanAttributes: mockSetWhoCanAttributes,
-    });
+  it("shows the submit state supplied by the container", () => {
+    const view = render(<PrivacyOptions privacy={privacy} onUpdate={jest.fn()} status="saving" />);
 
-    render(<RadioGroupDemo />);
-    expect(screen.getByText("Loading...")).toBeInTheDocument();
-  });
+    expect(screen.getByRole("status")).toHaveTextContent("Saving");
 
-  it("updates settings and calls setWhoCanAttributes on success", async () => {
-    (updateProfile as jest.Mock).mockResolvedValueOnce({
-      status: "success",
-      data: { updatedUser: { storyVisibility: "contacts" } },
-    });
-
-    render(<RadioGroupDemo />);
-    const contactsRadio = screen.getByLabelText("Contacts");
-
-    await userEvent.click(contactsRadio);
-
-    await waitFor(() => {
-      expect(mockSetWhoCanAttributes).toHaveBeenCalledWith({
-        privacyName: "storyVisibility",
-        value: "contacts",
-      });
-    });
-
-    expect(mockSetSettings).toHaveBeenCalledWith({
-      storyVisibility: "contacts",
-    });
-  });
-
-  it("redirects to '/login' on 401 or 404 error", async () => {
-    (updateProfile as jest.Mock).mockResolvedValueOnce({
-      status: "fail",
-      error: { statusCode: 401 },
-    });
-
-    render(<RadioGroupDemo />);
-    const nobodyRadio = screen.getByLabelText("Nobody");
-
-    await userEvent.click(nobodyRadio);
-
-    await waitFor(() => {
-      expect(mockRouter.push).toHaveBeenCalledWith("/login");
-    });
-  });
-
-  it("redirects to 'Error' on other errors", async () => {
-    (updateProfile as jest.Mock).mockResolvedValueOnce({
-      status: "fail",
-      error: { statusCode: 500 },
-    });
-
-    render(<RadioGroupDemo />);
-    const nobodyRadio = screen.getByLabelText("Nobody");
-
-    await userEvent.click(nobodyRadio);
-
-    await waitFor(() => {
-      expect(mockRouter.push).toHaveBeenCalledWith("Error");
-    });
+    view.rerender(<PrivacyOptions privacy={privacy} onUpdate={jest.fn()} status="error" />);
+    expect(screen.getByRole("status")).toHaveTextContent("Could not save");
   });
 });

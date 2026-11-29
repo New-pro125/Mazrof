@@ -1,4 +1,4 @@
-import { and, desc, eq, isNull, lt, sql } from 'drizzle-orm';
+import { and, desc, eq, gt, isNull, lt, sql } from 'drizzle-orm';
 import { inject, injectable } from 'inversify';
 import { CORE_TYPES } from '@/core/container/core.types.js';
 import { PostgresErrorInspector } from '@/core/database/database.error-inspector.js';
@@ -21,7 +21,13 @@ export class PostgresEmailChangeRepository implements EmailChangeRepository {
     const [row] = await this.db
       .select()
       .from(emailChangeRequests)
-      .where(and(eq(emailChangeRequests.userId, userId), isNull(emailChangeRequests.consumedAt)))
+      .where(
+        and(
+          eq(emailChangeRequests.userId, userId),
+          isNull(emailChangeRequests.consumedAt),
+          gt(emailChangeRequests.expiresAt, new Date()),
+        ),
+      )
       .orderBy(desc(emailChangeRequests.createdAt))
       .limit(1);
     return row ?? null;

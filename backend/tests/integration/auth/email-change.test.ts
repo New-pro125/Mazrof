@@ -177,6 +177,39 @@ describe('email change', () => {
     expect((me.body.data as MeBody).email).toBe(user.email);
   });
 
+  it('does not expose an expired unconsumed request as pendingEmail', async () => {
+    const user = await auth.createUser({ email: 'expired-pending@example.com' });
+    const tokens = await auth.mintTokens(user);
+    const bearer = auth.bearerHeader(tokens.accessToken);
+
+    await app.request
+      .post('/api/auth/me/email-change')
+      .set(bearer)
+      .send({ email: 'expired-pending-new@example.com' })
+      .expect(202);
+    const code = await auth.waitForEmailChangeCode('expired-pending-new@example.com');
+
+    await app.pool.query(
+      "UPDATE email_change_requests SET expires_at = now() - interval '1 second' WHERE user_id = $1",
+      [user.id],
+    );
+    const state = await app.pool.query<{ consumed_at: Date | null }>(
+      'SELECT consumed_at FROM email_change_requests WHERE user_id = $1',
+      [user.id],
+    );
+    expect(state.rows[0]?.consumed_at).toBeNull();
+
+    const me = await app.request.get('/api/auth/me').set(bearer).expect(200);
+    expect((me.body.data as MeBody).email).toBe(user.email);
+    expect((me.body.data as MeBody).pendingEmail).toBeNull();
+
+    const expired = await app.request
+      .post('/api/auth/me/email-change/verify')
+      .set(bearer)
+      .send({ code });
+    expectError(expired, 400, 'OTP_EXPIRED');
+  });
+
   it('requires a bearer token on both endpoints', async () => {
     const request = await app.request
       .post('/api/auth/me/email-change')

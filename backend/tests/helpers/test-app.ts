@@ -38,6 +38,7 @@ export class TestApp {
         chat_members,
         group_invites,
         chats,
+        email_change_requests,
         email_verification_codes,
         media_objects,
         notification_outbox,
@@ -53,6 +54,7 @@ export class TestApp {
         stories,
         user_blocks,
         user_privacy_settings,
+        user_storage_preferences,
         e2ee_prekeys,
         e2ee_devices,
         users

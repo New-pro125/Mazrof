@@ -300,3 +300,60 @@ export const emailVerificationCodes = pgTable(
     ),
   ],
 );
+
+/**
+ * Client-side upload preferences. Kept out of `users` because PrincipalStore
+ * loads that row on every authenticated request.
+ */
+export const userStoragePreferences = pgTable(
+  'user_storage_preferences',
+  {
+    userId: uuid('user_id')
+      .primaryKey()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    autoDownloadSizeLimit: integer('auto_download_size_limit').notNull().default(50),
+    maxLimitFileSize: integer('max_limit_file_size').notNull().default(50),
+    ...timestamps,
+  },
+  (table) => [
+    check(
+      'user_storage_preferences_auto_download_size_limit_check',
+      sql`${table.autoDownloadSizeLimit} between 1 and 500`,
+    ),
+    check(
+      'user_storage_preferences_max_limit_file_size_check',
+      sql`${table.maxLimitFileSize} between 1 and 500`,
+    ),
+  ],
+);
+
+/** Pending, OTP-protected email changes. Current email is untouched until verify. */
+export const emailChangeRequests = pgTable(
+  'email_change_requests',
+  {
+    id: uuid('id').primaryKey().default(sql`uuidv7()`),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    email: text('email').notNull(),
+    codeHash: text('code_hash').notNull(),
+    expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+    attempts: integer('attempts').notNull().default(0),
+    consumedAt: timestamp('consumed_at', { withTimezone: true }),
+    requestedIp: text('requested_ip'),
+    ...timestamps,
+  },
+  (table) => [
+    check('email_change_requests_attempts_nonnegative', sql`${table.attempts} >= 0`),
+    uniqueIndex('email_change_requests_user_id_active_unique')
+      .on(table.userId)
+      .where(sql`${table.consumedAt} is null`),
+    uniqueIndex('email_change_requests_email_active_unique')
+      .on(table.email)
+      .where(sql`${table.consumedAt} is null`),
+    index('email_change_requests_user_id_created_at_index').on(
+      table.userId,
+      table.createdAt.desc(),
+    ),
+  ],
+);

@@ -204,6 +204,13 @@
       "when": 1795542925644,
       "tag": "0028_jittery_santa_claus",
       "breakpoints": true
+    },
+    {
+      "idx": 29,
+      "version": "7",
+      "when": 1795943630936,
+      "tag": "0029_naive_supernaut",
+      "breakpoints": true
     }
   ]
 }

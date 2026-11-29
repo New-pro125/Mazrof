@@ -6,6 +6,8 @@ export const AUTH_TYPES = {
   MfaRepository: Symbol.for('Auth.MfaRepository'),
   RefreshTokenRepository: Symbol.for('Auth.RefreshTokenRepository'),
   UserPrivacyRepository: Symbol.for('Auth.UserPrivacyRepository'),
+  StoragePreferenceRepository: Symbol.for('Auth.StoragePreferenceRepository'),
+  EmailChangeRepository: Symbol.for('Auth.EmailChangeRepository'),
   ReadReceiptPreferenceService: Symbol.for('Auth.ReadReceiptPreferenceService'),
   UserBlockRepository: Symbol.for('Auth.UserBlockRepository'),
   OAuthGrantStore: Symbol.for('Auth.OAuthGrantStore'),
@@ -29,6 +31,9 @@ export const AUTH_TYPES = {
   BlockService: Symbol.for('Auth.BlockService'),
   PrincipalStore: Symbol.for('Auth.PrincipalStore'),
   TokenGenerator: Symbol.for('Auth.TokenGenerator'),
+  StoragePreferenceService: Symbol.for('Auth.StoragePreferenceService'),
+  EmailChangeService: Symbol.for('Auth.EmailChangeService'),
+  AvatarService: Symbol.for('Auth.AvatarService'),
 
   AuthRateLimiter: Symbol.for('Auth.AuthRateLimiter'),
   ProfileRateLimiter: Symbol.for('Auth.ProfileRateLimiter'),
@@ -41,6 +46,9 @@ export const AUTH_TYPES = {
   ProfileController: Symbol.for('Auth.ProfileController'),
   PrivacyController: Symbol.for('Auth.PrivacyController'),
   BlockController: Symbol.for('Auth.BlockController'),
+  StoragePreferenceController: Symbol.for('Auth.StoragePreferenceController'),
+  EmailChangeController: Symbol.for('Auth.EmailChangeController'),
+  AvatarController: Symbol.for('Auth.AvatarController'),
   OAuthRouter: Symbol.for('Auth.OAuthRouter'),
   AuthRouter: Symbol.for('Auth.AuthRouter'),
 

@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { AuthFixture } from '../../fixtures/auth.fixture.js';
+import { expectError } from '../../helpers/assertions.js';
 import { TestApp } from '../../helpers/test-app.js';
 
 describe('storage preferences', () => {
@@ -48,5 +49,11 @@ describe('storage preferences', () => {
       .send({ maxLimitFileSize: 501 })
       .expect(400);
     await app.request.patch('/api/auth/me/storage-preferences').set(bearer).send({}).expect(400);
+  });
+
+  it('requires authentication for GET', async () => {
+    const res = await app.request.get('/api/auth/me/storage-preferences');
+
+    expectError(res, 401, 'UNAUTHORIZED');
   });
 });

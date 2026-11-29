@@ -24,6 +24,7 @@ export interface UserRepository {
   findByEmail(email: string): Promise<UserRecord | null>;
   create(input: CreateUserInput): Promise<UserRecord>;
   updateProfile(id: string, input: UpdateProfileInput): Promise<UserRecord | null>;
+  updateAvatar(id: string, avatarKey: string | null): Promise<UserRecord | null>;
   updateLoginFailure(
     id: string,
     attempts: number,

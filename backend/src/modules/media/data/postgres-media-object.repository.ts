@@ -104,6 +104,19 @@ export class PostgresMediaObjectRepository implements MediaObjectRepository {
     }
   }
 
+  async findReadyByObjectKey(objectKey: string): Promise<MediaObjectRecord | null> {
+    try {
+      const [row] = await this.db
+        .select(mediaObjectSelection)
+        .from(mediaObjects)
+        .where(and(eq(mediaObjects.objectKey, objectKey), eq(mediaObjects.status, 'ready')))
+        .limit(1);
+      return row ? this.mapper.toRecord(row) : null;
+    } catch (error) {
+      throw new PersistenceException('Failed to read media object', { cause: error });
+    }
+  }
+
   transitionToReady(
     id: string,
     ownerUserId: string,

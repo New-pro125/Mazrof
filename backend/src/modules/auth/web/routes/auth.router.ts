@@ -9,6 +9,7 @@ import type { OpenApiRegistry } from '@/core/http/openapi/openapi.registry.js';
 import type { RouteContract } from '@/core/http/openapi/openapi.types.js';
 import { AUTH_TYPES } from '@/modules/auth/auth.types.js';
 import type { AuthController } from '@/modules/auth/web/auth.controller.js';
+import type { AvatarController } from '@/modules/auth/web/avatar.controller.js';
 import type { BlockController } from '@/modules/auth/web/block.controller.js';
 import { authContracts, tokenContracts } from '@/modules/auth/web/dto/auth.openapi.js';
 import { settingsContracts } from '@/modules/auth/web/dto/settings.openapi.js';
@@ -107,6 +108,28 @@ export class AuthRouter {
         return req.container
           .get<ProfileController>(AUTH_TYPES.ProfileController)
           .update(req, res, next);
+      },
+    );
+
+    this.routes.post(
+      '/me/avatar',
+      settingsContracts.setAvatar,
+      this.requireAuth.handle,
+      this.profileLimiter.handle,
+      (req, res, next) => {
+        return req.container.get<AvatarController>(AUTH_TYPES.AvatarController).set(req, res, next);
+      },
+    );
+
+    this.routes.delete(
+      '/me/avatar',
+      settingsContracts.clearAvatar,
+      this.requireAuth.handle,
+      this.profileLimiter.handle,
+      (req, res, next) => {
+        return req.container
+          .get<AvatarController>(AUTH_TYPES.AvatarController)
+          .clear(req, res, next);
       },
     );
 

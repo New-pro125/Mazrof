@@ -136,6 +136,14 @@ export class MediaService {
     return this.toAsset(record);
   }
 
+  async requireReadyOwnedImage(mediaId: string, userId: string): Promise<MediaAsset> {
+    const asset = await this.requireReadyForUse(mediaId, userId);
+    if (!asset.contentType.startsWith('image/')) {
+      throw new InvalidMediaInputException('Avatar media must be an image');
+    }
+    return asset;
+  }
+
   async storeAndScan(userId: string, input: IncomingMediaUpload): Promise<MediaAsset> {
     this.assertUploadPolicy(input.contentType, input.sizeBytes);
 
@@ -206,6 +214,20 @@ export class MediaService {
       expiresAt: ticket.expiresAt,
       contentType: ticket.contentType,
       sizeBytes: ticket.sizeBytes,
+    };
+  }
+
+  async signDownloadByKey(objectKey: string): Promise<MediaDownload> {
+    const record = await this.objects.findReadyByObjectKey(objectKey);
+    if (!record) {
+      throw new MediaNotFoundException('Avatar media no longer exists');
+    }
+    const signed = await this.store.presignGet(record.objectKey, record.versionId);
+    return {
+      url: signed.url,
+      expiresAt: signed.expiresAt,
+      contentType: record.contentType,
+      sizeBytes: record.sizeBytes,
     };
   }
 
@@ -284,6 +306,7 @@ export class MediaService {
   private toAsset(record: MediaObjectRecord): MediaAsset {
     return {
       id: record.id,
+      objectKey: record.objectKey,
       contentType: record.contentType,
       sizeBytes: record.sizeBytes,
       sha256: record.sha256,

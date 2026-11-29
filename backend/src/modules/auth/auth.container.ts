@@ -39,6 +39,7 @@ import { TurnstileCaptchaVerifier } from '@/modules/auth/data/turnstile-captcha.
 import { AccountLockoutService } from '@/modules/auth/logic/account-lockout.service.js';
 import { AuthService } from '@/modules/auth/logic/auth.service.js';
 import { AuthPrincipalStore } from '@/modules/auth/logic/auth-principal.store.js';
+import { AvatarService } from '@/modules/auth/logic/avatar.service.js';
 import { BlockService } from '@/modules/auth/logic/block.service.js';
 import { CaptchaService } from '@/modules/auth/logic/captcha.service.js';
 import { EmailChangeService } from '@/modules/auth/logic/email-change.service.js';
@@ -69,6 +70,7 @@ import { StoragePreferenceService } from '@/modules/auth/logic/storage-preferenc
 import { TokenService } from '@/modules/auth/logic/token.service.js';
 import { TotpService } from '@/modules/auth/logic/totp.service.js';
 import { AuthController } from '@/modules/auth/web/auth.controller.js';
+import { AvatarController } from '@/modules/auth/web/avatar.controller.js';
 import { BlockController } from '@/modules/auth/web/block.controller.js';
 import { EmailChangeController } from '@/modules/auth/web/email-change.controller.js';
 import { EmailVerificationController } from '@/modules/auth/web/email-verification.controller.js';
@@ -210,6 +212,7 @@ export class AuthContainer extends Container {
     this.bind<MfaService>(AUTH_TYPES.MfaService).to(MfaService).inSingletonScope();
     this.bind<TokenService>(AUTH_TYPES.TokenService).to(TokenService).inSingletonScope();
     this.bind<ProfileService>(AUTH_TYPES.ProfileService).to(ProfileService).inSingletonScope();
+    this.bind<AvatarService>(AUTH_TYPES.AvatarService).to(AvatarService).inSingletonScope();
     this.bind<PrivacyService>(AUTH_TYPES.PrivacyService).to(PrivacyService).inSingletonScope();
     this.bind<BlockService>(AUTH_TYPES.BlockService).to(BlockService).inSingletonScope();
     this.bind<AuthPrincipalStore>(AUTH_TYPES.PrincipalStore)
@@ -278,6 +281,9 @@ export class AuthContainer extends Container {
       .inSingletonScope();
     this.bind<EmailChangeController>(AUTH_TYPES.EmailChangeController)
       .to(EmailChangeController)
+      .inSingletonScope();
+    this.bind<AvatarController>(AUTH_TYPES.AvatarController)
+      .to(AvatarController)
       .inSingletonScope();
 
     this.bind<OAuthRouter>(AUTH_TYPES.OAuthRouter).to(OAuthRouter).inSingletonScope();

@@ -64,6 +64,12 @@ class FakeRepository implements MediaObjectRepository {
     return Promise.resolve(this.record);
   }
 
+  findReadyByObjectKey(objectKey: string): Promise<MediaObjectRecord | null> {
+    return Promise.resolve(
+      this.record?.objectKey === objectKey && this.record.status === 'ready' ? this.record : null,
+    );
+  }
+
   transitionToReady(
     _id: string,
     _owner: string,

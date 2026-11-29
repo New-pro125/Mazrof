@@ -4,10 +4,12 @@ import {
   successEnvelope,
 } from '@/core/http/openapi/openapi.schemas.js';
 import type { RouteContract } from '@/core/http/openapi/openapi.types.js';
+import { setAvatarSchema } from '@/modules/auth/web/dto/avatar.schemas.js';
 import {
   requestEmailChangeSchema,
   verifyEmailChangeSchema,
 } from '@/modules/auth/web/dto/email-change.schemas.js';
+import { meDtoSchema } from '@/modules/auth/web/dto/me.schemas.js';
 import {
   storagePreferencesDtoSchema,
   updateStoragePreferencesSchema,
@@ -16,6 +18,27 @@ import {
 const bearerSecurity = [{ bearerAuth: [] }] as const;
 
 export const settingsContracts = {
+  setAvatar: {
+    operationId: 'auth.setAvatar',
+    tags: ['auth'],
+    summary: 'Set profile avatar from an owned ready image',
+    security: bearerSecurity,
+    request: { body: setAvatarSchema },
+    responses: {
+      200: { description: 'Updated profile', schema: successEnvelope(meDtoSchema) },
+      ...commonErrorResponses,
+    },
+  },
+  clearAvatar: {
+    operationId: 'auth.clearAvatar',
+    tags: ['auth'],
+    summary: 'Clear profile avatar',
+    security: bearerSecurity,
+    responses: {
+      200: { description: 'Updated profile', schema: successEnvelope(meDtoSchema) },
+      ...commonErrorResponses,
+    },
+  },
   getStoragePreferences: {
     operationId: 'auth.getStoragePreferences',
     tags: ['auth'],

@@ -8,6 +8,7 @@ import type { PrincipalReader } from '@/core/http/principal.reader.js';
 import type { ApiResponse } from '@/core/http/response/api-response.js';
 import { AUTH_TYPES } from '@/modules/auth/auth.types.js';
 import type { AuthService } from '@/modules/auth/logic/auth.service.js';
+import type { AvatarService } from '@/modules/auth/logic/avatar.service.js';
 import type { CaptchaService } from '@/modules/auth/logic/captcha.service.js';
 import type { EmailVerificationService } from '@/modules/auth/logic/email-verification.service.js';
 import type { AuthenticatedUser } from '@/modules/auth/logic/entities/authenticated-user.js';
@@ -37,6 +38,7 @@ export class AuthController {
     @inject(CORE_TYPES.Logger) private readonly logger: Logger,
     @inject(CORE_TYPES.PrincipalReader) private readonly principals: PrincipalReader,
     @inject(AUTH_TYPES.EmailChangeRepository) private readonly changes: EmailChangeRepository,
+    @inject(AUTH_TYPES.AvatarService) private readonly avatars: AvatarService,
   ) {}
 
   register: RequestHandler = async (req, res) => {
@@ -101,7 +103,8 @@ export class AuthController {
     const user = this.principals.require(req);
     try {
       const pending = await this.changes.findActive(user.id);
-      this.response.ok(res, { ...user, pendingEmail: pending?.email ?? null });
+      const signed = await this.avatars.signAvatar(user.avatarKey);
+      this.response.ok(res, { ...user, ...signed, pendingEmail: pending?.email ?? null });
     } catch (error) {
       next(error);
     }

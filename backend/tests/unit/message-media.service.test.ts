@@ -57,6 +57,7 @@ function record(overrides: Partial<MessageRecord> = {}): MessageRecord {
 
 const asset: MediaAsset = {
   id: 'media1',
+  objectKey: 'media/u1/media1.png',
   contentType: 'image/png',
   sizeBytes: 12,
   sha256: 'hash',
@@ -108,7 +109,18 @@ function setup(chatType: 'direct' | 'secret' | 'group' | 'channel' = 'direct') {
       stores.push(input.contentType);
       return Promise.resolve(asset);
     },
+    requireReadyOwnedImage: (mediaId: string) => {
+      lookups.push(mediaId);
+      return Promise.resolve(asset);
+    },
     signDownload: () =>
+      Promise.resolve({
+        url: 'https://signed',
+        expiresAt: new Date(),
+        contentType: 'image/png',
+        sizeBytes: 12,
+      }),
+    signDownloadByKey: () =>
       Promise.resolve({
         url: 'https://signed',
         expiresAt: new Date(),

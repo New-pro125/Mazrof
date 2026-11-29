@@ -118,6 +118,8 @@ docs in a deployed environment. The runtime registry rejects duplicate
 | `POST`   | `/api/auth/logout-all`             | Revoke every device for the account              |
 | `GET`    | `/api/auth/me`                     | Return the authenticated user                    |
 | `PATCH`  | `/api/auth/me`                     | Update the authenticated user's profile          |
+| `POST`   | `/api/auth/me/avatar`              | Set the avatar from an owned ready image         |
+| `DELETE` | `/api/auth/me/avatar`              | Clear the avatar                                 |
 | `POST`   | `/api/auth/me/email-change`        | Request a verified email change                  |
 | `POST`   | `/api/auth/me/email-change/verify` | Commit the pending email with a 6-digit code     |
 | `GET`    | `/api/auth/me/privacy`             | Return the caller's privacy settings             |
@@ -149,23 +151,32 @@ denylist fails open (tokens then expire by TTL) if Redis is unavailable.
 
 `PATCH /api/auth/me` updates the authenticated user's profile and returns the
 full user record. `GET /api/auth/me`, registration, login, and OAuth responses
-include the same fields.
+include the same fields. `GET /api/auth/me` and `PATCH /api/auth/me` additionally
+return `avatarUrl`, `avatarUrlExpiresAt`, and `pendingEmail`; the first two are
+short-lived signed download details refreshed on each request.
 
-| Field         | Rules                                                                            |
-| ------------- | -------------------------------------------------------------------------------- |
-| `displayName` | Screen name, 1-100 characters. Always set.                                       |
-| `username`    | Optional, unique (case-insensitive), `^[a-z][a-z0-9_]{4,31}$`, stored lowercase. |
-| `bio`         | Optional, at most 70 characters.                                                 |
-| `phone`       | Optional, unique, E.164 format such as `+15551234567`.                           |
-| `avatarKey`   | Read-only. Reserved for the media pipeline; clients cannot set it.               |
+| Field         | Rules                                                                                               |
+| ------------- | --------------------------------------------------------------------------------------------------- |
+| `displayName` | Screen name, 1-100 characters. Always set.                                                          |
+| `username`    | Optional, unique (case-insensitive), `^[a-z][a-z0-9_]{4,31}$`, stored lowercase.                    |
+| `bio`         | Optional, at most 70 characters.                                                                    |
+| `phone`       | Optional, unique, E.164 format such as `+15551234567`.                                              |
+| `avatarKey`   | Server-set from a ready owned image via `POST /api/auth/me/avatar`; clients cannot set it directly. |
 
 Send only the fields you want to change: an omitted field keeps its current
 value and `null` clears a nullable field. An empty payload is rejected with
 `400 VALIDATION_ERROR`. A username or phone that is already in use returns
 `409 CONFLICT` with a field-specific message.
 
-`phone` is informational and **not verified** yet; SMS verification and avatar
-uploads arrive in later phases, so treat the stored number as untrusted.
+`phone` is informational and **not verified** yet; SMS verification arrives in a
+later phase, so treat the stored number as untrusted.
+
+`POST /api/auth/me/avatar` accepts `{ "mediaId": "..." }` for a media object the
+caller owns that is `ready` and has an image content type. It returns the same
+enriched user DTO as `GET /api/auth/me`; foreign, pending, and non-image media
+are rejected. `DELETE /api/auth/me/avatar` clears the key and returns the same
+DTO with `avatarKey`, `avatarUrl`, and `avatarUrlExpiresAt` set to `null`. Both
+routes require bearer authentication and use the profile rate-limit bucket.
 
 ### Email change
 

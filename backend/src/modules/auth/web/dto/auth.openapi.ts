@@ -23,27 +23,16 @@ import {
   verifyOtpSchema,
 } from '@/modules/auth/web/dto/auth.schemas.js';
 import { blockUserParamsSchema, blockUserSchema } from '@/modules/auth/web/dto/block.schemas.js';
+import { authenticatedUserSchema, meDtoSchema } from '@/modules/auth/web/dto/me.schemas.js';
 import { updatePrivacySchema } from '@/modules/auth/web/dto/privacy.schemas.js';
 import { updateProfileSchema } from '@/modules/auth/web/dto/profile.schemas.js';
 
+export { authenticatedUserSchema } from '@/modules/auth/web/dto/me.schemas.js';
+
 const bearerSecurity = [{ bearerAuth: [] }] as const;
 
-export const authenticatedUserSchema = z
-  .object({
-    id: z.uuid(),
-    email: z.email(),
-    displayName: z.string(),
-    createdAt: z.iso.datetime(),
-    sessionVersion: z.number().int().min(1),
-    mfaEnabled: z.boolean(),
-    mfaEnrolledAt: z.iso.datetime().nullable(),
-    emailVerifiedAt: z.iso.datetime().nullable(),
-    username: z.string().nullable(),
-    bio: z.string().nullable(),
-    phone: z.string().nullable(),
-    avatarKey: z.string().nullable(),
-  })
-  .meta({ id: 'AuthenticatedUser' });
+const meResponse = successEnvelope(meDtoSchema, 'MeResponse');
+const updatedProfileResponse = successEnvelope(meDtoSchema, 'UpdatedProfileResponse');
 
 export const issuedTokensSchema = z
   .object({
@@ -131,7 +120,6 @@ export const blockedUserSchema = z
   })
   .meta({ id: 'BlockedUser' });
 
-const userResponse = successEnvelope(authenticatedUserSchema, 'AuthenticatedUserResponse');
 export const authenticationResponse = successEnvelope(
   authenticationResultSchema,
   'AuthenticationResultResponse',
@@ -226,7 +214,7 @@ export const authContracts = {
     summary: 'Return the authenticated user',
     security: bearerSecurity,
     responses: {
-      200: { description: 'Authenticated user', schema: userResponse },
+      200: { description: 'Authenticated user', schema: meResponse },
       ...commonErrorResponses,
     },
   },
@@ -239,7 +227,7 @@ export const authContracts = {
     security: bearerSecurity,
     request: { body: updateProfileSchema },
     responses: {
-      200: { description: 'Updated authenticated user', schema: userResponse },
+      200: { description: 'Updated authenticated user', schema: updatedProfileResponse },
       ...commonErrorResponses,
       409: conflict,
     },

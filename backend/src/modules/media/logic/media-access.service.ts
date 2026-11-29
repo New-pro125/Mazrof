@@ -16,12 +16,20 @@ export class MediaAccessService implements MediaAccess {
     return this.media.requireReadyForUse(mediaId, userId);
   }
 
+  requireReadyOwnedImage(mediaId: string, userId: string): Promise<MediaAsset> {
+    return this.media.requireReadyOwnedImage(mediaId, userId);
+  }
+
   storeAndScan(userId: string, input: IncomingMediaUpload): Promise<MediaAsset> {
     return this.media.storeAndScan(userId, input);
   }
 
   signDownload(mediaId: string): Promise<MediaDownload> {
     return this.media.signForReader(mediaId);
+  }
+
+  signDownloadByKey(objectKey: string): Promise<MediaDownload> {
+    return this.media.signDownloadByKey(objectKey);
   }
 
   releaseIfUnreferenced(mediaId: string): Promise<void> {

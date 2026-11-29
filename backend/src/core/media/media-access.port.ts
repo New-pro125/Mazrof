@@ -3,6 +3,7 @@ import type { Readable } from 'node:stream';
 /** A scanned, ready object that may be attached to a cloud message. */
 export interface MediaAsset {
   readonly id: string;
+  readonly objectKey: string;
   readonly contentType: string;
   readonly sizeBytes: number;
   readonly sha256: string | null;
@@ -27,8 +28,10 @@ export interface MediaDownload {
 /** The only media operations other modules may call. */
 export interface MediaAccess {
   requireReadyOwned(mediaId: string, userId: string): Promise<MediaAsset>;
+  requireReadyOwnedImage(mediaId: string, userId: string): Promise<MediaAsset>;
   storeAndScan(userId: string, input: IncomingMediaUpload): Promise<MediaAsset>;
   signDownload(mediaId: string): Promise<MediaDownload>;
+  signDownloadByKey(objectKey: string): Promise<MediaDownload>;
   releaseIfUnreferenced(mediaId: string): Promise<void>;
   assertDeletable(mediaId: string): Promise<void>;
 }

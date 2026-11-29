@@ -155,6 +155,22 @@ export class PostgresUserRepository implements UserRepository {
     }
   }
 
+  async updateAvatar(id: string, avatarKey: string | null): Promise<UserRecord | null> {
+    try {
+      const rows = await this.db
+        .update(users)
+        .set({ avatarKey, updatedAt: new Date() })
+        .where(eq(users.id, id))
+        .returning(userSelection);
+
+      const row = rows[0];
+
+      return row ? this.mapper.toRecord(row) : null;
+    } catch (error) {
+      throw new PersistenceException('Failed to update user avatar', { cause: error });
+    }
+  }
+
   async updateLoginFailure(
     id: string,
     attempts: number,

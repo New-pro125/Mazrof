@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
+import { useOtpStore } from "@/features/auth";
 import {
   SettingsContainer,
   SettingsProvider,
@@ -28,6 +29,15 @@ jest.mock("@/features/settings/actions/email-change", () => ({
   requestEmailChangeAction: jest.fn(),
   verifyEmailChangeAction: jest.fn(),
 }));
+jest.mock("@/features/auth", () => ({ useOtpStore: jest.fn() }));
+
+const mockOtpState = {
+  OTPContext: "",
+  email: "",
+  challengeToken: null,
+  setOTPContext: jest.fn(),
+  cleanOTPContext: jest.fn(),
+};
 
 const snapshot: SettingsSnapshot = {
   viewer: {
@@ -55,6 +65,13 @@ const snapshot: SettingsSnapshot = {
 };
 
 describe("SettingsContainer", () => {
+  beforeEach(() => {
+    (useOtpStore as unknown as jest.Mock).mockImplementation(
+      (selector?: (state: typeof mockOtpState) => unknown) =>
+        selector ? selector(mockOtpState) : mockOtpState,
+    );
+  });
+
   afterEach(() => jest.clearAllMocks());
 
   it("saves a profile change through the action and shows success", async () => {
@@ -237,6 +254,23 @@ describe("SettingsContainer", () => {
       assign.mockRestore();
       if (originalLocation) Object.defineProperty(window, "location", originalLocation);
     }
+  });
+
+  it("sets the changeEmail OTP context when the code request succeeds", async () => {
+    (requestEmailChangeAction as jest.Mock).mockResolvedValue({ ok: true, data: "Code sent" });
+
+    render(
+      <SettingsProvider initial={snapshot}>
+        <SettingsContainer />
+      </SettingsProvider>,
+    );
+
+    await userEvent.type(screen.getByLabelText("New email"), "new@example.com");
+    await userEvent.click(screen.getByRole("button", { name: /send code/i }));
+
+    await waitFor(() =>
+      expect(mockOtpState.setOTPContext).toHaveBeenCalledWith("changeEmail", "new@example.com"),
+    );
   });
 
   it("shows email-change failures in the alert without redirecting", async () => {

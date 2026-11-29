@@ -2,6 +2,7 @@
 
 import { useRef, useState } from "react";
 
+import { useOtpStore } from "@/features/auth";
 import type { ActionResult } from "@/shared/lib/action-result";
 
 import { useSettings, useSettingsActions } from "../../client/use-settings";
@@ -32,6 +33,7 @@ export function SettingsContainer() {
     requestEmailChangeAction,
     verifyEmailChangeAction,
   } = useSettingsActions();
+  const setOTPContext = useOtpStore((state) => state.setOTPContext);
   const [error, setError] = useState<string | null>(initialError);
   const [submitState, setSubmitState] = useState<SubmitState | null>(null);
   const [pendingEmail, setPendingEmail] = useState<string | null>(viewer.pendingEmail);
@@ -97,6 +99,7 @@ export function SettingsContainer() {
       return;
     }
     setPendingEmail(email);
+    setOTPContext("changeEmail", email);
   }
 
   async function verifyCode(code: string) {

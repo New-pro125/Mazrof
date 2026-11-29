@@ -6,7 +6,7 @@ import Image from "next/image";
 import { ChannelDialog } from "@/features/channels";
 import { GroupDialog } from "@/features/groups";
 
-export default function NewChatButton() {
+export function NewChatButton() {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
 
   const toggleMenu = () => {

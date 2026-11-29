@@ -1,5 +1,7 @@
 "use client";
-import React from "react";
+import { useCallback, useState } from "react";
+
+import { useRouter } from "next/navigation";
 
 import { useChatStore } from "@/features/chat";
 import { useSettingsPageType } from "@/features/settings";
@@ -12,9 +14,10 @@ import {
   ShowGlobalSearch,
 } from "@/shared/lib/shell-props";
 
-import ChatList from "./ChatsList";
-import ChatsSearchBar from "./ChatsSearchBar";
-import NewChatButton from "./NewChatButton";
+import { ChatsSearchBar } from "../components/chats-search-bar";
+import { NewChatButton } from "../components/new-chat-button";
+
+import { ChatList } from "./chats-list";
 
 type SideBarProp = {
   darkMode: DarkMode;
@@ -25,7 +28,19 @@ type SideBarProp = {
   setShowGlobalSearch: SetShowGlobalSearch;
 };
 
-function SideBar(sideBarProp: SideBarProp) {
+export function SideBar(sideBarProp: SideBarProp) {
+  const router = useRouter();
+  const [storedDarkMode] = useState<boolean>(() => {
+    if (typeof window !== "undefined") {
+      const storedMode = localStorage.getItem("darkMode");
+      return storedMode ? JSON.parse(storedMode) : false;
+    }
+    return false;
+  });
+  const navigate = useCallback((path: string) => router.push(path), [router]);
+  const persistDarkMode = useCallback((darkMode: boolean) => {
+    localStorage.setItem("darkMode", JSON.stringify(darkMode));
+  }, []);
   const hasSelectedChat = useChatStore((state) => state.selectedChatRoom !== null);
   const { settingPageName } = useSettingsPageType();
   if (settingPageName) {
@@ -38,7 +53,12 @@ function SideBar(sideBarProp: SideBarProp) {
       <div
         className={`group relative h-screen max-w-full overflow-y-hidden bg-white py-2 pl-2 dark:bg-black md:block`}
       >
-        <ChatsSearchBar {...sideBarProp} />
+        <ChatsSearchBar
+          {...sideBarProp}
+          initialDarkMode={storedDarkMode}
+          navigate={navigate}
+          persistDarkMode={persistDarkMode}
+        />
         <ChatList />
         <div className="absolute bottom-12 right-4 opacity-0 group-hover:opacity-100">
           <NewChatButton />
@@ -47,5 +67,3 @@ function SideBar(sideBarProp: SideBarProp) {
     </div>
   );
 }
-
-export default SideBar;

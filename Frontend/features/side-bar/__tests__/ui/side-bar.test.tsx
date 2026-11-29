@@ -2,20 +2,23 @@
 
 import { render, screen } from "@testing-library/react";
 
-import SideBar from "@/components/SideBar/SideBar";
 import { useChatStore, type Chat } from "@/features/chat";
 import { useSettingsPageType } from "@/features/settings";
 
+import { SideBar } from "../../ui/containers/side-bar";
+
+jest.mock("next/navigation", () => ({ useRouter: () => ({ push: jest.fn() }) }));
+
 // Mocking child components
-jest.mock("../../../components/SideBar/ChatsSearchBar", () => () => (
-  <div data-testid="chats-search-bar">Search Bar</div>
-));
-jest.mock("../../../components/SideBar/ChatsList", () => () => (
-  <div data-testid="chats-list">Chats List</div>
-));
-jest.mock("../../../components/SideBar/NewChatButton", () => () => (
-  <div data-testid="new-chat-button">New Chat Button</div>
-));
+jest.mock("../../ui/components/chats-search-bar", () => ({
+  ChatsSearchBar: () => <div data-testid="chats-search-bar">Search Bar</div>,
+}));
+jest.mock("../../ui/containers/chats-list", () => ({
+  ChatList: () => <div data-testid="chats-list">Chats List</div>,
+}));
+jest.mock("../../ui/components/new-chat-button", () => ({
+  NewChatButton: () => <div data-testid="new-chat-button">New Chat Button</div>,
+}));
 
 jest.mock("@/features/settings", () => ({
   useSettingsPageType: jest.fn(() => ({

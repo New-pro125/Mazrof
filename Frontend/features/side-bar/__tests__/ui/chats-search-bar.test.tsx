@@ -1,7 +1,5 @@
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
-import { useRouter } from "next/navigation";
 
-import ChatsSearchBar from "@/components/SideBar/ChatsSearchBar";
 import {
   SetDarkMode,
   SetShowContacts,
@@ -10,16 +8,14 @@ import {
   ShowGlobalSearch,
 } from "@/shared/lib/shell-props";
 
-// Mocking Next.js router
-jest.mock("next/navigation", () => ({
-  useRouter: jest.fn(),
-}));
+import { ChatsSearchBar } from "../../ui/components/chats-search-bar";
 
 describe("ChatsSearchBar", () => {
   const mockSetDarkMode: SetDarkMode = jest.fn();
   const mockSetShowContacts: SetShowContacts = jest.fn();
   const mockSetShowGlobalSearch: SetShowGlobalSearch = jest.fn();
-  const mockRouterPush = jest.fn();
+  const mockNavigate = jest.fn();
+  const mockPersistDarkMode = jest.fn();
 
   const sideBarProps = {
     setDarkMode: mockSetDarkMode,
@@ -27,12 +23,13 @@ describe("ChatsSearchBar", () => {
     setShowContacts: mockSetShowContacts,
     showGlobalSearch: false as ShowGlobalSearch,
     setShowGlobalSearch: mockSetShowGlobalSearch,
+    initialDarkMode: false,
+    navigate: mockNavigate,
+    persistDarkMode: mockPersistDarkMode,
   };
 
   beforeEach(() => {
-    (useRouter as jest.Mock).mockReturnValue({
-      push: mockRouterPush,
-    });
+    jest.clearAllMocks();
   });
 
   test("renders ChatsSearchBar with logo and title", () => {
@@ -40,6 +37,8 @@ describe("ChatsSearchBar", () => {
 
     expect(screen.getByAltText("App Logo")).toBeInTheDocument();
     expect(screen.getByText("Mazrof")).toBeInTheDocument();
+    expect(screen.getByPlaceholderText("Search")).toHaveAttribute("data-test", "sidebar-searchbar");
+    expect(screen.getByRole("button")).toHaveAttribute("data-test", "sidebar-menuButton");
   });
 
   test("opens and closes menu", async () => {
@@ -48,6 +47,7 @@ describe("ChatsSearchBar", () => {
     // Open menu
     fireEvent.click(screen.getByRole("button"));
     expect(screen.getByText("Settings")).toBeInTheDocument();
+    expect(screen.getByText("Settings")).toHaveAttribute("data-test", "sidebar-settings");
 
     // Close menu by clicking again
     fireEvent.click(screen.getByRole("button"));
@@ -67,7 +67,7 @@ describe("ChatsSearchBar", () => {
     // Click on the Stories menu item
     fireEvent.click(storiesItem);
 
-    expect(mockRouterPush).toHaveBeenCalledWith("/stories");
+    expect(mockNavigate).toHaveBeenCalledWith("/stories");
   });
 
   test("toggles contacts visibility when Contacts option is clicked", () => {

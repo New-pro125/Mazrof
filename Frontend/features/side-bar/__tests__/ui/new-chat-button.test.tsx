@@ -2,7 +2,7 @@
 
 import { fireEvent, render, screen } from "@testing-library/react";
 
-import NewChatButton from "@/components/SideBar/NewChatButton";
+import { NewChatButton } from "../../ui/components/new-chat-button";
 
 // Mock next/image
 jest.mock("next/image", () => ({
@@ -23,6 +23,7 @@ describe("NewChatButton Component", () => {
     const penImage = screen.getByAltText("pen image");
     expect(penImage).toBeInTheDocument();
     expect(penImage).toHaveAttribute("src", "/images/pen.gif");
+    expect(screen.getByRole("button")).toHaveAttribute("data-test", "newChatButton");
   });
 
   it("should toggle menu and display correct icons", () => {
@@ -56,7 +57,10 @@ describe("NewChatButton Component", () => {
     const menuItems = screen.getAllByRole("listitem");
     expect(menuItems).toHaveLength(3);
     expect(menuItems[0]).toHaveTextContent("New Channel");
+    expect(menuItems[0]).toHaveAttribute("data-test", "newChatButton-channel");
     expect(menuItems[1]).toHaveTextContent("New Group");
+    expect(menuItems[1]).toHaveAttribute("data-test", "newChatButton-group");
     expect(menuItems[2]).toHaveTextContent("New Message");
+    expect(menuItems[2]).toHaveAttribute("data-test", "newChatButton-message");
   });
 });

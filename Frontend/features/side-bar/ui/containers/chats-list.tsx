@@ -4,7 +4,7 @@ import { displayNameFor, isTombstone, useChatStore, useChats } from "@/features/
 import { useSession } from "@/shared/client/session";
 import { GeneratedAvatar } from "@/shared/ui/generated-avatar";
 
-const ChatList = () => {
+export function ChatList() {
   const chats = useChats();
   const session = useSession();
   const setSelectedChat = useChatStore((state) => state.setSelectedChat);
@@ -65,6 +65,4 @@ const ChatList = () => {
       })}
     </div>
   );
-};
-
-export default ChatList;
+}

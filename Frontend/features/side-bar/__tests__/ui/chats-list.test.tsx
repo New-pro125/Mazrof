@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 
-import ChatList from "@/components/SideBar/ChatsList";
+import { ChatList } from "../../ui/containers/chats-list";
 
 const setSelectedChat = jest.fn();
 

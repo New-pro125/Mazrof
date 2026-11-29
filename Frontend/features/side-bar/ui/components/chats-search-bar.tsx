@@ -2,7 +2,6 @@
 import { useEffect, useState } from "react";
 
 import Image from "next/image";
-import { useRouter } from "next/navigation";
 
 import { useSettingsPageType } from "@/features/settings";
 import {
@@ -19,24 +18,23 @@ type ChatsSearchBarProps = {
   setShowContacts: SetShowContacts;
   showGlobalSearch: ShowGlobalSearch;
   setShowGlobalSearch: SetShowGlobalSearch;
+  initialDarkMode: boolean;
+  navigate: (path: string) => void;
+  persistDarkMode: (darkMode: boolean) => void;
 };
 
-export default function ChatsSearchBar({
+export function ChatsSearchBar({
   setDarkMode,
   showContacts,
   setShowContacts,
   showGlobalSearch,
   setShowGlobalSearch,
+  initialDarkMode,
+  navigate,
+  persistDarkMode,
 }: ChatsSearchBarProps) {
-  const router = useRouter();
   const { setPageName } = useSettingsPageType();
-  const [darkMode, setDarkModeState] = useState(() => {
-    if (typeof window !== "undefined") {
-      const storedMode = localStorage.getItem("darkMode");
-      return storedMode ? JSON.parse(storedMode) : false;
-    }
-    return false;
-  });
+  const [darkMode, setDarkModeState] = useState(initialDarkMode);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
 
   function toggleMode() {
@@ -44,9 +42,9 @@ export default function ChatsSearchBar({
   }
 
   useEffect(() => {
-    localStorage.setItem("darkMode", JSON.stringify(darkMode));
+    persistDarkMode(darkMode);
     setDarkMode(darkMode); // Update parent `darkMode` if necessary
-  }, [darkMode, setDarkMode]); // Dependency on `darkMode` and `setDarkMode`
+  }, [darkMode, persistDarkMode, setDarkMode]);
 
   const toggleMenu = () => {
     setIsMenuOpen(!isMenuOpen);
@@ -79,14 +77,14 @@ export default function ChatsSearchBar({
           </h1>
         </div>
 
-        {/* <div className="relative mx-4 flex-grow">
-                    <input
-                        type="text"
-                        placeholder="Search"
-                        className="w-full rounded-full bg-[#f3f2f2] px-4 py-2 text-black focus:outline-none dark:bg-[#3E4146] dark:text-white"
-                        data-test="sidebar-searchbar"
-                    />
-                </div> */}
+        <div className="relative mx-4 flex-grow">
+          <input
+            type="text"
+            placeholder="Search"
+            className="w-full rounded-full bg-[#f3f2f2] px-4 py-2 text-black focus:outline-none dark:bg-[#3E4146] dark:text-white"
+            data-test="sidebar-searchbar"
+          />
+        </div>
 
         <div className="flex space-x-4">
           <button
@@ -144,7 +142,7 @@ export default function ChatsSearchBar({
               </li>
               <li
                 onClick={() => {
-                  router.push("/stories");
+                  navigate("/stories");
                 }}
                 className="flex cursor-pointer gap-2 rounded-xl px-4 py-2 hover:bg-[#eaeaea] dark:bg-[#201f1f] dark:hover:bg-[#2B2B2B]"
                 data-test="sidebar-stories"

@@ -17,7 +17,7 @@ jest.mock("@/app/chat-room", () => () => null);
 jest.mock("@/components/Contacts/ContactsSideBar", () => () => null);
 jest.mock("@/components/GlobalSearch/GlobalSearchSideBar", () => () => null);
 jest.mock("@/features/settings", () => ({ SettingsContainer: () => null }));
-jest.mock("@/components/SideBar/SideBar", () => () => null);
+jest.mock("@/features/side-bar", () => ({ SideBar: () => null }));
 
 describe("home hydration", () => {
   it("writes the UUID string into the legacy store unchanged (Review Focus #5)", async () => {

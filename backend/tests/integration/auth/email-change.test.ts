@@ -210,6 +210,78 @@ describe('email change', () => {
     expectError(expired, 400, 'OTP_EXPIRED');
   });
 
+  it('releases an abandoned expired email reservation for another user', async () => {
+    const first = await auth.createUser({ email: 'reservation-first@example.com' });
+    const other = await auth.createUser({ email: 'reservation-other@example.com' });
+    const firstBearer = auth.bearerHeader((await auth.mintTokens(first)).accessToken);
+    const otherBearer = auth.bearerHeader((await auth.mintTokens(other)).accessToken);
+    const target = 'reservation-target@example.com';
+
+    await app.request
+      .post('/api/auth/me/email-change')
+      .set(firstBearer)
+      .send({ email: target })
+      .expect(202);
+    await auth.waitForEmailChangeCode(target);
+
+    await app.pool.query(
+      "UPDATE email_change_requests SET expires_at = now() - interval '1 second' WHERE user_id = $1",
+      [first.id],
+    );
+    const abandoned = await app.pool.query<{ consumed_at: Date | null }>(
+      'SELECT consumed_at FROM email_change_requests WHERE user_id = $1',
+      [first.id],
+    );
+    expect(abandoned.rows[0]?.consumed_at).toBeNull();
+
+    await app.request
+      .post('/api/auth/me/email-change')
+      .set(otherBearer)
+      .send({ email: target })
+      .expect(202);
+    expect(auth.emails.emailChangeCodeFor(target)).toMatch(/^\d{6}$/);
+
+    const me = await app.request.get('/api/auth/me').set(otherBearer).expect(200);
+    expect((me.body.data as MeBody).pendingEmail).toBe(target);
+
+    const released = await app.pool.query<{ consumed_at: Date | null }>(
+      'SELECT consumed_at FROM email_change_requests WHERE user_id = $1',
+      [first.id],
+    );
+    expect(released.rows[0]?.consumed_at).not.toBeNull();
+  });
+
+  it('rejects verification when another account claimed the pending email', async () => {
+    const user = await auth.createUser({ email: 'late-duplicate@example.com' });
+    const tokens = await auth.mintTokens(user);
+    const bearer = auth.bearerHeader(tokens.accessToken);
+    const target = 'late-duplicate-new@example.com';
+
+    await app.request
+      .post('/api/auth/me/email-change')
+      .set(bearer)
+      .send({ email: target })
+      .expect(202);
+    const code = await auth.waitForEmailChangeCode(target);
+
+    const claimant = await auth.createUser({ email: target });
+
+    const verify = await app.request
+      .post('/api/auth/me/email-change/verify')
+      .set(bearer)
+      .send({ code });
+    expectError(verify, 409, 'CONFLICT');
+
+    const me = await app.request.get('/api/auth/me').set(bearer).expect(200);
+    expect((me.body.data as MeBody).email).toBe(user.email);
+
+    const claimantRow = await app.pool.query<{ email: string }>(
+      'SELECT email FROM users WHERE id = $1',
+      [claimant.id],
+    );
+    expect(claimantRow.rows[0]?.email).toBe(target);
+  });
+
   it('requires a bearer token on both endpoints', async () => {
     const request = await app.request
       .post('/api/auth/me/email-change')

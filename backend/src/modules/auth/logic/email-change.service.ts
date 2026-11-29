@@ -96,6 +96,14 @@ export class EmailChangeService {
     if (!current) {
       throw new UserNotFoundException();
     }
+    // The address was free when the code was issued; another account may have
+    // claimed it since then. Re-check before commit so the canonical domain
+    // error is returned instead of a raw users.email unique violation.
+    const owner = await this.users.findByEmail(record.email);
+    if (owner && owner.id !== userId) {
+      throw new EmailAlreadyRegisteredException('Email is already in use');
+    }
+
     const committed = await this.changes.commit(record.id, {
       email: record.email,
       verifiedAt: new Date(),

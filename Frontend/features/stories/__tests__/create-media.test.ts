@@ -215,16 +215,22 @@ describe("createMediaStoryAction", () => {
   });
 
   it("shares one in-flight upload between concurrent submissions with the same client id", async () => {
+    let putStarted!: () => void;
+    const started = new Promise<void>((resolve) => {
+      putStarted = resolve;
+    });
     let releaseUpload!: () => void;
     const gate = new Promise<void>((resolve) => {
       releaseUpload = resolve;
     });
     (putToExternalUrl as jest.Mock).mockImplementationOnce(async () => {
+      putStarted();
       await gate;
     });
     const clientId = nextClientId();
 
     const first = createMediaStoryAction({ file: mediaFile(), clientId });
+    await started;
     const second = createMediaStoryAction({ file: mediaFile(), clientId });
     releaseUpload();
 
@@ -234,5 +240,95 @@ describe("createMediaStoryAction", () => {
     ]);
     expect(backendFetch).toHaveBeenCalledTimes(2);
     expect(putToExternalUrl).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not reuse a cached story for a different user with the same client id", async () => {
+    const clientId = nextClientId();
+    (requireSession as jest.Mock).mockResolvedValueOnce({ id: "u1" });
+    (getAccessToken as jest.Mock).mockReturnValueOnce("token-u1");
+    await createMediaStoryAction({ file: mediaFile(), clientId });
+
+    const secondStory = { ...story, id: "story-2", userId: "u2" };
+    const secondTicket = { ...uploadTicket, objectKey: "stories/u2/media-2.png" };
+    (requireSession as jest.Mock).mockResolvedValueOnce({ id: "u2" });
+    (getAccessToken as jest.Mock).mockReturnValueOnce("token-u2");
+    (backendFetch as jest.Mock).mockImplementation(async (path: string) => {
+      if (path === "/api/media/uploads") return secondTicket;
+      if (path === "/api/stories") return secondStory;
+      throw new Error(`Unexpected backend path: ${path}`);
+    });
+
+    const second = await createMediaStoryAction({ file: mediaFile(), clientId });
+
+    expect(second).toEqual({ ok: true, data: secondStory });
+    expect(backendFetch).toHaveBeenCalledTimes(4);
+    expect(backendFetch).toHaveBeenNthCalledWith(
+      3,
+      "/api/media/uploads",
+      expect.objectContaining({ token: "token-u2" }),
+    );
+    expect(backendFetch).toHaveBeenNthCalledWith(
+      4,
+      "/api/stories",
+      expect.objectContaining({ token: "token-u2" }),
+    );
+  });
+
+  it("rechecks authentication before returning a cached submission", async () => {
+    const clientId = nextClientId();
+    await createMediaStoryAction({ file: mediaFile(), clientId });
+    (getAccessToken as jest.Mock).mockReturnValue(null);
+
+    const result = await createMediaStoryAction({ file: mediaFile(), clientId });
+
+    expect(result).toEqual({
+      ok: false,
+      error: { code: "UNAUTHORIZED", message: "Login again" },
+    });
+  });
+
+  it("allows a retry with the same client id after a failed upload", async () => {
+    const clientId = nextClientId();
+    (putToExternalUrl as jest.Mock).mockRejectedValueOnce(
+      new HttpError("HTTP_ERROR", "Upload failed with status 503", 503),
+    );
+
+    const failed = await createMediaStoryAction({ file: mediaFile(), clientId });
+    expect(failed.ok).toBe(false);
+    const retried = await createMediaStoryAction({ file: mediaFile(), clientId });
+
+    expect(retried).toEqual({ ok: true, data: story });
+    expect(backendFetch).toHaveBeenCalledTimes(3);
+    expect(putToExternalUrl).toHaveBeenCalledTimes(2);
+  });
+
+  it("keeps an in-flight submission when the guard's result cache fills up", async () => {
+    let putStarted!: () => void;
+    const started = new Promise<void>((resolve) => {
+      putStarted = resolve;
+    });
+    let releaseUpload!: () => void;
+    const gate = new Promise<void>((resolve) => {
+      releaseUpload = resolve;
+    });
+    (putToExternalUrl as jest.Mock).mockImplementationOnce(async () => {
+      putStarted();
+      await gate;
+    });
+    const clientId = nextClientId();
+
+    const first = createMediaStoryAction({ file: mediaFile(), clientId });
+    await started;
+    for (let index = 0; index < 200; index += 1) {
+      await createMediaStoryAction({ file: mediaFile(), clientId: `guard-fill-${index}` });
+    }
+    const second = createMediaStoryAction({ file: mediaFile(), clientId });
+    releaseUpload();
+
+    await expect(Promise.all([first, second])).resolves.toEqual([
+      { ok: true, data: story },
+      { ok: true, data: story },
+    ]);
+    expect(putToExternalUrl).toHaveBeenCalledTimes(201);
   });
 });

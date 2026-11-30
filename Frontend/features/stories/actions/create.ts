@@ -13,9 +13,13 @@ import {
 import type { Story } from "../domain/stories";
 import { createMediaStoryCommand, createStoryCommand } from "../server/commands";
 
-/** One entry per client submit intent; resolved results are reused so retries never duplicate stories. */
-const submissions = new Map<string, Promise<ActionResult<Story>>>();
-const MAX_TRACKED_SUBMISSIONS = 128;
+/**
+ * Keys include the authenticated user so one user's cached story cannot be returned to another.
+ * Only successes are cached; a failed submit may be retried with the same client id.
+ */
+const inFlightSubmissions = new Map<string, Promise<ActionResult<Story>>>();
+const completedSubmissions = new Map<string, ActionResult<Story>>();
+const MAX_TRACKED_RESULTS = 128;
 
 export async function createStoryAction(raw: unknown): Promise<ActionResult<Story>> {
   const parsed = createStoryInputSchema.safeParse(raw);
@@ -56,24 +60,43 @@ export async function createMediaStoryAction(raw: unknown): Promise<ActionResult
     };
   }
 
-  const existing = submissions.get(clientId);
-  if (existing) return existing;
+  let sessionId: string;
+  let token: string;
+  try {
+    const session = await requireSession();
+    sessionId = session.id;
+    const accessToken = getAccessToken();
+    if (!accessToken) {
+      return { ok: false, error: { code: "UNAUTHORIZED", message: "Login again" } };
+    }
+    token = accessToken;
+  } catch (error) {
+    return { ok: false, error: toActionError(error) };
+  }
+
+  const key = `${sessionId}:${clientId}`;
+  const pending = inFlightSubmissions.get(key);
+  if (pending) return pending;
+  const completed = completedSubmissions.get(key);
+  if (completed) return completed;
 
   const operation: Promise<ActionResult<Story>> = (async () => {
     try {
-      await requireSession();
-      const token = getAccessToken();
-      if (!token) return { ok: false, error: { code: "UNAUTHORIZED", message: "Login again" } };
       return { ok: true, data: await createMediaStoryCommand(token, parsed.data) };
     } catch (error) {
       return { ok: false, error: toActionError(error) };
     }
   })();
 
-  if (submissions.size >= MAX_TRACKED_SUBMISSIONS) {
-    const oldest = submissions.keys().next().value;
-    if (oldest !== undefined) submissions.delete(oldest);
+  inFlightSubmissions.set(key, operation);
+  const result = await operation;
+  inFlightSubmissions.delete(key);
+  if (result.ok) {
+    if (completedSubmissions.size >= MAX_TRACKED_RESULTS) {
+      const oldest = completedSubmissions.keys().next().value;
+      if (oldest !== undefined) completedSubmissions.delete(oldest);
+    }
+    completedSubmissions.set(key, result);
   }
-  submissions.set(clientId, operation);
-  return operation;
+  return result;
 }

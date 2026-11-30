@@ -33,6 +33,11 @@ declare namespace Cypress {
     username: string;
   }
 
+  interface AuthenticatedUser {
+    id: string;
+    email: string;
+  }
+
   type dbQueryArg = {
     entity: string;
     query: object | [object];
@@ -117,7 +122,7 @@ declare namespace Cypress {
     /**
      * Logs-in user by using API request
      */
-    loginByApi(email: string, password?: string): Chainable<Response>;
+    loginByApi(email: string, password: string): Chainable<AuthenticatedUser>;
 
     /**
      * Check successful login using user data
@@ -199,7 +204,7 @@ declare namespace Cypress {
      * Go To Personal Settings
      */
     goToSettings(): Chainable<Response>;
-    loginAndGoToSettings(): Chainable<Response>;
+    loginAndGoToSettings(): Chainable<AuthenticatedUser>;
 
     /**
      * Logs-in user by using Google UI request

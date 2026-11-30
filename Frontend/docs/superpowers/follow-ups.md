@@ -104,14 +104,17 @@ and are not duplicated here.
 | Root typecheck excludes Cypress config and uses Jest/Node types; the unused `Announcement.tsx` was deleted.                                            | `tsconfig.json`, `components/Chats/Message/Announcement.tsx`                                                                       | Resolved |
 | Build-time ESLint and TypeScript checks are enabled; auth pages now use client/Suspense boundaries correctly.                                          | `next.config.mjs`, `features/auth/ui/components/phone-number.tsx`, `app/(auth)/login/page.tsx`, `app/(auth)/verification/page.tsx` | Resolved |
 | Settings profile, privacy, blocks, devices, avatar, email change, and storage are now backend-integrated in this slice.                                  | `2026-11-29-settings-integration`; `features/settings/**`                                                                         | Resolved |
-| Cypress `loginByApi` still targets `/api/v1/auth/login`; the settings integration did not update the helper.                                              | `cypress/support/commands.ts:95-108`, `cypress/support/api.commands.ts:4-20`                                                     | Low      |
+| Cypress `loginByApi` now uses the real backend login route and installs httpOnly session cookies; the dead duplicate helper was removed.                  | `cypress/support/commands.ts`, `cypress/e2e/api/login-helper.spec.cy.ts`                                                       | Resolved |
 | README still documents json-server mocks and auth-only setup; mock fixtures remain in `services/mocks/`.                                               | `README.md:29-45`; `services/mocks/db.json`, `services/mocks/server.js`                                                            | Low      |
 | Legacy input helpers and singleton stores still consumed by upload/sticker UI.                                                                         | `utils/inputMessage.ts:20-83`; `store/inputMessage.ts:14-57`                                                                       | Medium   |
 
-Status update (2026-11-30, component-to-feature migration): component ownership, the Settings shell, Admin, Error, Contacts, Groups, Channels, SideBar,
-Voicecalls, and PersonalChats are resolved in `features/**` and `shared/ui`; the legacy `components/`, `provider/`, `store/`, and `utils/` source folders
-are removed. The Cypress `/api/v1` helper gap (row above) and the `it.only` entry at `cypress/e2e/ui/home.spec.cy.ts:163` remain open. Cypress runtime was
-not executed in the migration gates; only the static Cypress Prettier and TypeScript checks were run.
+Status update (2026-11-30, component-to-feature migration and Cypress debt fix): component ownership, the Settings shell, Admin, Error, Contacts, Groups,
+Channels, SideBar, Voicecalls, and PersonalChats are resolved in `features/**` and `shared/ui`; the legacy `components/`, `provider/`, `store/`, and
+`utils/` source folders are removed. The Cypress `/api/v1` helper gap (row above) and the `it.only` entry are resolved: `loginByApi` calls
+`POST http://localhost:4000/api/auth/login`, reads `{ success, data: { user, tokens } }`, and sets the httpOnly `access_token`/`refresh_token` cookies
+used by the app. A regression spec asserts the returned user and cookie flags. Cypress runtime was executed: the new login-helper spec passes, but the
+legacy UI specs still have 35 failures and 5 skips against the real backend (mostly old signup/social selectors and app-level server-action failures),
+so the full suite is not green.
 
 ## 6. Operator actions (outside code scope)
 

@@ -160,7 +160,7 @@ describe("Home Page", () => {
     });
   });
   context("Stories scenarios", () => {
-    it.only("", () => {
+    it("creates and displays stories", () => {
       cy.visit("/");
       cy.getBySel("sidebar-menuButton").should("be.visible").click();
       cy.getBySel("sidebar-stories").click();

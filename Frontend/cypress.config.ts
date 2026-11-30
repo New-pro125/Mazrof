@@ -19,7 +19,7 @@ export default defineConfig({
                 GoogleSocialLogin: googleSocialLogin, // listens for GoogleSocialLogin task in tests
             });
         },
-        baseUrl: "http://localhost:3001",
+        baseUrl: "http://localhost:3000",
         chromeWebSecurity: false, // allow cypress to access cross-domain URLS such as NextAuth.js login provider pages
 
         // experimentalStudio: true,

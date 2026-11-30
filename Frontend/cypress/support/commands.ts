@@ -92,29 +92,52 @@ Cypress.Commands.add("loginErrorAssertions", (errorFields) => {
   }
 });
 
+const BACKEND_LOGIN_URL = "http://localhost:4000/api/auth/login";
+const SESSION_COOKIE_DOMAIN = "localhost";
+
 Cypress.Commands.add("loginByApi", (email, password) => {
-  let user: object;
-  cy.request({
-    method: "POST",
-    url: `http://localhost:3000/api/v1/auth/login`,
-    body: {
-      email,
-      password,
-    },
-  }).then((response) => {
-    user = response.body.user;
-    window.localStorage.setItem("user", JSON.stringify(user));
-    return user;
-  });
+  return cy
+    .request({
+      method: "POST",
+      url: BACKEND_LOGIN_URL,
+      body: {
+        email,
+        password,
+      },
+    })
+    .then((response) => {
+      expect(response.status).to.equal(200);
+      expect(response.body.success).to.equal(true);
+
+      const { user, tokens } = response.body.data as {
+        user: Cypress.AuthenticatedUser;
+        tokens: { accessToken: string; refreshToken: string };
+      };
+
+      cy.setCookie("access_token", tokens.accessToken, {
+        domain: SESSION_COOKIE_DOMAIN,
+        httpOnly: true,
+        path: "/",
+        sameSite: "lax",
+      });
+      cy.setCookie("refresh_token", tokens.refreshToken, {
+        domain: SESSION_COOKIE_DOMAIN,
+        httpOnly: true,
+        path: "/",
+        sameSite: "lax",
+      });
+
+      return cy.wrap(user);
+    });
 });
 
 Cypress.Commands.add("loginAndGoToSettings", () => {
   return cy.loginByApi(userData.email.valid, userData.password.valid).then((user) => {
-    cy.wrap(user.body.data.user).as("user"); // Store the user object as an alias
+    cy.wrap(user).as("user");
     cy.visit("/");
     cy.getBySel("sidebar-menuButton").click();
     cy.getBySel("sidebar-settings").click();
-    return user.body.data.user; // Return the user object for chaining
+    return cy.wrap(user);
   });
 });
 

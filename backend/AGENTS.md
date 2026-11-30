@@ -3,6 +3,11 @@
 Instructions for AI coding agents working in this repository. Read this file
 before making changes, then read `README.md` for the public API and setup guide.
 
+This backend is **pnpm-only**. Use `pnpm install`, `pnpm add`, `pnpm remove`,
+`pnpm run <script>`, `pnpm test`, and `pnpm exec ...`. Never use `npm install`,
+`npm uninstall`, or `npx`. `pnpm-lock.yaml` is the lockfile; do not commit a
+`package-lock.json`.
+
 ## Project snapshot
 
 - Node 24, TypeScript 7.0.2, ESM (`"type": "module"`)
@@ -15,30 +20,31 @@ before making changes, then read `README.md` for the public API and setup guide.
 - Zod request validation with generated OpenAPI 3.1 and the Scalar UI
 - Pino and pino-http logging, prom-client metrics, Biome linting/formatting
 - BullMQ, S3-compatible media storage, coturn for WebRTC calls
-- Integration test suite with Vitest and Supertest; verify with `npm test` or `npm run verify`.
+- Integration test suite with Vitest and Supertest; verify with `pnpm test` or `pnpm run verify`.
 
 ## Commands
 
 ```bash
-npm ci
+pnpm install --frozen-lockfile
 docker compose up -d postgres redis minio storage-init
-npm run db:migrate
-npm run dev
+pnpm run db:migrate
+pnpm run dev
 
-npm test            # run Vitest integration tests
-npm run test:watch  # run Vitest in watch mode
-npm run typecheck   # tsc --noEmit (app + tests)
-npm run lint        # biome check
-npm run check       # biome check --write
-npm run build       # tsc + tsc-alias
-npm run verify      # typecheck + lint + deps + compose + build + start + test + deferred items
-npm run start       # run dist/src/index.js
+pnpm test              # run Vitest integration tests
+pnpm run test:watch    # run Vitest in watch mode
+pnpm run typecheck     # tsc --noEmit (app + tests)
+pnpm run lint          # biome check
+pnpm run check         # fix lint/format issues (biome check --write); use when linter shows errors
+pnpm run format        # biome format --write
+pnpm run build         # tsc + tsc-alias
+pnpm run verify        # typecheck + lint + deps + compose + build + start + test + deferred items
+pnpm run start         # run dist/src/index.js
 
-npm run db:generate # generate SQL from the Drizzle schema
-npm run db:migrate  # apply pending Drizzle migrations
-npm run db:check    # detect schema drift
-npm run db:studio   # Drizzle Studio (development only)
-npm run db:reset    # drop local schemas and rebuild from migrations
+pnpm run db:generate   # generate SQL from the Drizzle schema
+pnpm run db:migrate    # apply pending Drizzle migrations
+pnpm run db:check      # detect schema drift
+pnpm run db:studio     # Drizzle Studio (development only)
+pnpm run db:reset      # drop local schemas and rebuild from migrations
 ```
 
 Host ports: API `4000`, PostgreSQL `5434`, PgBouncer `6434`, Redis `6381`,
@@ -249,9 +255,9 @@ Drizzle ORM is the only application data-access layer.
   the query plan for every new index or hot predicate.
 - Wrap unique violations with `UniqueConstraintException` through
   `PostgresErrorInspector`; never expose raw `pg` errors to services.
-- Migrations are generated with `npm run db:generate`, reviewed as SQL, and
-  applied with `npm run db:migrate`. Never edit an applied migration; generate
-  a new one instead. `npm run db:check` detects drift and `npm run db:reset`
+- Migrations are generated with `pnpm run db:generate`, reviewed as SQL, and
+  applied with `pnpm run db:migrate`. Never edit an applied migration; generate
+  a new one instead. `pnpm run db:check` detects drift and `pnpm run db:reset`
   rebuilds a local database from scratch.
 - Drizzle Kit connects with `DATABASE_URL`; in production point it directly at
   PostgreSQL, never at PgBouncer. PgBouncer runs in transaction pooling mode,
@@ -301,7 +307,7 @@ Drizzle ORM is the only application data-access layer.
 - `MFA_ENABLED` defaults to `true`, so `MFA_ENCRYPTION_KEY` is required unless
   MFA is explicitly disabled. The key must be a base64url-encoded 32-byte value.
 - Update both `.env.example` and the README when adding configuration.
-- `npm run dev` uses `tsx`; `npm run start` runs compiled `dist`.
+- `pnpm run dev` uses `tsx`; `pnpm run start` runs compiled `dist`.
 - The database and Redis containers are not started automatically.
 - Stop any API process you start and clean up temporary test users when done.
 
@@ -309,7 +315,7 @@ Drizzle ORM is the only application data-access layer.
 
 Before reporting completion:
 
-1. Run `npm run verify` (typecheck, lint, dependency boundaries, Compose pins, build, start entry, tests, and deferred-item dispositions).
+1. Run `pnpm run verify` (typecheck, lint, dependency boundaries, Compose pins, build, start entry, tests, and deferred-item dispositions). If lint fails, run `pnpm run check` to auto-fix lint/format issues, then re-run verification.
 2. For HTTP, auth, error, or database changes, run the app and smoke-test the
    affected endpoints, including at least one success and one error path.
 3. Verify lockout headers and reset-token behavior if auth was touched.

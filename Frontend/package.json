@@ -8,6 +8,7 @@
     "start": "next start",
     "lint": "next lint --dir tests",
     "lint:full": "next lint --dir app --dir features --dir lib --dir shared --dir tests",
+    "lint:fix": "next lint --fix --dir app --dir features --dir lib --dir shared --dir tests",
     "test": "jest",
     "dev:phone": "cross-env HOST=0.0.0.0 next dev",
     "json-server": "nodemon --watch ./services/mocks/db.json --exec 'node ./services/mocks/server.js'",

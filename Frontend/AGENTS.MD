@@ -369,7 +369,7 @@ workspace. `pnpm-lock.yaml` is the only lockfile; do not commit a `package-lock.
 
 ```
 pnpm run lint          # eslint . (errors fail CI)
-pnpm run lint:fix      # autofixes import order etc.
+pnpm run lint:fix      # fix lint issues (next lint --fix); use when linter shows errors
 pnpm run typecheck     # tsc --noEmit
 pnpm run format        # prettier --write .
 pnpm run format:check  # prettier --check .

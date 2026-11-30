@@ -49,6 +49,7 @@ export function SideBar(sideBarProp: SideBarProp) {
   }
   return (
     <div
+      data-test="sidebar"
       className={`${hasSelectedChat && "hidden md:block"} sm:w-full md:w-1/3 ${settingPageName && "hidden"}`}
     >
       <div

@@ -1,5 +1,7 @@
 /// <reference types="cypress" />
 
+import userData from "../fixtures/users.json";
+
 Cypress.Commands.add("getBySel", (selector, ...args) => {
   cy.get(`[data-test=${selector}]`, ...args);
 });
@@ -39,7 +41,8 @@ Cypress.Commands.add("errorAssertions", (errorFields, rootError = false) => {
   }
 });
 
-const BACKEND_LOGIN_URL = "http://localhost:4000/api/auth/login";
+const BACKEND_API_BASE_URL = "http://localhost:4000/api";
+const BACKEND_LOGIN_URL = `${BACKEND_API_BASE_URL}/auth/login`;
 const SESSION_COOKIE_DOMAIN = "localhost";
 
 Cypress.Commands.add("loginByApi", (email, password) => {
@@ -75,5 +78,57 @@ Cypress.Commands.add("loginByApi", (email, password) => {
       });
 
       return cy.wrap(user);
+    });
+});
+
+Cypress.Commands.add("seedDirectChat", (message = "Cypress seeded message") => {
+  const peer = userData.peer;
+  const loginPeer = () =>
+    cy.request({
+      method: "POST",
+      url: BACKEND_LOGIN_URL,
+      body: { email: peer.email, password: peer.password },
+      failOnStatusCode: false,
+    });
+
+  return loginPeer()
+    .then((response) => {
+      if (response.status === 200) return cy.wrap(response);
+      return cy
+        .request({
+          method: "POST",
+          url: `${BACKEND_API_BASE_URL}/auth/register`,
+          body: { email: peer.email, displayName: "Cypress Peer", password: peer.password },
+          failOnStatusCode: false,
+        })
+        .then(() => loginPeer());
+    })
+    .then((response) => {
+      expect(response.status, "peer login").to.equal(200);
+      const peerId = (response.body as { data: { user: Cypress.AuthenticatedUser } }).data.user.id;
+
+      return cy.getCookie("access_token", { domain: SESSION_COOKIE_DOMAIN }).then((cookie) => {
+        expect(cookie, "primary access token cookie").to.not.be.null;
+        const headers = { Authorization: `Bearer ${cookie?.value}` };
+
+        return cy
+          .request({
+            method: "POST",
+            url: `${BACKEND_API_BASE_URL}/chats/`,
+            headers,
+            body: { participantId: peerId },
+          })
+          .then((chatResponse) => {
+            const chat = (chatResponse.body as { data: { id: string } }).data;
+            return cy
+              .request({
+                method: "POST",
+                url: `${BACKEND_API_BASE_URL}/chats/${chat.id}/messages`,
+                headers,
+                body: { body: message },
+              })
+              .then(() => cy.wrap<unknown>(chat));
+          });
+      });
     });
 });

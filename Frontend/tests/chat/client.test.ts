@@ -11,7 +11,7 @@ import {
 } from "@/features/chat/actions/chats";
 import { useChatStore } from "@/features/chat/client/chat-store";
 import { ChatSyncProvider } from "@/features/chat/client/chat-sync-provider";
-import { useMessages } from "@/features/chat/client/hooks";
+import { useChats, useMessages } from "@/features/chat/client/hooks";
 import { createPollingTransport, getChatSocket } from "@/features/chat/client/polling-transport";
 import { createDisconnectedTransport, getSocket, setSocketTransport } from "@/shared/client/socket";
 
@@ -56,6 +56,19 @@ const CHAT = {
   createdAt: "2026-11-28T10:00:00.000Z",
   updatedAt: "2026-11-28T10:05:00.000Z",
 };
+
+async function expectNoUnhandledRejection(run: () => void | Promise<void>): Promise<void> {
+  const reasons: unknown[] = [];
+  const onUnhandled = (reason: unknown) => reasons.push(reason);
+  process.on("unhandledRejection", onUnhandled);
+  try {
+    await run();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(reasons).toEqual([]);
+  } finally {
+    process.off("unhandledRejection", onUnhandled);
+  }
+}
 
 describe("chat client", () => {
   let view: ReturnType<typeof render> | undefined;
@@ -215,6 +228,34 @@ describe("chat client", () => {
     } finally {
       assignSpy.mockRestore();
       if (originalLocation) Object.defineProperty(window, "location", originalLocation);
+    }
+  });
+
+  it("ignores an undefined listChatsAction result", async () => {
+    (listChatsAction as jest.Mock).mockResolvedValueOnce(undefined);
+
+    await expectNoUnhandledRejection(async () => {
+      const { unmount } = renderHook(() => useChats());
+      await waitFor(() => expect(listChatsAction).toHaveBeenCalledTimes(1));
+      unmount();
+    });
+  });
+
+  it("ignores an undefined sendMessageAction result in the transport", async () => {
+    (sendMessageAction as jest.Mock).mockResolvedValueOnce(undefined);
+    const transport = createPollingTransport({ chatIntervalMs: 100000, listIntervalMs: 100000 });
+
+    try {
+      await expectNoUnhandledRejection(() => {
+        transport.emit("message:sent", {
+          chatId: CHAT_ID,
+          body: "Hello",
+          senderId: "018f4e5a-7c2b-7c3d-8a1b-2c3d4e5f6a7c",
+          clientId: "client-undefined-result",
+        });
+      });
+    } finally {
+      transport.disconnect();
     }
   });
 

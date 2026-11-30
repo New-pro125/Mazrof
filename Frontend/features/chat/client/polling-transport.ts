@@ -162,6 +162,7 @@ export function createPollingTransport(
       if (event !== "message:sent") return;
       const sent = payload as ChatSocketEvents["message:sent"];
       void sendMessageAction({ chatId: sent.chatId, body: sent.body }).then((result) => {
+        if (!result) return;
         settleSend(sent.chatId, sent.clientId, result);
       });
     },

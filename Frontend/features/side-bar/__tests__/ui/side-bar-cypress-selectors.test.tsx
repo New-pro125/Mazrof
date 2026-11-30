@@ -35,6 +35,7 @@ const shellProps = {
 
 it("keeps the Cypress-facing data-test attributes", () => {
   const { container } = render(<SideBar {...shellProps} />);
+  expect(container.querySelector('[data-test="sidebar"]')).toBeInTheDocument();
   expect(container.querySelector('[data-test="sidebar-searchbar"]')).toBeInTheDocument();
   expect(container.querySelector('[data-test="newChatButton"]')).toBeInTheDocument();
 });

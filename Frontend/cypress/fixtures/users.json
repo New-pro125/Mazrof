@@ -74,5 +74,9 @@
   "story": {
     "valid1": "this my first story",
     "valid2": "this my second story"
+  },
+  "peer": {
+    "email": "cypress-peer@example.com",
+    "password": "CypressPeer@12345"
   }
 }

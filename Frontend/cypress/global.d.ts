@@ -26,5 +26,7 @@ declare namespace Cypress {
     errorAssertions(errorFields: string[], rootError?: boolean): void;
 
     loginByApi(email: string, password: string): Chainable<AuthenticatedUser>;
+
+    seedDirectChat(message?: string): Chainable<unknown>;
   }
 }

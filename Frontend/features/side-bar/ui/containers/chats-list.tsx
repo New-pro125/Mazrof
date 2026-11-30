@@ -18,6 +18,7 @@ export function ChatList() {
         return (
           <div
             key={chat.id}
+            data-test="chatList-chat"
             className="flex cursor-pointer items-center rounded-lg bg-[#f3f3f3] p-3 shadow-sm hover:bg-[#e9e9e9] dark:bg-[#212121] dark:hover:bg-[#3b3b3b]"
             onClick={() => setSelectedChat(chat)}
           >

@@ -29,6 +29,7 @@ export function useChats(): Chat[] {
   const chats = useChatStore((state) => state.chats);
   useEffect(() => {
     void listChatsAction().then((result) => {
+      if (!result) return;
       if (result.ok) useChatStore.getState().setChats(result.data);
       else if (isUnauthorizedResult(result)) void handleChatUnauthorized();
     });

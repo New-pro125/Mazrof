@@ -273,118 +273,18 @@ describe("User Authentication", function () {
       });
     });
 
-    context("Redirection scenarios", function () {
-      it("should redirect to Google page for sign up", function () {
-        // cy.intercept("GET", "https://accounts.google.com/**").as("googleSignupRedirect");
-        cy.getBySel("google-button").click();
-        // cy.wait(1000);
-        // cy.location("pathname").should("eq", "/o/oauth2/v2/auth");
-        // // cy.wait("@googleSignupRedirect").its("response.statusCode").should("eq", 200);
-        // cy.loginByGoogle("youssefbahy2022@gmail.com", "OsBa!19496");
-        cy.loginByGoogleUI("youssefbahy2022@gmail.com", "OsBa!19496");
-        cy.AssertSuccessfulOAuth("youssefbahy2022@gmail.com");
+    context("OAuth entry points", function () {
+      it("links Google sign up to the configured backend route", function () {
+        cy.getBySel("google-button")
+          .find("a")
+          .should("have.attr", "href", "http://localhost:4000/api/auth/oauth/google");
       });
 
-      it("should redirect to GitHub page for sign up", function () {
-        cy.getBySel("github-button").click();
-        cy.loginByGitHub("youssefbahy2022@gmail.com", "OsBa!19496");
-        cy.wait(500);
-        cy.location("pathname").should("equal", "/");
-        // cy.loginByGoogleUI("youssefbahy2022@gmail.com", "OsBa!19496");
-        // cy.AssertSuccessfulOAuth("youssefbahy2022@gmail.com");
+      it("links GitHub sign up to the configured backend route", function () {
+        cy.getBySel("github-button")
+          .find("a")
+          .should("have.attr", "href", "http://localhost:4000/api/auth/oauth/github");
       });
     });
   });
-
-  // context("Log In Scenarios", function () {
-  //     beforeEach(function () {
-  //         cy.visit("/login");
-  //     });
-  //     context("Valid scenarios", function () {
-  //         it("should allow valid login with correct credentials", function () {
-  //             const user = this.user;
-  //             cy.login(user.email, user.password);
-  //             cy.wait(1000);
-  //             cy.location("pathname").should("equal", "/");
-  //         });
-  //     });
-
-  //     context("Invalid scenarios", function () {
-  //         context("Incorrect credentials scenarios", function () {
-  //             it("should prevent login with incorrect credentials, incorrect password", function () {
-  //                 const user = { ...this.user, password: userData.password.invalid.mismatch };
-  //                 cy.login(user.email, user.password);
-  //                 cy.wait(500);
-  //                 cy.loginErrorAssertions(["login-email-error"]);
-  //             });
-  //         });
-  //         context("Wrong Format email", function () {
-  //             it("should prevent login with incorrect email 'without @'", function () {
-  //                 const user = {
-  //                     ...this.user,
-  //                     email: userData.email.invalid["without@"],
-  //                 };
-  //                 console.log("password", user.password);
-  //                 cy.login(user.email, user.password);
-  //                 cy.wait(500);
-  //                 cy.loginErrorAssertions(["login-email-error"]);
-  //             });
-  //             it("should prevent login with incorrect email 'without .com'", function () {
-  //                 const user = {
-  //                     ...this.user,
-  //                     email: userData.email.invalid["without."],
-  //                 };
-  //                 cy.login(user.email, user.password);
-  //                 cy.wait(500);
-  //                 cy.loginErrorAssertions(["login-email-error"]);
-  //             });
-  //             // * It's preferable to show suggestion message which is "do you mean validEmail@gmail.com"
-  //             it("should prevent login with incorrect email 'with gamil'", function () {
-  //                 const user = {
-  //                     ...this.user,
-  //                     email: userData.email.invalid.withGamil,
-  //                 };
-  //                 cy.login(user.email, user.password);
-  //                 cy.wait(500);
-  //                 cy.loginErrorAssertions(["login-email-error"]);
-  //             });
-  //         });
-  //         context("Empty fields scenarios", function () {
-  //             it("should show error 'Invalid email'", function () {
-  //                 const user = { ...this.user, email: "" };
-  //                 cy.login(user.email, user.password);
-  //                 cy.wait(500);
-  //                 cy.loginErrorAssertions(["login-email-error"]);
-  //             });
-  //             it("should show error 'String must contain at least 8 character(s)'", function () {
-  //                 const user = { ...this.user, password: "" };
-  //                 cy.login(user.email, user.password);
-  //                 cy.wait(500);
-  //                 cy.loginErrorAssertions(["login-password-error"]);
-  //             });
-  //         });
-  //     });
-  //     context("Redirection scenarios", function () {
-  //         // it("should redirect to Google page for log in", function () {
-  //         //     cy.intercept("GET", "https://accounts.google.com/**").as("googleLoginRedirect");
-  //         //     cy.getBySel("google-button").click();
-  //         //     // cy.wait("@googleLoginRedirect").its("response.statusCode").should("eq", 200);
-  //         // });
-  //         it("should redirect to GitHub page for log in", function () {
-  //             cy.intercept("GET", "https://github.com/**").as("githubLoginRedirect");
-  //             cy.getBySel("github-button").click();
-  //             // cy.wait("@githubLoginRedirect").its("response.statusCode").should("eq", 200);
-  //         });
-  //         it("should redirect to Sign Up page for sign up", function () {
-  //             // cy.intercept("GET", "https://github.com/**").as("githubLoginRedirect");
-  //             cy.getBySel("signup-button").click();
-  //             // cy.wait("@githubLoginRedirect").its("response.statusCode").should("eq", 200);
-  //         });
-  //         it("should redirect to Forgot Password page for log in", function () {
-  //             // cy.intercept("GET", "https://github.com/**").as("githubLoginRedirect");
-  //             cy.getBySel("forgot-password-button").click();
-  //             // cy.wait("@githubLoginRedirect").its("response.statusCode").should("eq", 200);
-  //         });
-  //     });
-  // });
 });

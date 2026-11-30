@@ -3,6 +3,13 @@
 Instructions for AI coding agents (and humans) working in this repo. Read it fully before
 changing code. Rules marked **[lint]** are enforced by ESLint (`.eslintrc.cjs`) and must not
 be suppressed.
+## Skills
+- Any frontend work (Next.js / React / React Native): load `frontend-architecture`
+  before planning or coding. Layers: api-client → cache/query → logic hooks → UI.
+  Never fetch inside components.
+- Reviews: load `code-simplification`. Remove an abstraction only if it has one
+  implementation, no test seam, and no dependency-inversion role.
+- Subagents: these rules apply to you; load the skills named in your task.
 
 ## 0. Prime directives
 
@@ -355,13 +362,18 @@ follow the same import zones as the layer they sit in.
 
 ## 11. Tooling
 
+This frontend is **pnpm-only**. Use `pnpm install`, `pnpm add`, `pnpm remove`,
+`pnpm run <script>`, `pnpm test`, and `pnpm exec ...`. Never use `npm install`,
+`npm uninstall`, or `npx`: they rewrite the dependency tree and break this
+workspace. `pnpm-lock.yaml` is the only lockfile; do not commit a `package-lock.json`.
+
 ```
-npm run lint          # eslint . (errors fail CI)
-npm run lint:fix      # autofixes import order etc.
-npm run typecheck     # tsc --noEmit
-npm run format        # prettier --write .
-npm run format:check  # prettier --check .
-npm test              # jest
+pnpm run lint          # eslint . (errors fail CI)
+pnpm run lint:fix      # autofixes import order etc.
+pnpm run typecheck     # tsc --noEmit
+pnpm run format        # prettier --write .
+pnpm run format:check  # prettier --check .
+pnpm test              # jest
 ```
 
 - Prettier: `.prettierrc.json` (tailwind class sorting inside `cn`, `cva`, `clsx`, `twMerge`).
@@ -407,7 +419,7 @@ unrelated code.
 ## 13. Before you finish
 
 - [ ] New files are in the right layer (§9) and kebab-case.
-- [ ] No lint suppressions on boundary rules; `npm run lint`, `npm run typecheck`, `npm test` pass.
+- [ ] No lint suppressions on boundary rules; `pnpm run lint`, `pnpm run typecheck`, `pnpm test` pass.
 - [ ] No DTO crosses into UI, store or domain; mappers cover both directions.
 - [ ] Every `backendFetch` has an explicit cache policy; mutations invalidate tags.
 - [ ] Server files start with `import "server-only"`; actions with `"use server"`; containers with

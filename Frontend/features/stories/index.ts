@@ -11,3 +11,4 @@ export {
   parseStoryListDto,
 } from "./contract/dto";
 export type { ResolvedStoryMedia, Story, StoryFeedGroup, StoryOwner } from "./domain/stories";
+export { StoriesFeedPage } from "./ui/containers/stories-feed-page";

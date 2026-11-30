@@ -12,3 +12,4 @@ export {
 } from "./contract/dto";
 export type { ResolvedStoryMedia, Story, StoryFeedGroup, StoryOwner } from "./domain/stories";
 export { StoriesFeedPage } from "./ui/containers/stories-feed-page";
+export { StoryViewerPage } from "./ui/containers/story-viewer-page";

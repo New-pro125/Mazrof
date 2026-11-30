@@ -1,130 +1,64 @@
-import { render, screen, fireEvent } from "@testing-library/react";
+import { configure, render, screen } from "@testing-library/react";
 import { useRouter } from "next/navigation";
 
-import ViewStories from "@/app/stories/view/page"; // Adjust path to where your component is
-import { getStories } from "@/services/Stories/Stories";
+import StoriesViewPage from "@/app/stories/view/page";
+import { listStoryFeedAction } from "@/features/stories/actions/feed";
 
-// Mock the next/navigation module
-jest.mock("next/navigation", () => ({
-  useRouter: jest.fn(),
-}));
+jest.mock("next/navigation", () => ({ useRouter: jest.fn() }));
+jest.mock("@/features/stories/actions/feed", () => ({ listStoryFeedAction: jest.fn() }));
+jest.mock("@/features/stories/actions/media", () => ({ resolveStoryMediaAction: jest.fn() }));
 
-// Mock the getStories function
-jest.mock("../../../services/Stories/Stories", () => ({
-  getStories: jest.fn(),
-}));
+configure({ testIdAttribute: "data-test" });
 
-describe("ViewStories Component", () => {
-  let routerPushMock: jest.Mock;
+const owner = {
+  id: "alice",
+  username: "alice",
+  displayName: "Alice",
+  avatarUrl: null,
+};
 
-  beforeEach(() => {
-    routerPushMock = jest.fn();
-    (useRouter as jest.Mock).mockReturnValue({
-      push: routerPushMock,
-    });
-    jest.useFakeTimers(); // Enable fake timers for auto-advance test cases
-  });
-
-  afterEach(() => {
-    jest.clearAllMocks();
-    jest.clearAllTimers(); // Clean up timers after each test
-  });
-
-  it("handles the case when no stories are available", async () => {
-    (getStories as jest.Mock).mockResolvedValueOnce({
-      status: "success",
-      data: { allFriendsStories: [] },
-    });
-
-    render(<ViewStories />);
-
-    // Check if the 'No stories to display' message is shown
-    expect(screen.getByText("No stories to display.")).toBeInTheDocument();
-  });
-
-  it("navigates to next story when next button is clicked", async () => {
-    const mockStories = [
+beforeEach(() => {
+  jest.clearAllMocks();
+  (useRouter as jest.Mock).mockReturnValue({ push: jest.fn() });
+  (listStoryFeedAction as jest.Mock).mockResolvedValue({
+    ok: true,
+    data: [
       {
-        username: "john_doe",
-        photo: "https://example.com/photo.jpg",
+        owner,
         stories: [
           {
-            content: "Story 1",
-            mediaType: "photo",
-            color: "blue",
-            storyMedia: "https://example.com/image.jpg",
-          },
-          {
-            content: "Story 2",
-            mediaType: "photo",
-            color: "green",
-            storyMedia: "https://example.com/image2.jpg",
+            id: "story-1",
+            userId: "alice",
+            caption: "Hello from Alice",
+            mediaKey: null,
+            expiresAt: "2026-12-01T11:00:00.000Z",
+            createdAt: "2026-11-30T10:00:00.000Z",
           },
         ],
       },
-    ];
+    ],
+  });
+});
 
-    (getStories as jest.Mock).mockResolvedValueOnce({
-      status: "success",
-      data: { allFriendsStories: mockStories },
-    });
+describe("StoriesViewPage route", () => {
+  it("reads ownerId from search params and opens that owner's viewer", async () => {
+    render(<StoriesViewPage searchParams={{ ownerId: "alice" }} />);
 
-    render(<ViewStories />);
-
-    // Wait for the first story to render
-    await screen.findByText("Story 1");
-
-    // Click on the next button (check by class name or aria-label)
-    const nextButton = screen.getByRole("button", { name: /next/i });
-    fireEvent.click(nextButton);
-
-    // Wait for the next story to appear
-    await screen.findByText("Story 2");
-
-    expect(screen.getByText("Story 2")).toBeInTheDocument();
+    expect(await screen.findByTestId("story-viewer")).toHaveTextContent("Alice");
+    expect(screen.getByText("Hello from Alice")).toBeInTheDocument();
+    expect(listStoryFeedAction).toHaveBeenCalledTimes(1);
   });
 
-  it("navigates to previous story when previous button is clicked", async () => {
-    const mockStories = [
-      {
-        username: "john_doe",
-        photo: "https://example.com/photo.jpg",
-        stories: [
-          {
-            content: "Story 1",
-            mediaType: "photo",
-            color: "blue",
-            storyMedia: "https://example.com/image.jpg",
-          },
-          {
-            content: "Story 2",
-            mediaType: "photo",
-            color: "green",
-            storyMedia: "https://example.com/image2.jpg",
-          },
-        ],
-      },
-    ];
+  it("accepts the first ownerId when the query repeats the parameter", async () => {
+    render(<StoriesViewPage searchParams={{ ownerId: ["alice", "bob"] }} />);
 
-    (getStories as jest.Mock).mockResolvedValueOnce({
-      status: "success",
-      data: { allFriendsStories: mockStories },
-    });
+    expect(await screen.findByTestId("story-viewer")).toHaveTextContent("Alice");
+  });
 
-    render(<ViewStories />);
+  it("shows the missing-owner prompt when the route has no ownerId", () => {
+    render(<StoriesViewPage searchParams={{}} />);
 
-    // Wait for the first story to render
-    await screen.findByText("Story 1");
-
-    // Click on the next button to move to Story 2
-    const nextButton = screen.getByRole("button", { name: /next/i });
-    fireEvent.click(nextButton);
-
-    // Now click on the previous button
-    const prevButton = screen.getByRole("button", { name: /previous/i });
-    fireEvent.click(prevButton);
-
-    // Check that we're back to the first story
-    expect(screen.getByText("Story 1")).toBeInTheDocument();
+    expect(screen.getByTestId("story-viewer-missing-owner")).toBeInTheDocument();
+    expect(listStoryFeedAction).not.toHaveBeenCalled();
   });
 });

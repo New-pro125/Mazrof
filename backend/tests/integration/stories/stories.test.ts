@@ -11,6 +11,16 @@ interface StoryResponse {
   createdAt: string;
 }
 
+interface StoryFeedGroupResponse {
+  owner: {
+    id: string;
+    username: string;
+    displayName: string | null;
+    avatarUrl: string | null;
+  };
+  stories: StoryResponse[];
+}
+
 describe('Stories', () => {
   let app: TestApp;
   let auth: AuthFixture;
@@ -270,6 +280,80 @@ describe('Stories', () => {
     );
 
     expect(ownerList).toHaveLength(1);
+  });
+
+  it('returns feed groups for self and everyone-visible owners, newest owner activity first', async () => {
+    const viewer = await auth.createUser({
+      email: 'feed-viewer@example.com',
+      emailVerifiedAt: new Date(),
+    });
+    const ownerA = await auth.createUser({
+      email: 'feed-a@example.com',
+      emailVerifiedAt: new Date(),
+    });
+    const ownerB = await auth.createUser({
+      email: 'feed-b@example.com',
+      emailVerifiedAt: new Date(),
+    });
+    const viewerTokens = await auth.mintTokens(viewer);
+    const ownerATokens = await auth.mintTokens(ownerA);
+    const ownerBTokens = await auth.mintTokens(ownerB);
+
+    await app.request
+      .post('/api/stories')
+      .set(auth.bearerHeader(ownerATokens.accessToken))
+      .send({ caption: 'A old' });
+    await app.request
+      .post('/api/stories')
+      .set(auth.bearerHeader(ownerBTokens.accessToken))
+      .send({ caption: 'B new' });
+    await app.request
+      .post('/api/stories')
+      .set(auth.bearerHeader(viewerTokens.accessToken))
+      .send({ caption: 'Mine' });
+
+    const feed = expectSuccess<StoryFeedGroupResponse[]>(
+      await app.request.get('/api/stories/feed').set(auth.bearerHeader(viewerTokens.accessToken)),
+      200,
+    );
+
+    expect(feed.map((group) => group.owner.id)).toEqual([viewer.id, ownerB.id, ownerA.id]);
+    expect(feed[0]?.stories[0]?.caption).toBe('Mine');
+  });
+
+  it('omits nobody-visibility owners from feed but keeps self visible', async () => {
+    const viewer = await auth.createUser({
+      email: 'feed-private-viewer@example.com',
+      emailVerifiedAt: new Date(),
+    });
+    const owner = await auth.createUser({
+      email: 'feed-private-owner@example.com',
+      emailVerifiedAt: new Date(),
+    });
+    const viewerTokens = await auth.mintTokens(viewer);
+    const ownerTokens = await auth.mintTokens(owner);
+
+    await app.request
+      .patch('/api/auth/me/privacy')
+      .set(auth.bearerHeader(ownerTokens.accessToken))
+      .send({ storiesVisibility: 'nobody' });
+    await app.request
+      .post('/api/stories')
+      .set(auth.bearerHeader(ownerTokens.accessToken))
+      .send({ caption: 'Hidden' });
+    await app.request
+      .post('/api/stories')
+      .set(auth.bearerHeader(viewerTokens.accessToken))
+      .send({ caption: 'Visible mine' });
+
+    const feed = expectSuccess<StoryFeedGroupResponse[]>(
+      await app.request.get('/api/stories/feed').set(auth.bearerHeader(viewerTokens.accessToken)),
+      200,
+    );
+
+    expect(feed).toHaveLength(1);
+    expect(feed[0]?.owner.id).toBe(viewer.id);
+    expect(feed[0]?.stories[0]?.caption).toBe('Visible mine');
   });
 
   it('requires authentication', async () => {

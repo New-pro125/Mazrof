@@ -3,6 +3,7 @@ import type { AppConfig } from '@/core/config/app.config.js';
 import { CORE_TYPES } from '@/core/container/core.types.js';
 import { NotFoundException } from '@/core/errors/http.error.js';
 import type { UserPrivacyReader } from '@/core/privacy/user-privacy.reader.js';
+import type { StoryFeedGroup } from '@/modules/stories/logic/entities/story-feed-group.js';
 import type { StoryRecord } from '@/modules/stories/logic/entities/story-record.js';
 import type {
   CreateStoryInput,
@@ -34,6 +35,10 @@ export class StoryService {
 
   listMine(userId: string): Promise<StoryRecord[]> {
     return this.stories.listActiveByUser(userId);
+  }
+
+  listFeed(viewerId: string): Promise<StoryFeedGroup[]> {
+    return this.stories.listActiveFeedForViewer(viewerId);
   }
 
   async listForViewer(ownerId: string, viewerId: string): Promise<StoryRecord[]> {

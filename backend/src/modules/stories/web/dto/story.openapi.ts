@@ -8,6 +8,7 @@ import {
 import type { RouteContract } from '@/core/http/openapi/openapi.types.js';
 import {
   createStorySchema,
+  storyFeedGroupSchema,
   storyParamsSchema,
   userStoriesParamsSchema,
 } from '@/modules/stories/web/dto/story.schemas.js';
@@ -26,6 +27,10 @@ export const storySchema = z
 
 const storyResponse = successEnvelope(storySchema, 'StoryResponse');
 const storyListResponse = successEnvelope(z.array(storySchema), 'StoryListResponse');
+const storyFeedListResponse = successEnvelope(
+  z.array(storyFeedGroupSchema),
+  'StoryFeedListResponse',
+);
 
 /**
  * OpenAPI contracts for the stories module.
@@ -55,6 +60,18 @@ export const storyContracts = {
     security: bearerSecurity,
     responses: {
       200: { description: 'Active stories, newest first', schema: storyListResponse },
+      ...commonErrorResponses,
+    },
+  },
+  listFeed: {
+    operationId: 'stories.listFeed',
+    tags: ['Stories'],
+    summary: 'List active stories for the viewer feed',
+    description:
+      'Returns active stories grouped by owner, most recent owner activity first, with stories ordered for playback. Includes the viewer and owners whose storiesVisibility allows the viewer.',
+    security: bearerSecurity,
+    responses: {
+      200: { description: 'Active story groups', schema: storyFeedListResponse },
       ...commonErrorResponses,
     },
   },

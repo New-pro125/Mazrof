@@ -36,6 +36,13 @@ export class StoryController {
     this.response.list(res, stories);
   };
 
+  listFeed: RequestHandler = async (req, res) => {
+    const user = this.requireUser(req);
+    const feed = await this.stories.listFeed(user.id);
+
+    this.response.list(res, feed);
+  };
+
   listUser: RequestHandler = async (req, res) => {
     const user = this.requireUser(req);
     const { userId } = userStoriesParamsSchema.parse(req.params);

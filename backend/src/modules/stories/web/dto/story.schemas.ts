@@ -36,3 +36,27 @@ export const userStoriesParamsSchema = z.object({
 });
 
 export type CreateStorySchema = z.infer<typeof createStorySchema>;
+
+/** Owner display fields included with each feed group. */
+export const storyFeedOwnerSchema = z.object({
+  id: z.uuid(),
+  username: z.string(),
+  displayName: z.string().nullable(),
+  avatarUrl: z.string().nullable(),
+});
+
+/** A feed story, including its owner id for viewer playback. */
+export const storyFeedStorySchema = z.object({
+  id: z.uuid(),
+  userId: z.uuid(),
+  caption: z.string().nullable(),
+  mediaKey: z.string().nullable(),
+  expiresAt: z.iso.datetime(),
+  createdAt: z.iso.datetime(),
+});
+
+/** One owner and their active stories, ordered for playback. */
+export const storyFeedGroupSchema = z.object({
+  owner: storyFeedOwnerSchema,
+  stories: z.array(storyFeedStorySchema),
+});

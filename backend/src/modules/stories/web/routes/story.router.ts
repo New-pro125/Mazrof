@@ -46,6 +46,12 @@ export class StoryRouter {
         .listMine(req, res, next);
     });
 
+    routes.get('/feed', storyContracts.listFeed, this.requireAuth.handle, (req, res, next) => {
+      return req.container
+        .get<StoryController>(STORIES_TYPES.StoryController)
+        .listFeed(req, res, next);
+    });
+
     routes.get(
       '/users/:userId',
       storyContracts.listUser,

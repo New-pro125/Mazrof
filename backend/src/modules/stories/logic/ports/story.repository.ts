@@ -1,3 +1,4 @@
+import type { StoryFeedGroup } from '@/modules/stories/logic/entities/story-feed-group.js';
 import type { StoryRecord } from '@/modules/stories/logic/entities/story-record.js';
 
 /**
@@ -14,6 +15,15 @@ export interface StoryRepository {
 
   /** Active stories (not yet expired) for one owner, newest first. */
   listActiveByUser(userId: string): Promise<StoryRecord[]>;
+
+  /**
+   * Active stories grouped by owner for a viewer feed.
+   *
+   * Owners are most-recent-activity first; stories inside a group are ordered
+   * chronologically for playback. Only the viewer and owners whose
+   * `storiesVisibility` allows the viewer are included.
+   */
+  listActiveFeedForViewer(viewerId: string): Promise<StoryFeedGroup[]>;
 
   /**
    * Deletes a story only when it belongs to `userId`.

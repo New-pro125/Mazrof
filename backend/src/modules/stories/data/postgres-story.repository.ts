@@ -1,10 +1,15 @@
-import { and, desc, eq, gt } from 'drizzle-orm';
+import { and, asc, desc, eq, gt, or, sql } from 'drizzle-orm';
 import { inject, injectable } from 'inversify';
 import { CORE_TYPES } from '@/core/container/core.types.js';
 import type { AppDatabase } from '@/core/database/database.provider.js';
-import { stories } from '@/core/database/schema/index.js';
+import { stories, userPrivacySettings, users } from '@/core/database/schema/index.js';
 import { PersistenceException } from '@/core/errors/repository.error.js';
-import { StoryMapper, storySelection } from '@/modules/stories/data/story.mapper.js';
+import {
+  StoryMapper,
+  storyFeedSelection,
+  storySelection,
+} from '@/modules/stories/data/story.mapper.js';
+import type { StoryFeedGroup } from '@/modules/stories/logic/entities/story-feed-group.js';
 import type { StoryRecord } from '@/modules/stories/logic/entities/story-record.js';
 import type {
   CreateStoryInput,
@@ -63,6 +68,45 @@ export class PostgresStoryRepository implements StoryRepository {
       return rows.map((row) => this.mapper.toRecord(row));
     } catch (error) {
       throw new PersistenceException('Failed to list stories', { cause: error });
+    }
+  }
+
+  async listActiveFeedForViewer(viewerId: string): Promise<StoryFeedGroup[]> {
+    const now = new Date();
+    // A missing privacy row means the account never changed its defaults, so
+    // it stays visible under the column default just like PrivacyService does.
+    const visibility = sql<string>`coalesce(${userPrivacySettings.storiesVisibility}, 'everyone')`;
+
+    const activeOwners = this.db
+      .select({
+        ownerId: stories.userId,
+        lastActivityAt: sql<Date>`max(${stories.createdAt})`.as('last_activity_at'),
+      })
+      .from(stories)
+      .where(gt(stories.expiresAt, now))
+      .groupBy(stories.userId)
+      .as('active_story_owners');
+
+    try {
+      const rows = await this.db
+        .select(storyFeedSelection)
+        .from(activeOwners)
+        .innerJoin(users, eq(users.id, activeOwners.ownerId))
+        .leftJoin(userPrivacySettings, eq(userPrivacySettings.userId, users.id))
+        .innerJoin(stories, eq(stories.userId, activeOwners.ownerId))
+        .where(
+          and(gt(stories.expiresAt, now), or(eq(users.id, viewerId), eq(visibility, 'everyone'))),
+        )
+        .orderBy(
+          desc(activeOwners.lastActivityAt),
+          desc(activeOwners.ownerId),
+          asc(stories.createdAt),
+          asc(stories.id),
+        );
+
+      return this.mapper.toFeedGroups(rows);
+    } catch (error) {
+      throw new PersistenceException('Failed to list story feed', { cause: error });
     }
   }
 

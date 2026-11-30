@@ -127,3 +127,25 @@ so the full suite is not green.
 - Polling 401 handling and per-poll mark-read: fixed in `28b1e65`; dedupe/skip-optimistic follow-up in `60b4d7d` (`CL:121-129`).
 - Failed profile PATCH was ruled non-blocking: a valid password still lets the user log in; only re-registration with the same email fails (`AL:44`).
 - Backend-only rulings C1–C6, T1–T4, R1–R19 are tracked in `backend/docs/superpowers/reviews/deferred-items.json`.
+
+## 8. Cypress legacy suite fixes (2026-11-30)
+
+Status update (2026-11-30, Cypress legacy suite stabilization on `main`): the focused legacy UI stabilization plan was executed inline with TDD/runtime verification and static gates.
+
+Resolved in this slice:
+
+- Signup Cypress flows aligned with current RHF/validation behavior and stable selectors.
+- OAuth Cypress checks made deterministic (no real provider journeys/credentials).
+- Home Cypress selectors/seeding stabilized; undefined chat-result guards added in chat client/polling transport.
+- Settings email-change actions accept scalar raw or schema-shaped object payloads; settings range interaction stabilized in support/helpers.
+- Stories Cypress aligned to current `/stories` UI flow and stubs `GET/POST **/api/stories`; stories endpoints use `${publicConfig.apiBaseUrl}/api/stories`.
+
+Verification evidence (2026-11-30):
+
+- Static gates passed on final tree: `pnpm run lint`, `pnpm run typecheck`, `pnpm run lint:full`, `pnpm run typecheck:full`, `pnpm run format:check`, `pnpm exec prettier --check 'cypress/**/*.{ts,tsx}'`, `pnpm exec tsc --noEmit -p cypress/tsconfig.json`, `pnpm test --runInBand --silent` (111 suites, 527 tests), `pnpm run build`.
+- Cypress runtime: `auth.spec.cy.ts` 27/27 passing, `home.spec.cy.ts` 5/5 passing, `stories.spec.cy.ts` 2/2 passing (rerun after Redis rate-limit flush cleared environment 429 cascade). Logs: `/tmp/opencode/cypress-final.log`, `/tmp/opencode/cypress-final-rerun.log`.
+
+Remaining / explicitly deferred:
+
+- `Frontend/cypress/e2e/ui/settings.spec.cy.ts` ignored for the rest of this plan by user direction; 2 known failing tests remain unresolved (range interaction/no-change, mocked verify redirect). Full Cypress suite is **not green** until these are addressed.
+- Stories still uses the legacy client response shape and a browser fetch without bearer-token integration; it is now stubbed in Cypress and needs a real feature-slice/server-action migration before end-to-end backend verification.

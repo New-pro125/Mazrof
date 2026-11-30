@@ -1,11 +1,19 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 
-import { GetUsers, GetGroups, FilterandRemovefilter, BanandUnban } from "@/services/AdminDashboard";
+import { GetUsers, GetGroups, FilterandRemovefilter, BanandUnban } from "@/features/admin";
+import apiHandler from "@/shared/client/http";
+import { legacyServerApiPrefix } from "@/shared/config/env";
 
-import AdminDashboard from "../../../components/AdminDashboard/AdminDashboard";
+import { AdminDashboard } from "../../ui/containers/admin-dashboard";
 
 // Mocking services
-jest.mock("../../../services/AdminDashboard", () => ({
+jest.mock("@/shared/client/http", () => ({
+  ...jest.requireActual("@/shared/client/http"),
+  __esModule: true,
+  default: jest.fn(),
+}));
+jest.mock("../../client/gateway", () => ({
+  ...jest.requireActual("../../client/gateway"),
   GetUsers: jest.fn(),
   GetGroups: jest.fn(),
   FilterandRemovefilter: jest.fn(),
@@ -131,5 +139,23 @@ describe("AdminDashboard", () => {
     await waitFor(() => {
       expect(screen.getByText("Remove Filter")).toBeInTheDocument();
     });
+  });
+
+  it("keeps the legacy server prefix in the users endpoint", async () => {
+    const { GetUsers: gatewayGetUsers } = jest.requireActual(
+      "@/features/admin",
+    ) as typeof import("@/features/admin");
+    // The component cases mock the gateway; restore the real function for the URL pin.
+    (gatewayGetUsers as jest.Mock).mockImplementationOnce(
+      jest.requireActual("../../client/gateway").GetUsers,
+    );
+
+    await gatewayGetUsers();
+
+    expect(apiHandler).toHaveBeenCalledWith(
+      expect.objectContaining({
+        endpoint: `${legacyServerApiPrefix}api/v1/admins/users`,
+      }),
+    );
   });
 });

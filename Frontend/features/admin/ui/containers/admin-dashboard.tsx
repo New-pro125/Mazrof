@@ -1,23 +1,24 @@
 "use client";
 import { useEffect, useState } from "react";
 
-import { GetUsers, GetGroups, FilterandRemovefilter, BanandUnban } from "@/services/AdminDashboard";
 import { genericResponse, successResponse } from "@/shared/lib/api-response";
-import { Group, user } from "@/types/user";
 
-function AdminDashboard() {
+import { GetUsers, GetGroups, FilterandRemovefilter, BanandUnban } from "../../client/gateway";
+import type { AdminGroup, AdminUser } from "../../domain/admin";
+
+export function AdminDashboard() {
   const [selectedOption, setSelectedOption] = useState<string>("users");
-  const [groups, setGroups] = useState<Group[]>([]);
-  const [users, setUsers] = useState<user[]>([]);
+  const [groups, setGroups] = useState<AdminGroup[]>([]);
+  const [users, setUsers] = useState<AdminUser[]>([]);
 
   // Fetch users
   const fetchUsers = async () => {
     try {
-      const response: genericResponse<{ users: user[] }> = await GetUsers();
+      const response: genericResponse<{ users: AdminUser[] }> = await GetUsers();
       if (response.status === "fail") {
         console.error("Failed to fetch users");
       } else {
-        const successApiResponse = response as successResponse<{ users: user[] }>;
+        const successApiResponse = response as successResponse<{ users: AdminUser[] }>;
         setUsers(successApiResponse.data.users);
       }
     } catch (error) {
@@ -28,11 +29,11 @@ function AdminDashboard() {
   // Fetch groups
   const fetchGroups = async () => {
     try {
-      const response: genericResponse<{ groups: Group[] }> = await GetGroups();
+      const response: genericResponse<{ groups: AdminGroup[] }> = await GetGroups();
       if (response.status === "fail") {
         console.error("Failed to fetch groups");
       } else {
-        const successApiResponse = response as successResponse<{ groups: Group[] }>;
+        const successApiResponse = response as successResponse<{ groups: AdminGroup[] }>;
         setGroups(successApiResponse.data.groups || []);
       }
     } catch (error) {
@@ -109,7 +110,7 @@ function AdminDashboard() {
           {selectedOption.replace(/([A-Z])/g, " $1")}
         </h2>
         <ul className="mt-4 space-y-2">
-          {getContent().map((item: user | Group, index) => (
+          {getContent().map((item: AdminUser | AdminGroup, index) => (
             <li key={index} className="rounded-lg bg-gray-200 p-4 text-blue-900 shadow-sm">
               {selectedOption === "groups" && "community" in item ? (
                 <div className="flex justify-between">
@@ -159,5 +160,3 @@ function AdminDashboard() {
     </div>
   );
 }
-
-export default AdminDashboard;

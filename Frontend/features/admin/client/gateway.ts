@@ -1,8 +1,11 @@
 import apiHandler, { type ApiRequest } from "@/shared/client/http";
+import { legacyServerApiPrefix } from "@/shared/config/env";
 import { genericResponse } from "@/shared/lib/api-response";
-import { Group, user } from "@/types/user";
-const server = `${process.env.NEXT_SERVER_IP}api/v1`;
-export async function GetUsers(): Promise<genericResponse<{ users: user[] }>> {
+
+import type { AdminGroup, AdminUser } from "../domain/admin";
+
+const server = `${legacyServerApiPrefix}api/v1`;
+export async function GetUsers(): Promise<genericResponse<{ users: AdminUser[] }>> {
   try {
     const request: ApiRequest = {
       endpoint: `${server}/admins/users`,
@@ -19,7 +22,7 @@ export async function GetUsers(): Promise<genericResponse<{ users: user[] }>> {
     throw new Error("Failed to fetch users");
   }
 }
-export async function GetGroups(): Promise<genericResponse<{ groups: Group[] }>> {
+export async function GetGroups(): Promise<genericResponse<{ groups: AdminGroup[] }>> {
   const request: ApiRequest = {
     endpoint: `${server}/groups`,
     method: "GET",

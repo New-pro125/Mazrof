@@ -9,3 +9,5 @@ const parsed = schema.parse({
 });
 
 export const publicConfig = { apiBaseUrl: parsed.NEXT_PUBLIC_API_BASE_URL } as const;
+
+export const legacyServerApiPrefix = String(process.env.NEXT_SERVER_IP);

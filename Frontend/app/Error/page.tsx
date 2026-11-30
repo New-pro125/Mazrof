@@ -1,4 +1,4 @@
-import ErrorPage from "@/components/Error/ErrorPage";
+import { ErrorPage } from "@/features/error";
 
 const OAuthError = () => {
   return <ErrorPage message="Something went wrong " />;

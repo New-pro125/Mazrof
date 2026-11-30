@@ -1,14 +1,7 @@
 "use client";
 import Image from "next/image";
-import { useRouter } from "next/navigation";
 
-const ErrorPage = ({ message }: { message: string }) => {
-  const router = useRouter();
-
-  const handleRetry = () => {
-    router.refresh(); // Resets the state and re-fetches any server-side data
-  };
-
+export const ErrorPage = ({ message, onRetry }: { message: string; onRetry: () => void }) => {
   return (
     <div className="auth-background flex h-screen flex-col items-center justify-center text-blue-950">
       <Image
@@ -20,7 +13,7 @@ const ErrorPage = ({ message }: { message: string }) => {
       <div className="text-center">
         <h1 className="mb-7 text-2xl font-bold">{message}</h1>
         <button
-          onClick={handleRetry}
+          onClick={onRetry}
           className="cursor-pointer border-none bg-transparent text-xl text-blue-700 hover:underline"
         >
           Try again
@@ -29,5 +22,3 @@ const ErrorPage = ({ message }: { message: string }) => {
     </div>
   );
 };
-
-export default ErrorPage;

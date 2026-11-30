@@ -1,11 +1,11 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 
-import ContactsSearchBar from "@/components/GlobalSearch/ContactsSearchBar";
+import { GlobalSearchContactsSearchBar } from "@/features/global-search";
 
 describe("ContactsSearchBar deferred state", () => {
   it("renders the search controls", () => {
     render(
-      <ContactsSearchBar
+      <GlobalSearchContactsSearchBar
         showGlobalSearch={false}
         setShowGlobalSearch={jest.fn()}
         onSearch={jest.fn()}
@@ -18,7 +18,7 @@ describe("ContactsSearchBar deferred state", () => {
   it("returns empty results for any non-empty query", async () => {
     const onSearch = jest.fn();
     render(
-      <ContactsSearchBar
+      <GlobalSearchContactsSearchBar
         showGlobalSearch={false}
         setShowGlobalSearch={jest.fn()}
         onSearch={onSearch}
@@ -37,7 +37,7 @@ describe("ContactsSearchBar deferred state", () => {
 
   it("keeps the search button disabled for an empty query", () => {
     render(
-      <ContactsSearchBar
+      <GlobalSearchContactsSearchBar
         showGlobalSearch={false}
         setShowGlobalSearch={jest.fn()}
         onSearch={jest.fn()}

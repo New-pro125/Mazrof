@@ -1,6 +1,6 @@
 import { render, screen } from "@testing-library/react";
 
-import ContactsList from "@/components/Contacts/ContactsList";
+import { ContactsList } from "@/features/contacts";
 
 describe("ContactsList deferred state", () => {
   it("renders a safe empty state", () => {

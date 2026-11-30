@@ -14,8 +14,8 @@ jest.mock("@/features/chat", () => ({
 }));
 jest.mock("next/navigation", () => ({ useRouter: jest.fn(() => ({ push: jest.fn() })) }));
 jest.mock("@/app/chat-room", () => () => null);
-jest.mock("@/components/Contacts/ContactsSideBar", () => () => null);
-jest.mock("@/components/GlobalSearch/GlobalSearchSideBar", () => () => null);
+jest.mock("@/features/contacts", () => ({ ContactsSideBar: () => null }));
+jest.mock("@/features/global-search", () => ({ GlobalSearchSideBar: () => null }));
 jest.mock("@/features/settings", () => ({ SettingsContainer: () => null }));
 jest.mock("@/features/side-bar", () => ({ SideBar: () => null }));
 

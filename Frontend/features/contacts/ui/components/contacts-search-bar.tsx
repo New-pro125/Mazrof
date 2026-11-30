@@ -3,7 +3,7 @@ import Image from "next/image";
 
 import { ShowContacts, SetShowContacts } from "@/shared/lib/shell-props";
 
-export default function ContactsSearchBar({
+export function ContactsSearchBar({
   showContacts,
   setShowContacts,
 }: {

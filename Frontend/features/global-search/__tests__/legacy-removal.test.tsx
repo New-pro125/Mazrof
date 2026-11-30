@@ -1,8 +1,8 @@
 import { render, screen } from "@testing-library/react";
 
-import ContactsList from "@/components/Contacts/ContactsList";
-import GlobalSearchContactsList from "@/components/GlobalSearch/ContactsList";
 import { ChannelChats } from "@/features/channels";
+import { ContactsList } from "@/features/contacts";
+import { GlobalSearchContactsList } from "@/features/global-search";
 import { GroupChats } from "@/features/groups";
 
 jest.mock("@/features/chat", () => ({

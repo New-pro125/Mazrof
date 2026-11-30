@@ -3,10 +3,10 @@ import { useCallback, useEffect, useState } from "react";
 
 import { useRouter } from "next/navigation";
 
-import ContactsSideBar from "@/components/Contacts/ContactsSideBar";
-import GlobalSearchSideBar from "@/components/GlobalSearch/GlobalSearchSideBar";
 import { getViewerAction, useWhoAmI } from "@/features/auth";
 import { ChatSyncProvider } from "@/features/chat";
+import { ContactsSideBar } from "@/features/contacts";
+import { GlobalSearchSideBar } from "@/features/global-search";
 import { SettingsContainer } from "@/features/settings";
 import { SideBar } from "@/features/side-bar";
 import { SessionContext } from "@/shared/client/session";

@@ -1,8 +1,7 @@
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 
-import GlobalSearchSideBar from "@/components/GlobalSearch/GlobalSearchSideBar";
+import { GlobalSearchSideBar } from "@/features/global-search";
 import {
-  Contact,
   DarkMode,
   SetDarkMode,
   SetShowGlobalSearch,
@@ -10,14 +9,12 @@ import {
 } from "@/shared/lib/shell-props";
 
 // Mock ContactsList and ContactsSearchBar components
-jest.mock("../../../components/GlobalSearch/ContactsList", () => ({
-  __esModule: true,
-  default: jest.fn(() => <div>Contacts List</div>),
+jest.mock("../../ui/components/contacts-list", () => ({
+  ContactsList: () => <div>Contacts List</div>,
 }));
 
-jest.mock("../../../components/GlobalSearch/ContactsSearchBar", () => ({
-  __esModule: true,
-  default: jest.fn(() => <div>Contacts Search Bar</div>),
+jest.mock("../../ui/components/contacts-search-bar", () => ({
+  ContactsSearchBar: () => <div>Contacts Search Bar</div>,
 }));
 
 describe("GlobalSearchSideBar", () => {

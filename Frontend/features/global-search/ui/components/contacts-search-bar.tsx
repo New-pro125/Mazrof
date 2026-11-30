@@ -3,30 +3,18 @@ import { useEffect, useState } from "react";
 
 import Image from "next/image";
 
-import type { ChannelData } from "@/features/channels";
-import type { GroupData } from "@/features/groups";
-import {
-  Channel,
-  Contact,
-  Group,
-  SetShowGlobalSearch,
-  ShowGlobalSearch,
-  User,
-} from "@/shared/lib/shell-props";
-import { SecondUser } from "@/types/user";
+import { SetShowGlobalSearch, ShowGlobalSearch } from "@/shared/lib/shell-props";
 
-export default function ContactsSearchBar({
+import type { GroupedContacts } from "../../domain/grouped-contacts";
+
+export function ContactsSearchBar({
   showGlobalSearch,
   setShowGlobalSearch,
   onSearch,
 }: {
   showGlobalSearch: ShowGlobalSearch;
   setShowGlobalSearch: SetShowGlobalSearch;
-  onSearch: (contacts: {
-    users: SecondUser[];
-    groups: GroupData[];
-    channels: ChannelData[];
-  }) => void;
+  onSearch: (contacts: GroupedContacts) => void;
 }) {
   const [isLoading, setIsLoading] = useState(false);
   const [query, setQuery] = useState("");

@@ -1,6 +1,6 @@
 import { render, screen, fireEvent } from "@testing-library/react";
 
-import ContactsSearchBar from "@/components/Contacts/ContactsSearchBar";
+import { ContactsSearchBar } from "@/features/contacts";
 import { ShowContacts, SetShowContacts } from "@/shared/lib/shell-props";
 
 // Mock the functions

@@ -1,6 +1,6 @@
 import { render, screen, fireEvent } from "@testing-library/react";
 
-import ContactsSideBar from "@/components/Contacts/ContactsSideBar";
+import { ContactsSideBar } from "@/features/contacts";
 import { DarkMode, SetDarkMode, ShowContacts, SetShowContacts } from "@/shared/lib/shell-props";
 
 describe("ContactsSideBar", () => {

@@ -1,17 +1,15 @@
 import { useState } from "react";
 
-import type { ChannelData } from "@/features/channels";
-import type { GroupData } from "@/features/groups";
 import {
   DarkMode,
   SetDarkMode,
   SetShowGlobalSearch,
   ShowGlobalSearch,
 } from "@/shared/lib/shell-props";
-import { SecondUser } from "@/types/user";
 
-import ContactsList from "./ContactsList";
-import ContactsSearchBar from "./ContactsSearchBar";
+import type { GroupedContacts } from "../../domain/grouped-contacts";
+import { ContactsList } from "../components/contacts-list";
+import { ContactsSearchBar } from "../components/contacts-search-bar";
 
 type SideBarProp = {
   darkMode: DarkMode;
@@ -20,22 +18,14 @@ type SideBarProp = {
   setShowGlobalSearch: SetShowGlobalSearch;
 };
 
-export default function GlobalSearchSideBar(sideBarProp: SideBarProp) {
-  const [groupedContacts, setGroupedContacts] = useState<{
-    users: SecondUser[];
-    groups: GroupData[];
-    channels: ChannelData[];
-  }>({
+export function GlobalSearchSideBar(sideBarProp: SideBarProp) {
+  const [groupedContacts, setGroupedContacts] = useState<GroupedContacts>({
     users: [],
     groups: [],
     channels: [],
   });
 
-  function handleSearchResults(contacts: {
-    users: SecondUser[];
-    groups: GroupData[];
-    channels: ChannelData[];
-  }) {
+  function handleSearchResults(contacts: GroupedContacts) {
     setGroupedContacts(contacts); // Update the grouped contacts list
   }
 

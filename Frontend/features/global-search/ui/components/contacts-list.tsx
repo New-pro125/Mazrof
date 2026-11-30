@@ -1,13 +1,11 @@
 "use client";
 
-import type { ChannelData } from "@/features/channels";
-import type { GroupData } from "@/features/groups";
-import type { SecondUser } from "@/types/user";
+import type { GroupedContacts } from "../../domain/grouped-contacts";
 
-export default function ContactsList({
+export function ContactsList({
   groupedContacts,
 }: {
-  groupedContacts: { users: SecondUser[]; groups: GroupData[]; channels: ChannelData[] };
+  groupedContacts: GroupedContacts;
   setShowGlobalSearch: (value: boolean) => void;
   showGlobalSearch: boolean;
 }) {

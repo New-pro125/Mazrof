@@ -280,11 +280,12 @@ messages. Secret chats do not support media.
 | Method   | Path                      | Purpose                                               |
 | -------- | ------------------------- | ----------------------------------------------------- |
 | `POST`   | `/api/media/uploads`      | Create a pending object and presigned `PUT` ticket    |
+| `POST`   | `/api/media/resolve`      | Resolve a ready object key to a presigned `GET` URL   |
 | `POST`   | `/api/media/:id/finalize` | Recheck S3 metadata, scan, and mark ready/quarantined |
 | `GET`    | `/api/media/:id`          | Get a fresh presigned `GET` URL for a ready object    |
 | `DELETE` | `/api/media/:id`          | Delete the object and its row                         |
 
-All four routes require bearer authentication, a verified email, and the
+All five routes require bearer authentication, a verified email, and the
 `rl:media:` limiter. `POST /api/media/uploads` accepts
 `{ "contentType": "image/png", "sizeBytes": 1234 }`; the type must appear in
 `MEDIA_ALLOWED_CONTENT_TYPES` and the size must be between 1 and
@@ -300,6 +301,13 @@ MEDIA_SCAN_UNAVAILABLE` and leaves the row `pending` for retry, and finalizing a
 non-pending object returns `409 MEDIA_NOT_READY`. Setting
 `MEDIA_SCAN_REQUIRED=false` explicitly skips scanning and yields a ready object
 with a null hash; never do this in production.
+
+`POST /api/media/resolve` accepts `{ "objectKey": "media/<owner>/<id>.png" }`
+and returns `objectKey`, `status: "ready"`, `contentType`, `sizeBytes`,
+`downloadUrl`, and `expiresAt`. It uses the same by-key policy as avatar
+resolution: any authenticated, verified user can resolve a ready key, and
+unknown or not-ready keys return `404`. No ownership or contact-graph check is
+performed because an object key is the capability being exchanged.
 
 S3 object versioning is required on `MEDIA_BUCKET` in production. Finalize reads
 the version id from S3 HEAD, scans exactly that version, stores it in

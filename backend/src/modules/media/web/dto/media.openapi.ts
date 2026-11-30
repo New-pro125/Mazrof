@@ -5,6 +5,8 @@ import {
   createUploadSchema,
   downloadTicketSchema,
   mediaParamsSchema,
+  mediaResolveSchema,
+  resolveMediaSchema,
   uploadTicketSchema,
 } from '@/modules/media/web/dto/media.schemas.js';
 
@@ -30,6 +32,16 @@ const mediaErrors = {
 
 const uploadResponse = successEnvelope(uploadTicketSchema, 'UploadTicketResponse');
 const downloadResponse = successEnvelope(downloadTicketSchema, 'DownloadTicketResponse');
+const resolveResponse = successEnvelope(mediaResolveSchema, 'MediaResolveResponse');
+
+const resolveErrors = {
+  400: errorResponse('Invalid object key'),
+  401: mediaErrors[401],
+  403: mediaErrors[403],
+  404: errorResponse('The object key is unknown or its media is not ready'),
+  429: mediaErrors[429],
+  500: mediaErrors[500],
+};
 
 export const mediaContracts = {
   createUpload: {
@@ -43,6 +55,19 @@ export const mediaContracts = {
     responses: {
       201: { description: 'Upload ticket created', schema: uploadResponse },
       ...mediaErrors,
+    },
+  },
+  resolve: {
+    operationId: 'media.resolve',
+    tags: ['Media'],
+    summary: 'Resolve a ready media object key',
+    description:
+      'Returns a short-lived presigned GET URL for a ready object key. Any authenticated, verified user may resolve a ready key, matching the by-key policy used for avatar resolution; no ownership or contact-graph check is applied. Unknown and not-ready keys return 404.',
+    security: bearerSecurity,
+    request: { body: resolveMediaSchema },
+    responses: {
+      200: { description: 'Resolved media download', schema: resolveResponse },
+      ...resolveErrors,
     },
   },
   finalize: {

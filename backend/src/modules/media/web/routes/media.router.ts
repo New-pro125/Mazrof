@@ -37,6 +37,10 @@ export class MediaRouter {
       req.container.get<MediaController>(MEDIA_TYPES.MediaController).createUpload(req, res, next),
     );
 
+    routes.post('/resolve', mediaContracts.resolve, ...guarded, (req, res, next) =>
+      req.container.get<MediaController>(MEDIA_TYPES.MediaController).resolve(req, res, next),
+    );
+
     routes.post('/:id/finalize', mediaContracts.finalize, ...guarded, (req, res, next) =>
       req.container.get<MediaController>(MEDIA_TYPES.MediaController).finalize(req, res, next),
     );

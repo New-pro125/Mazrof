@@ -220,7 +220,7 @@ export class MediaService {
   async signDownloadByKey(objectKey: string): Promise<MediaDownload> {
     const record = await this.objects.findReadyByObjectKey(objectKey);
     if (!record) {
-      throw new MediaNotFoundException('Avatar media no longer exists');
+      throw new MediaNotFoundException();
     }
     const signed = await this.store.presignGet(record.objectKey, record.versionId);
     return {

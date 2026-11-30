@@ -15,6 +15,15 @@ interface VerifiedContext {
   header: { Authorization: string };
 }
 
+interface MediaResolveResponse {
+  objectKey: string;
+  status: 'ready';
+  contentType: string;
+  sizeBytes: number;
+  downloadUrl: string;
+  expiresAt: string;
+}
+
 describe('Media API', () => {
   let app: TestApp;
   let auth: AuthFixture;
@@ -146,6 +155,11 @@ describe('Media API', () => {
     const ticket = await staged(header);
 
     expectError(await app.request.post('/api/media/uploads').send({}), 401, 'UNAUTHORIZED');
+    expectError(
+      await app.request.post('/api/media/resolve').send({ objectKey: ticket.objectKey }),
+      401,
+      'UNAUTHORIZED',
+    );
 
     const unverified = await auth.createUser({ email: 'media-api-unverified@example.com' });
     const tokens = await auth.mintTokens(unverified);
@@ -174,6 +188,14 @@ describe('Media API', () => {
       403,
       'EMAIL_NOT_VERIFIED',
     );
+    expectError(
+      await app.request
+        .post('/api/media/resolve')
+        .set(unverifiedHeader)
+        .send({ objectKey: ticket.objectKey }),
+      403,
+      'EMAIL_NOT_VERIFIED',
+    );
     expect(userId).toBeTruthy();
   });
 
@@ -191,6 +213,69 @@ describe('Media API', () => {
       expect(JSON.stringify(response.body)).not.toContain(ticket.objectKey);
       expect(JSON.stringify(response.body)).not.toContain('downloadUrl');
       expect(JSON.stringify(response.body)).not.toContain('sha256');
+    }
+  });
+
+  it('resolves a ready object key to a download URL for a verified reader', async () => {
+    const owner = await verified('media-resolve-owner@example.com');
+    const reader = await verified('media-resolve-reader@example.com');
+    const ticket = await staged(owner.header);
+
+    expectSuccess<DownloadTicketResponse>(
+      await app.request.post(`/api/media/${ticket.mediaId}/finalize`).set(owner.header),
+      200,
+    );
+
+    const resolved = expectSuccess<MediaResolveResponse>(
+      await app.request
+        .post('/api/media/resolve')
+        .set(reader.header)
+        .send({ objectKey: ticket.objectKey }),
+      200,
+    );
+
+    expect(resolved).toMatchObject({
+      objectKey: ticket.objectKey,
+      status: 'ready',
+      contentType: 'image/png',
+      sizeBytes: BYTES.length,
+    });
+    expect(resolved.downloadUrl).toContain('X-Amz-Signature=');
+    expect(Number.isNaN(Date.parse(resolved.expiresAt))).toBe(false);
+  });
+
+  it('returns 404 when a resolve key is unknown or not ready', async () => {
+    const { header } = await verified('media-resolve-missing@example.com');
+    const pending = await staged(header);
+
+    const unknown = expectError(
+      await app.request
+        .post('/api/media/resolve')
+        .set(header)
+        .send({ objectKey: 'media/01920000-0000-7000-8000-000000000000/missing.png' }),
+      404,
+      'NOT_FOUND',
+    );
+    expect(unknown.message).toBe('Media object not found');
+    expectError(
+      await app.request
+        .post('/api/media/resolve')
+        .set(header)
+        .send({ objectKey: pending.objectKey }),
+      404,
+      'NOT_FOUND',
+    );
+  });
+
+  it('rejects unsafe resolve keys before signing', async () => {
+    const { header } = await verified('media-resolve-validation@example.com');
+
+    for (const objectKey of ['', '../secret', 'x'.repeat(513)]) {
+      expectError(
+        await app.request.post('/api/media/resolve').set(header).send({ objectKey }),
+        400,
+        'VALIDATION_ERROR',
+      );
     }
   });
 

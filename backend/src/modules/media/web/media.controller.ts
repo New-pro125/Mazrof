@@ -9,7 +9,11 @@ import type {
   UploadTicket,
 } from '@/modules/media/logic/media.service.js';
 import { MEDIA_TYPES } from '@/modules/media/media.types.js';
-import { createUploadSchema, mediaParamsSchema } from '@/modules/media/web/dto/media.schemas.js';
+import {
+  createUploadSchema,
+  mediaParamsSchema,
+  resolveMediaSchema,
+} from '@/modules/media/web/dto/media.schemas.js';
 
 @injectable()
 export class MediaController {
@@ -40,6 +44,20 @@ export class MediaController {
     const result: DownloadTicket = await this.media.finalize(this.requireUser(req).id, id);
 
     this.response.ok(res, this.toBody(result));
+  };
+
+  resolve: RequestHandler = async (req, res) => {
+    const { objectKey } = resolveMediaSchema.parse(req.body);
+    const result = await this.media.signDownloadByKey(objectKey);
+
+    this.response.ok(res, {
+      objectKey,
+      status: 'ready',
+      contentType: result.contentType,
+      sizeBytes: result.sizeBytes,
+      downloadUrl: result.url,
+      expiresAt: result.expiresAt,
+    });
   };
 
   download: RequestHandler = async (req, res) => {

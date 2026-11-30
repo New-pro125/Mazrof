@@ -81,6 +81,24 @@ Cypress.Commands.add("loginByApi", (email, password) => {
     });
 });
 
+Cypress.Commands.add("setRangeValue", (selector: string, value: number) => {
+  cy.get(selector).then(($input) => {
+    const input = $input[0] as HTMLInputElement;
+    const proto = input.ownerDocument.defaultView?.HTMLInputElement.prototype;
+    const setter = proto
+      ? Object.getOwnPropertyDescriptor(proto, "value")?.set
+      : Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set;
+    if (!setter) throw new Error("HTMLInputElement value setter is unavailable");
+    const lastValue = input.value;
+    setter.call(input, String(value));
+    const tracker = (input as unknown as { _valueTracker?: { setValue: (v: string) => void } })
+      ._valueTracker;
+    if (tracker) tracker.setValue(lastValue);
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+    input.dispatchEvent(new Event("change", { bubbles: true }));
+  });
+});
+
 Cypress.Commands.add("seedDirectChat", (message = "Cypress seeded message") => {
   const peer = userData.peer;
   const loginPeer = () =>

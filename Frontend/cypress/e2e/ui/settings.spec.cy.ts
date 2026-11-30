@@ -34,8 +34,8 @@ describe("Personal Settings", () => {
     const autoDownloadSizeLimit = 80;
     const maxLimitFileSize = 120;
 
-    cy.get("#auto-download-size-limit").invoke("val", autoDownloadSizeLimit);
-    cy.get("#max-limit-file-size").invoke("val", maxLimitFileSize);
+    cy.setRangeValue("#auto-download-size-limit", autoDownloadSizeLimit);
+    cy.setRangeValue("#max-limit-file-size", maxLimitFileSize);
     cy.get("#max-limit-file-size")
       .closest("form")
       .within(() => {
@@ -58,7 +58,7 @@ describe("Personal Settings", () => {
     // Registered after the real send so only the verify action is mocked. A 204
     // with x-action-redirect is treated by Next as a full-page redirect.
     cy.intercept(
-      { method: "POST", url: "**", headers: { "next-action": /.+/ } },
+      { method: "POST", url: "**", headers: { "next-action": /.+/ }, times: 1 },
       {
         statusCode: 204,
         headers: { "x-action-redirect": "/login?emailChanged=1" },

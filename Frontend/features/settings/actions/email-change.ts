@@ -7,7 +7,8 @@ import { emailChangeSchema, otpSchema } from "../contract/inputs";
 import { requestEmailChangeCommand, verifyEmailChangeCommand } from "../server/commands";
 
 export async function requestEmailChangeAction(raw: unknown): Promise<ActionResult<string>> {
-  const parsed = emailChangeSchema.safeParse(raw);
+  const input = typeof raw === "string" ? { email: raw } : raw;
+  const parsed = emailChangeSchema.safeParse(input);
   if (!parsed.success) {
     return { ok: false, error: { code: "VALIDATION", message: "Invalid email address." } };
   }
@@ -28,7 +29,8 @@ export async function requestEmailChangeAction(raw: unknown): Promise<ActionResu
 }
 
 export async function verifyEmailChangeAction(raw: unknown): Promise<ActionResult<null>> {
-  const parsed = otpSchema.safeParse(raw);
+  const input = typeof raw === "string" ? { code: raw } : raw;
+  const parsed = otpSchema.safeParse(input);
   if (!parsed.success) {
     return { ok: false, error: { code: "VALIDATION", message: "Invalid verification code." } };
   }

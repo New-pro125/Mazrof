@@ -28,5 +28,7 @@ declare namespace Cypress {
     loginByApi(email: string, password: string): Chainable<AuthenticatedUser>;
 
     seedDirectChat(message?: string): Chainable<unknown>;
+
+    setRangeValue(selector: string, value: number): Chainable<void>;
   }
 }

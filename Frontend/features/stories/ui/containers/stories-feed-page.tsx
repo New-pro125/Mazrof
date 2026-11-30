@@ -2,21 +2,22 @@
 
 import { useRouter } from "next/navigation";
 
+import { useSession } from "@/shared/client/session";
 import { Button } from "@/shared/ui/button";
 import { Skeleton } from "@/shared/ui/skeleton";
 
+import { useStoryFeed } from "../../client/use-story-feed";
 import { MyStoryCard } from "../components/my-story-card";
 import { StoriesEmptyState } from "../components/stories-empty-state";
 import { StoryRingList } from "../components/story-ring-list";
-import { useStoryFeed } from "../hooks/use-story-feed";
 
 /** Client boundary for the `/stories` feed: own entry, owner rings, and feed states. */
 export function StoriesFeedPage() {
   const router = useRouter();
+  const viewerId = useSession()?.id ?? null;
   const { status, groups, myStories, error, reload } = useStoryFeed();
 
-  const ownOwnerId = myStories[0]?.userId ?? null;
-  const otherGroups = ownOwnerId ? groups.filter((group) => group.owner.id !== ownOwnerId) : groups;
+  const otherGroups = viewerId ? groups.filter((group) => group.owner.id !== viewerId) : groups;
 
   function openOwner(ownerId: string) {
     router.push(`/stories/view?ownerId=${encodeURIComponent(ownerId)}`);
@@ -37,7 +38,7 @@ export function StoriesFeedPage() {
           stories={myStories}
           onCreate={() => router.push("/stories/create")}
           onViewOwn={() => {
-            if (ownOwnerId) openOwner(ownOwnerId);
+            if (viewerId) openOwner(viewerId);
           }}
         />
 

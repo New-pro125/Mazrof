@@ -4,6 +4,7 @@ import localFont from "next/font/local";
 import "./globals.css";
 import { SettingsProvider, type SettingsSnapshot } from "@/features/settings";
 import { getSettingsSnapshot } from "@/features/settings/index.server";
+import { SessionProvider } from "@/shared/client/session";
 import { getSession } from "@/shared/server/auth";
 import { Toaster } from "@/shared/ui/toaster";
 
@@ -68,9 +69,11 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
         <link rel="icon" href="/images/logo.jpg" />
       </head>
       <body className={`${geistSans.variable} ${geistMono.variable} antialiased`}>
-        <SettingsProvider initial={initial} initialError={initialError}>
-          {children}
-        </SettingsProvider>
+        <SessionProvider session={session}>
+          <SettingsProvider initial={initial} initialError={initialError}>
+            {children}
+          </SettingsProvider>
+        </SessionProvider>
         <Toaster />
       </body>
     </html>

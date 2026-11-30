@@ -2,8 +2,8 @@
 
 import { useCallback, useEffect, useState } from "react";
 
-import { listStoryFeedAction, listMyStoriesAction } from "../../actions/feed";
-import type { Story, StoryFeedGroup } from "../../domain/stories";
+import { listStoryFeedAction, listMyStoriesAction } from "../actions/feed";
+import type { Story, StoryFeedGroup } from "../domain/stories";
 
 type StoryFeedState = {
   status: "loading" | "ready" | "error";
@@ -32,25 +32,36 @@ export function useStoryFeed() {
 
     async function load() {
       setState((previous) => ({ ...previous, status: "loading", error: null }));
-      const [feed, mine] = await Promise.all([listStoryFeedAction(), listMyStoriesAction()]);
-      if (!active) return;
 
-      if (!feed.ok) {
+      try {
+        const [feed, mine] = await Promise.all([listStoryFeedAction(), listMyStoriesAction()]);
+        if (!active) return;
+
+        if (!feed.ok) {
+          setState({
+            status: "error",
+            groups: [],
+            myStories: mine.ok ? mine.data : [],
+            error: "error" in feed ? feed.error.message : "Could not load stories.",
+          });
+          return;
+        }
+
+        setState({
+          status: "ready",
+          groups: feed.data,
+          myStories: mine.ok ? mine.data : [],
+          error: null,
+        });
+      } catch {
+        if (!active) return;
         setState({
           status: "error",
           groups: [],
-          myStories: mine.ok ? mine.data : [],
-          error: "error" in feed ? feed.error.message : "Could not load stories.",
+          myStories: [],
+          error: "Could not load stories.",
         });
-        return;
       }
-
-      setState({
-        status: "ready",
-        groups: feed.data,
-        myStories: mine.ok ? mine.data : [],
-        error: null,
-      });
     }
 
     void load();

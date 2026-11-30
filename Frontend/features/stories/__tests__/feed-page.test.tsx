@@ -2,6 +2,8 @@ import { configure, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useRouter } from "next/navigation";
 
+import { useSession } from "@/shared/client/session";
+
 import { listStoryFeedAction, listMyStoriesAction } from "../actions/feed";
 import type { Story, StoryFeedGroup } from "../domain/stories";
 import { StoriesFeedPage } from "../ui/containers/stories-feed-page";
@@ -9,6 +11,7 @@ import { StoriesFeedPage } from "../ui/containers/stories-feed-page";
 configure({ testIdAttribute: "data-test" });
 
 jest.mock("next/navigation", () => ({ useRouter: jest.fn() }));
+jest.mock("@/shared/client/session", () => ({ useSession: jest.fn() }));
 jest.mock("../actions/feed", () => ({
   listStoryFeedAction: jest.fn(),
   listMyStoriesAction: jest.fn(),
@@ -47,6 +50,7 @@ const myGroup: StoryFeedGroup = {
 beforeEach(() => {
   jest.clearAllMocks();
   (useRouter as jest.Mock).mockReturnValue({ push });
+  (useSession as jest.Mock).mockReturnValue({ id: "me" });
   (listMyStoriesAction as jest.Mock).mockResolvedValue({ ok: true, data: [] });
 });
 
@@ -86,6 +90,14 @@ describe("StoriesFeedPage", () => {
     expect(listStoryFeedAction).toHaveBeenCalledTimes(2);
   });
 
+  it("shows an error when the feed request rejects instead of returning a result", async () => {
+    (listStoryFeedAction as jest.Mock).mockRejectedValue(new Error("network down"));
+
+    render(<StoriesFeedPage />);
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(/could not load stories/i);
+  });
+
   it("renders a ring per owner and opens the owner viewer route", async () => {
     (listStoryFeedAction as jest.Mock).mockResolvedValue({
       ok: true,
@@ -119,6 +131,24 @@ describe("StoriesFeedPage", () => {
     await userEvent.click(screen.getByTestId("story-view"));
 
     expect(push).toHaveBeenCalledWith("/stories/view?ownerId=me");
+  });
+
+  it("filters the viewer ring and keeps create when own stories fail", async () => {
+    (listStoryFeedAction as jest.Mock).mockResolvedValue({
+      ok: true,
+      data: [myGroup, aliceGroup],
+    });
+    (listMyStoriesAction as jest.Mock).mockResolvedValue({
+      ok: false,
+      error: { code: "INTERNAL", message: "Own stories unavailable" },
+    });
+
+    render(<StoriesFeedPage />);
+
+    expect(await screen.findByTestId("story-feed")).toBeInTheDocument();
+    expect(screen.getAllByTestId("story-ring")).toHaveLength(1);
+    expect(screen.queryByTestId("story-view")).not.toBeInTheDocument();
+    expect(screen.getByTestId("story-create")).toBeInTheDocument();
   });
 
   it("opens the create route from the own-story entry point", async () => {

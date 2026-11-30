@@ -7,6 +7,12 @@
       "@/*": ["./*"]
     }
   },
-  "include": ["**/*.ts", "**/*.tsx", "../types/assets.d.ts"],
+  "include": [
+    "**/*.ts",
+    "**/*.tsx",
+    "../features/**/__tests__/**/*.ts",
+    "../features/**/__tests__/**/*.tsx",
+    "../types/assets.d.ts"
+  ],
   "exclude": ["../cypress", "../node_modules"]
 }

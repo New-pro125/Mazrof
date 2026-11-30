@@ -29,13 +29,10 @@ const FEATURES = dirsIn(abs("features"));
 // Pre-refactor top-level folders. New code (features/, shared/) must not import
 // them. Delete an entry once its folder is empty / migrated.
 const LEGACY = [
-  "components",
   "hooks",
   "lib",
   "services",
-  "store",
   "stores",
-  "utils",
   "types",
   "context",
   "contexts",

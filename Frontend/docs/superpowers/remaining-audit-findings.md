@@ -17,7 +17,7 @@ Selected next slice by the user: **Settings integration** (profile, privacy, blo
 - Raw `fetch` banned in feature layers; `process.env` only in `shared/config/**` or `shared/server/env.ts`; server-only APIs restricted to server layers — `Frontend/AGENTS.MD:111-118`, `Frontend/.eslintrc.cjs:155-305`.
 - Server files need `server-only`; actions need `"use server"` and thin `ActionResult`; server-hydrated client state uses factory + context, never module singleton; no ad-hoc `useEffect` fetching — `Frontend/AGENTS.MD:122-303`, `Frontend/AGENTS.MD:412-416`.
 - Legacy folders are migration-only; new code belongs in `features/` + `shared/` — `Frontend/AGENTS.MD:374-406`.
-- Enforcement gap: `lint:full` covers `app,components,features,lib,shared,tests`, but layer policies only apply to `features/*/<layer>/**`; feature-root files and legacy dirs are not fully covered — `Frontend/package.json:10`, `Frontend/.eslintrc.cjs:396-403`.
+- Enforcement gap: `lint:full` covers `app,features,lib,shared,tests`, but layer policies only apply to `features/*/<layer>/**`; feature-root files and legacy dirs are not fully covered — `Frontend/package.json:10`, `Frontend/.eslintrc.cjs:396-403`.
 
 ## 2. Backend truth
 
@@ -158,3 +158,15 @@ The design spec follows in `2026-11-29-settings-integration-design.md`.
 The settings integration slice resolves C1 and the settings/profile/privacy/blocks/devices portion of the architecture findings: legacy settings consumers now route through `features/settings`, `backendFetch`, and the real `/api/auth/me*`, `/api/auth/me/privacy`, `/api/auth/me/blocks`, `/api/auth/me/storage-preferences`, `/api/auth/me/avatar`, `/api/auth/me/email-change`, and `/api/auth/sessions` endpoints. C2-C5 and every remaining Important/Minor row above stay open.
 
 The Cypress login helper `/api/v1` gap remains open separately: `cypress/support/commands.ts:95-108` and `cypress/support/api.commands.ts:4-20` still target the removed route. This note is a status record only; the historical audit body is unchanged.
+
+## 11. Post-migration status (2026-11-30)
+
+The component-to-feature migration resolves component ownership and the UI-shell-owner decision recorded above: the Settings shell, Admin, Error, Contacts,
+Groups, Channels, SideBar, Voicecalls, and PersonalChats now live in `Frontend/features/**` with `Frontend/shared/ui` primitives. The legacy `components/`,
+`provider/`, `store/`, and `utils/` source folders are removed, `components` is gone from `LEGACY`, and `lint:full` covers `app`, `features`, `lib`, `shared`,
+and `tests`. The historical audit body above is unchanged.
+
+Still OPEN: the Cypress `/api/v1` helper gap in `Frontend/cypress/support/commands.ts:95-108` and
+`Frontend/cypress/support/api.commands.ts:4-20`, and the Cypress `it.only` at `Frontend/cypress/e2e/ui/home.spec.cy.ts:163`. Cypress runtime was not executed
+in the migration gates; only `npx prettier --check 'cypress/**/*.{ts,tsx}'` and `npx tsc --noEmit -p cypress/tsconfig.json` were run. Other Important/Minor
+rows above are unchanged.

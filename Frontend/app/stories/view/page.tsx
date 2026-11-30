@@ -177,7 +177,9 @@ export default function ViewStories() {
   if (friendsStories.length === 0) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-gray-100">
-        <p className="text-lg text-gray-500">No stories to display.</p>
+        <p data-test="story-noStories" className="text-lg text-gray-500">
+          No stories to display.
+        </p>
       </div>
     );
   }
@@ -252,11 +254,11 @@ export default function ViewStories() {
 
       {/* Back Home Button */}
       <button
+        data-test="story-backHomeButton"
         onClick={() => {
           clearAutoAdvanceTimer();
           router.push("/stories");
         }}
-
         aria-label="BackHome"
         className="absolute bottom-6 left-6 z-30 rounded-lg bg-red-600 px-6 py-3 font-semibold text-white shadow-lg hover:bg-red-700"
       >

@@ -73,6 +73,7 @@ export default function CreateStoryWithText() {
     >
       <div className="w-full max-w-lg rounded-lg bg-white bg-opacity-60 p-6 shadow-lg">
         <textarea
+          data-test="story-text"
           value={text}
           onChange={handleTextChange}
           placeholder="Write your story here..."
@@ -82,6 +83,8 @@ export default function CreateStoryWithText() {
           {colors.map((clr) => (
             <button
               key={clr}
+              data-test="story-color"
+              data-color={clr}
               onClick={() => handleColorChange(clr)}
               style={{ backgroundColor: clr }}
               className="h-12 w-12 transform rounded-full hover:scale-105"
@@ -108,6 +111,7 @@ export default function CreateStoryWithText() {
         )}
         <div className="text-center">
           <button
+            data-test="story-submit"
             onClick={handleSubmit}
             className="rounded-lg bg-gradient-to-r from-pink-500 via-red-500 to-yellow-500 p-4 text-white shadow-xl hover:scale-105 hover:shadow-2xl"
           >

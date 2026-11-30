@@ -1,7 +1,7 @@
 import "server-only";
 
 import { ContractError } from "@/shared/lib/errors";
-import { backendFetch, backendFetchEnvelope } from "@/shared/server/http";
+import { backendFetch, backendFetchEnvelope, putToExternalUrl } from "@/shared/server/http";
 
 import {
   parseResolvedStoryMediaDto,
@@ -67,4 +67,43 @@ export async function resolveMedia(token: string, { objectKey }: ResolveStoryMed
       body: JSON.stringify({ objectKey }),
     }),
   );
+}
+
+export type StoryUploadTicket = {
+  mediaId: string;
+  objectKey: string;
+  uploadUrl: string;
+  headers: Record<string, string>;
+};
+
+export async function requestStoryUpload(
+  token: string,
+  contentType: string,
+  sizeBytes: number,
+): Promise<StoryUploadTicket> {
+  return backendFetch<StoryUploadTicket>("/api/media/uploads", {
+    cache: "no-store",
+    token,
+    method: "POST",
+    body: JSON.stringify({ contentType, sizeBytes }),
+  });
+}
+
+export async function putStoryUpload(
+  ticket: StoryUploadTicket,
+  contentType: string,
+  body: ArrayBuffer,
+): Promise<void> {
+  await putToExternalUrl(ticket.uploadUrl, {
+    headers: { ...ticket.headers, "Content-Type": contentType },
+    body,
+  });
+}
+
+export async function finalizeStoryUpload(token: string, mediaId: string): Promise<void> {
+  await backendFetchEnvelope<null>(`/api/media/${encodeURIComponent(mediaId)}/finalize`, {
+    cache: "no-store",
+    token,
+    method: "POST",
+  });
 }

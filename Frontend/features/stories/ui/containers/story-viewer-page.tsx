@@ -109,6 +109,7 @@ export function StoryViewerPage({ ownerId }: StoryViewerPageProps) {
       onClose={close}
       onRetryMedia={viewer.retryMedia}
       onVideoProgress={viewer.setVideoProgress}
+      onMediaError={viewer.mediaElementError}
     />
   );
 }

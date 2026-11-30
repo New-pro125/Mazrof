@@ -23,6 +23,7 @@ export type StoryViewerProps = {
   onClose: () => void;
   onRetryMedia: () => void;
   onVideoProgress: (value: number) => void;
+  onMediaError: () => void;
 };
 
 /** Full-screen playback surface. All behavior arrives through callbacks. */
@@ -38,6 +39,7 @@ export function StoryViewer({
   onClose,
   onRetryMedia,
   onVideoProgress,
+  onMediaError,
 }: StoryViewerProps) {
   const current = stories[index];
   if (!current) return null;
@@ -90,14 +92,14 @@ export function StoryViewer({
             data-test="story-previous"
             aria-label="Previous story"
             onClick={onPrevious}
-            className="absolute inset-y-0 left-0 z-20 w-1/3 cursor-w-resize bg-transparent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white/60"
+            className="absolute bottom-20 left-0 top-0 z-20 w-1/3 cursor-w-resize bg-transparent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white/60"
           />
           <button
             type="button"
             data-test="story-next"
             aria-label="Next story"
             onClick={onNext}
-            className="absolute inset-y-0 right-0 z-20 w-1/3 cursor-e-resize bg-transparent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white/60"
+            className="absolute bottom-20 right-0 top-0 z-20 w-1/3 cursor-e-resize bg-transparent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white/60"
           />
 
           {waitingForMedia ? (
@@ -110,7 +112,7 @@ export function StoryViewer({
             <div
               data-test="story-media-error"
               role="alert"
-              className="mx-6 flex max-w-sm flex-col items-center gap-3 rounded-2xl border border-white/15 bg-slate-900/90 p-5 text-center"
+              className="relative z-30 mx-6 flex max-w-sm flex-col items-center gap-3 rounded-2xl border border-white/15 bg-slate-900/90 p-5 text-center"
             >
               <p className="text-sm text-white/80">{media.message}</p>
               <div className="flex flex-wrap justify-center gap-2">
@@ -145,6 +147,7 @@ export function StoryViewer({
                 if (video.duration > 0) onVideoProgress(video.currentTime / video.duration);
               }}
               onEnded={onNext}
+              onError={onMediaError}
             />
           ) : null}
 
@@ -155,6 +158,7 @@ export function StoryViewer({
               alt={current.caption ?? `Story from ${ownerName}`}
               data-test="story-image"
               className="h-full w-full object-contain"
+              onError={onMediaError}
             />
           ) : null}
 
@@ -168,7 +172,7 @@ export function StoryViewer({
           ) : null}
 
           {current.mediaKey && current.caption ? (
-            <div className="absolute inset-x-0 bottom-0 z-10 bg-gradient-to-t from-black/80 to-transparent p-4">
+            <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 bg-gradient-to-t from-black/80 to-transparent p-4">
               <p className="text-sm text-white/95">{current.caption}</p>
             </div>
           ) : null}

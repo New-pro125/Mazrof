@@ -203,6 +203,7 @@ export function useStoryViewer({
   const [mediaAttempt, setMediaAttempt] = useState(0);
   const [reducedMotion, setReducedMotion] = useState(false);
   const mediaCache = useRef(new Map<string, ResolvedStoryMedia>());
+  const mediaElementRetries = useRef(new Set<string>());
   const onCloseRef = useRef(onClose);
   const closedRef = useRef(false);
 
@@ -212,6 +213,7 @@ export function useStoryViewer({
 
   useEffect(() => {
     closedRef.current = false;
+    mediaElementRetries.current.clear();
     if (!ownerId) {
       dispatch({ type: "loaded", group: null, now: Date.now() });
       return;
@@ -299,8 +301,13 @@ export function useStoryViewer({
 
     const cached = mediaCache.current.get(currentMediaKey);
     if (cached) {
-      dispatch({ type: "mediaReady", media: cached });
-      return;
+      const cachedExpiry = Date.parse(cached.expiresAt);
+      if (Number.isNaN(cachedExpiry) || cachedExpiry <= Date.now()) {
+        mediaCache.current.delete(currentMediaKey);
+      } else {
+        dispatch({ type: "mediaReady", media: cached });
+        return;
+      }
     }
 
     let active = true;
@@ -392,6 +399,23 @@ export function useStoryViewer({
   const setVideoProgress = useCallback((value: number) => {
     dispatch({ type: "setProgress", value: Number.isFinite(value) ? value : 0 });
   }, []);
+  const mediaElementError = useCallback(() => {
+    if (!currentId || !currentMediaKey) return;
+    mediaCache.current.delete(currentMediaKey);
+
+    if (!mediaElementRetries.current.has(currentMediaKey)) {
+      mediaElementRetries.current.add(currentMediaKey);
+      dispatch({ type: "mediaLoading" });
+      setMediaAttempt((attempt) => attempt + 1);
+      return;
+    }
+
+    dispatch({
+      type: "mediaError",
+      message: mediaErrorMessage("HTTP_ERROR"),
+      retryable: true,
+    });
+  }, [currentId, currentMediaKey]);
 
   return {
     ...state,
@@ -402,5 +426,6 @@ export function useStoryViewer({
     retryMedia,
     retryLoad,
     setVideoProgress,
+    mediaElementError,
   };
 }

@@ -256,6 +256,108 @@ describe("StoryViewerPage", () => {
     expect(push).toHaveBeenCalledWith("/stories");
   });
 
+  it("advances cleanly when the current story expires with stories remaining", async () => {
+    mockFeed([
+      makeGroup([
+        makeStory("s1", {
+          caption: "Short lived",
+          expiresAt: new Date(NOW.getTime() + 1000).toISOString(),
+        }),
+        makeStory("s2", { caption: "Still here" }),
+      ]),
+    ]);
+
+    renderViewer();
+    await screen.findByText("Short lived");
+
+    act(() => {
+      jest.advanceTimersByTime(1100);
+    });
+
+    expect(await screen.findByText("Still here")).toBeInTheDocument();
+    expect(push).not.toHaveBeenCalled();
+  });
+
+  it("re-resolves cached media after its signed URL expires", async () => {
+    let calls = 0;
+    (resolveStoryMediaAction as jest.Mock).mockImplementation(
+      async ({ objectKey }: { objectKey: string }) => {
+        calls += 1;
+        return {
+          ok: true,
+          data: {
+            objectKey,
+            downloadUrl: `https://cdn.test/${objectKey}?v=${calls}`,
+            contentType: "image/jpeg",
+            expiresAt:
+              calls === 1
+                ? new Date(NOW.getTime() - 1000).toISOString()
+                : "2026-11-30T13:00:00.000Z",
+          },
+        };
+      },
+    );
+    mockFeed([
+      makeGroup([
+        makeStory("s1", { caption: "First", mediaKey: "stories/a.jpg" }),
+        makeStory("s2", { caption: "Second" }),
+      ]),
+    ]);
+    const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
+
+    renderViewer();
+    expect(await screen.findByRole("img", { name: "First" })).toHaveAttribute(
+      "src",
+      "https://cdn.test/stories/a.jpg?v=1",
+    );
+
+    await user.click(screen.getByRole("button", { name: /next story/i }));
+    await screen.findByText("Second");
+    await user.click(screen.getByRole("button", { name: /previous story/i }));
+
+    expect(await screen.findByRole("img", { name: "First" })).toHaveAttribute(
+      "src",
+      "https://cdn.test/stories/a.jpg?v=2",
+    );
+    expect(resolveStoryMediaAction).toHaveBeenCalledTimes(2);
+  });
+
+  it("re-resolves media once when the element fails, then shows a safe fallback", async () => {
+    let calls = 0;
+    (resolveStoryMediaAction as jest.Mock).mockImplementation(
+      async ({ objectKey }: { objectKey: string }) => {
+        calls += 1;
+        return {
+          ok: true,
+          data: {
+            objectKey,
+            downloadUrl: `https://cdn.test/${objectKey}?v=${calls}`,
+            contentType: "image/jpeg",
+            expiresAt: "2026-11-30T13:00:00.000Z",
+          },
+        };
+      },
+    );
+    mockFeed([makeGroup([makeStory("s1", { caption: "Broken", mediaKey: "stories/a.jpg" })])]);
+
+    renderViewer();
+    const firstImage = await screen.findByRole("img", { name: "Broken" });
+    expect(firstImage).toHaveAttribute("src", "https://cdn.test/stories/a.jpg?v=1");
+
+    fireEvent.error(firstImage);
+
+    const retriedImage = await screen.findByRole("img", { name: "Broken" });
+    expect(retriedImage).toHaveAttribute("src", "https://cdn.test/stories/a.jpg?v=2");
+    expect(resolveStoryMediaAction).toHaveBeenCalledTimes(2);
+
+    fireEvent.error(retriedImage);
+
+    expect(await screen.findByTestId("story-media-error")).toHaveTextContent(
+      /could not be loaded/i,
+    );
+    expect(screen.queryByRole("img")).not.toBeInTheDocument();
+  });
+
   it("skips stories that are already expired when the viewer opens", async () => {
     mockFeed([
       makeGroup([

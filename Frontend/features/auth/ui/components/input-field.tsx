@@ -20,6 +20,7 @@ function InputField({
 }) {
   const [input, setInput] = useState("");
   const [showPassword, setShowPassword] = useState<boolean>(false);
+  const field = register(id);
   const togglePasswordVisibility = () => {
     setShowPassword(!showPassword);
   };
@@ -27,12 +28,15 @@ function InputField({
     <div className="relative w-full max-w-sm">
       <label className="relative">
         <input
+          {...field}
           id={id}
           type={showPassword ? "text" : type}
           data-testid={testid}
           className={`h-14 w-full rounded-lg border-2 border-gray-200 px-6 text-1.5xl text-gray-600 outline-none transition duration-200 focus:border-blue-500 ${error ? "error-input" : ""}${type === "password" ? "no-eye" : ""}`}
-          {...register(id)}
-          onChange={(e) => setInput(e.target.value)}
+          onChange={(event) => {
+            setInput(event.target.value);
+            void field.onChange(event);
+          }}
           data-test={dataTest}
           autoComplete="off"
         />

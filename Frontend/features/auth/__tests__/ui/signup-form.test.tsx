@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { useRouter } from "next/navigation";
 
 import { useRegister } from "@/features/auth/client/use-register";
+import { InputField } from "@/features/auth/ui/components/input-field";
 import { SignUpFormContainer } from "@/features/auth/ui/containers/signup-form-container";
 
 jest.mock("@/features/auth/client/use-register", () => ({ useRegister: jest.fn() }));
@@ -66,6 +67,32 @@ describe("SignUpForm", () => {
     });
   });
 
+  describe("InputField", () => {
+    it("forwards the registered change handler", async () => {
+      const onChange = jest.fn();
+      const register = jest.fn(() => ({
+        name: "name",
+        onChange,
+        onBlur: jest.fn(),
+        ref: jest.fn(),
+      }));
+
+      render(
+        <InputField
+          id="name"
+          type="text"
+          register={register}
+          testid="name"
+          dataTest="signup-name"
+        />,
+      );
+
+      await userEvent.type(screen.getByTestId("name"), "A");
+
+      expect(onChange).toHaveBeenCalled();
+    });
+  });
+
   describe("Functionality", () => {
     it("Should show error message if email is invalid", async () => {
       renderForm();
@@ -103,6 +130,32 @@ describe("SignUpForm", () => {
 
       await waitFor(() => {
         expect(push).toHaveBeenCalledWith("/login");
+      });
+    });
+
+    it("passes typed values to useRegister", async () => {
+      renderForm();
+      const submit = (useRegister as jest.Mock).mock.results.at(-1)?.value;
+
+      await userEvent.type(screen.getByTestId("name"), "Test User");
+      await userEvent.type(screen.getByTestId("username"), "testuser123");
+      await userEvent.type(screen.getByTestId("email"), "typed@example.com");
+      await userEvent.type(screen.getByTestId("PhoneNumber"), "+201284188136");
+      await userEvent.type(screen.getByTestId("password"), "Valid@123456");
+      await userEvent.type(screen.getByTestId("repeatPassword"), "Valid@123456");
+      await userEvent.click(screen.getByTestId("submit"));
+
+      await waitFor(() => {
+        expect(submit).toHaveBeenCalledWith(
+          expect.objectContaining({
+            name: "Test User",
+            username: "testuser123",
+            email: "typed@example.com",
+            phoneNumber: "+201284188136",
+            password: "Valid@123456",
+            repeatPassword: "Valid@123456",
+          }),
+        );
       });
     });
   });

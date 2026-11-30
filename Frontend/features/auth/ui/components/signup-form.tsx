@@ -131,7 +131,11 @@ export function SignUpForm({
           dataTest="signup-repeatPassword"
         />
         {errors.root && (
-          <div className="mx-auto mt-4 text-sm text-red-700" data-testid="root-error">
+          <div
+            className="mx-auto mt-4 text-sm text-red-700"
+            data-testid="root-error"
+            data-test="signup-root-error"
+          >
             {errors.root.message}
           </div>
         )}
@@ -142,11 +146,6 @@ export function SignUpForm({
                         onChange={handleCaptchaChange}
                     />
                 </div>} */}
-        {errors.root && (
-          <div className="mx-auto mt-4 text-sm font-semibold text-red-700" data-testid="root-error">
-            {errors.root.message}
-          </div>
-        )}
         {/* Submit Button */}
 
         <button data-testid="submit" type="submit" className="btn" disabled={isSubmitting}>

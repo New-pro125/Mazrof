@@ -49,29 +49,37 @@ Cypress.Commands.add("login", (email, password) => {
 });
 
 Cypress.Commands.add("signup", (userData) => {
-  cy.getBySel("signup-name").invoke("val", userData.name);
-  cy.getBySel("signup-email").invoke("val", userData.email);
-  cy.getBySel("signup-username").invoke("val", userData.username);
-  cy.getBySel("signup-password").invoke("val", userData.password);
-  cy.getBySel("signup-repeatPassword").invoke("val", userData.repeatPassword);
-  // cy.getBySel("signup-phone").invoke("val", userData.phone);
-  cy.getBySel("signup-submit").invoke("click");
+  const fill = (selector: string, value: string) => {
+    cy.get(selector).clear();
+    if (value) cy.get(selector).type(value);
+  };
+
+  fill("[data-test=signup-name]", userData.name);
+  fill("[data-test=signup-email]", userData.email);
+  fill("[data-test=signup-username]", userData.username);
+  fill("[data-test=signup-password]", userData.password);
+  fill("[data-test=signup-repeatPassword]", userData.repeatPassword);
+  fill("[data-testid=PhoneNumber]", userData.phone);
+  cy.get("[data-testid=submit]").click();
 });
 
-Cypress.Commands.add("errorAssertions", (errorFields) => {
+Cypress.Commands.add("errorAssertions", (errorFields, rootError = false) => {
   const allFields = ["email", "password", "repeatPassword", "phone", "username", "name"];
 
   const noErrorFields = allFields.filter((field) => {
     return !errorFields.includes(field);
   });
 
-  cy.wait(500);
-
-  for (const field of noErrorFields) {
-    cy.getBySel(`signup-${field}-error`, { timeout: 0 }).should("not.exist");
-  }
   for (const field of errorFields) {
     cy.getBySel(`signup-${field}-error`).should("exist");
+  }
+  for (const field of noErrorFields) {
+    cy.getBySel(`signup-${field}-error`, { timeout: 200 }).should("not.exist");
+  }
+  if (rootError) {
+    cy.getBySel("signup-root-error").should("be.visible");
+  } else {
+    cy.getBySel("signup-root-error", { timeout: 200 }).should("not.exist");
   }
 });
 

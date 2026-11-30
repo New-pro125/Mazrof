@@ -11,6 +11,7 @@
     "invalid": {
       "startsWithNumber": "5test",
       "withSpecialChar": "%test",
+      "arabic": "مختبر",
       "short": {
         "arabic": "ي",
         "english": "Y"
@@ -33,7 +34,7 @@
     "invalid": {
       "without@": "testtest.com",
       "without.": "test@testcom",
-      "withGamil": "test@gamil.com"
+      "withGamil": "test@gamil"
     },
     "duplicated": "test@test.io",
     "newValid": "newTest@gmail.com"
@@ -41,7 +42,8 @@
   "phone": {
     "valid": {
       "english": "01284188136",
-      "arabic": "٠١٢٨٤١٨٨١٣٦"
+      "arabic": "٠١٢٨٤١٨٨١٣٦",
+      "e164": "+201284188136"
     },
     "invalid": {
       "short": "012841881",

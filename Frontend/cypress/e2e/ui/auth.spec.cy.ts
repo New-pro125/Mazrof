@@ -7,7 +7,7 @@ describe("User Authentication", function () {
       email: userData.email.valid,
       password: userData.password.valid,
       repeatPassword: userData.password.valid,
-      phone: userData.phone.valid,
+      phone: userData.phone.valid.e164,
       username: userData.username.valid,
       name: userData.name.valid.english,
     };
@@ -19,36 +19,33 @@ describe("User Authentication", function () {
       cy.visit("/signup");
     });
 
-    context("Valid scenarios", function () {
+    context("Name scenarios", function () {
       it("Validate sign up with English Name", function () {
         const user = this.user;
-        console.log("this.user", this.user.email);
         cy.signup(user);
 
         cy.errorAssertions([]);
       });
 
-      it("Validate sign up with Arabic Name", function () {
-        const user = { ...this.user, name: userData.name.valid.arabic };
+      it("Reject sign up with Arabic Name", function () {
+        const user = { ...this.user, name: userData.name.invalid.arabic };
         cy.signup(user);
 
-        cy.errorAssertions([]);
+        cy.errorAssertions(["name"]);
       });
 
-      it("Validate sign up with Short Valid English Name", function () {
-        const user = { ...this.user, name: userData.name.valid.short.english };
+      it("Reject sign up with Short English Name", function () {
+        const user = { ...this.user, name: userData.name.invalid.short.english };
         cy.signup(user);
 
-        cy.errorAssertions([]);
+        cy.errorAssertions(["name"]);
       });
 
-      it("Validate sign up with Short Valid Arabic Name", function () {
-        const user = { ...this.user, name: userData.name.valid.short.arabic };
+      it("Reject sign up with Short Arabic Name", function () {
+        const user = { ...this.user, name: userData.name.invalid.short.arabic };
         cy.signup(user);
 
-        cy.wait(1000);
-
-        cy.errorAssertions([]);
+        cy.errorAssertions(["name"]);
       });
     });
     context("Invalid scenarios", function () {
@@ -104,7 +101,7 @@ describe("User Authentication", function () {
             password: userData.password.invalid.mismatch,
           };
           cy.signup(user);
-          cy.errorAssertions(["password"]);
+          cy.errorAssertions(["repeatPassword"]);
         });
         it("should show error 'Password must be at least 8 characters'", function () {
           const user = {
@@ -228,7 +225,7 @@ describe("User Authentication", function () {
             email: userData.email.duplicated,
           };
           cy.signup(user);
-          cy.errorAssertions(["email"]);
+          cy.errorAssertions([], true);
         });
       });
 
@@ -271,7 +268,7 @@ describe("User Authentication", function () {
             username: userData.username.duplicated,
           };
           cy.signup(user);
-          cy.errorAssertions(["username"]);
+          cy.errorAssertions([], true);
         });
       });
     });

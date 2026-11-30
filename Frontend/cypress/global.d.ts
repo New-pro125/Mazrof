@@ -58,7 +58,10 @@ declare namespace Cypress {
      */
     visualSnapshot(maybeName?): Chainable<unknown>;
 
-    getBySel(dataTestAttribute: string, args?: unkown): Chainable<JQuery<HTMLElement>>;
+    getBySel(
+      dataTestAttribute: string,
+      args?: Partial<Cypress.Loggable & Cypress.Timeoutable>,
+    ): Chainable<JQuery<HTMLElement>>;
     getBySelLike(dataTestPrefixAttribute: string, args?: object): Chainable<JQuery<HTMLElement>>;
 
     /**
@@ -193,7 +196,7 @@ declare namespace Cypress {
     /**
      * Assert message in sel element
      */
-    errorAssertions(errorFields: string[]): void;
+    errorAssertions(errorFields: string[], rootError?: boolean): void;
 
     /**
      * Assert message in sel element

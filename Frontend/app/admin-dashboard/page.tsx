@@ -1,5 +1,5 @@
-import { AdminDashboard } from "@/features/admin";
+import { notFound } from "next/navigation";
 
 export default async function Dashboard() {
-  return <AdminDashboard />;
+  notFound();
 }

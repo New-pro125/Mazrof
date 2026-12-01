@@ -22,6 +22,8 @@ const owner = {
   avatarUrl: null,
 };
 
+const expiresAt = () => new Date(Date.now() + 60 * 60 * 1000).toISOString();
+
 beforeEach(() => {
   jest.clearAllMocks();
   (useRouter as jest.Mock).mockReturnValue({ push: jest.fn() });
@@ -36,7 +38,7 @@ beforeEach(() => {
             userId: "alice",
             caption: "Hello from Alice",
             mediaKey: null,
-            expiresAt: "2026-12-01T11:00:00.000Z",
+            expiresAt: expiresAt(),
             createdAt: "2026-11-30T10:00:00.000Z",
           },
         ],

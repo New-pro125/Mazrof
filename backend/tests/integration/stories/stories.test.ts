@@ -356,6 +356,121 @@ describe('Stories', () => {
     expect(feed[0]?.stories[0]?.caption).toBe('Visible mine');
   });
 
+  it('requires authentication for /api/stories/feed', async () => {
+    const res = await app.request.get('/api/stories/feed');
+    expectError(res, 401, 'UNAUTHORIZED');
+  });
+
+  it('excludes expired stories from feed groups', async () => {
+    const viewer = await auth.createUser({
+      email: 'feed-expired-viewer@example.com',
+      emailVerifiedAt: new Date(),
+    });
+    const owner = await auth.createUser({
+      email: 'feed-expired-owner@example.com',
+      emailVerifiedAt: new Date(),
+    });
+    const viewerTokens = await auth.mintTokens(viewer);
+    const ownerTokens = await auth.mintTokens(owner);
+
+    const created = expectSuccess<StoryResponse>(
+      await app.request
+        .post('/api/stories')
+        .set(auth.bearerHeader(ownerTokens.accessToken))
+        .send({ caption: 'Expired story' }),
+      201,
+    );
+
+    await app.pool.query(
+      "UPDATE stories SET expires_at = now() - interval '1 hour' WHERE id = $1",
+      [created.id],
+    );
+
+    const feed = expectSuccess<StoryFeedGroupResponse[]>(
+      await app.request.get('/api/stories/feed').set(auth.bearerHeader(viewerTokens.accessToken)),
+      200,
+    );
+
+    expect(feed).toHaveLength(0);
+  });
+
+  it('groups multiple stories per owner in playback order (newest first)', async () => {
+    const viewer = await auth.createUser({
+      email: 'feed-multi-viewer@example.com',
+      emailVerifiedAt: new Date(),
+    });
+    const owner = await auth.createUser({
+      email: 'feed-multi-owner@example.com',
+      emailVerifiedAt: new Date(),
+    });
+    const viewerTokens = await auth.mintTokens(viewer);
+    const ownerTokens = await auth.mintTokens(owner);
+
+    await app.request
+      .post('/api/stories')
+      .set(auth.bearerHeader(ownerTokens.accessToken))
+      .send({ caption: 'First story' });
+
+    await new Promise((r) => setTimeout(r, 10));
+
+    await app.request
+      .post('/api/stories')
+      .set(auth.bearerHeader(ownerTokens.accessToken))
+      .send({ caption: 'Second story' });
+
+    await new Promise((r) => setTimeout(r, 10));
+
+    await app.request
+      .post('/api/stories')
+      .set(auth.bearerHeader(ownerTokens.accessToken))
+      .send({ caption: 'Third story' });
+
+    const feed = expectSuccess<StoryFeedGroupResponse[]>(
+      await app.request.get('/api/stories/feed').set(auth.bearerHeader(viewerTokens.accessToken)),
+      200,
+    );
+
+    const ownerGroup = feed.find((g) => g.owner.id === owner.id);
+    expect(ownerGroup).toBeDefined();
+    expect(ownerGroup?.stories).toHaveLength(3);
+    expect(ownerGroup?.stories[0]?.caption).toBe('Third story');
+    expect(ownerGroup?.stories[1]?.caption).toBe('Second story');
+    expect(ownerGroup?.stories[2]?.caption).toBe('First story');
+  });
+
+  it('returns owner displayName and avatarUrl shape in feed groups', async () => {
+    const viewer = await auth.createUser({
+      email: 'feed-shape-viewer@example.com',
+      emailVerifiedAt: new Date(),
+    });
+    const owner = await auth.createUser({
+      email: 'feed-shape-owner@example.com',
+      emailVerifiedAt: new Date(),
+      displayName: 'Display Name',
+    });
+    const viewerTokens = await auth.mintTokens(viewer);
+    const ownerTokens = await auth.mintTokens(owner);
+
+    await app.request
+      .post('/api/stories')
+      .set(auth.bearerHeader(ownerTokens.accessToken))
+      .send({ caption: 'Shape story' });
+
+    const feed = expectSuccess<StoryFeedGroupResponse[]>(
+      await app.request.get('/api/stories/feed').set(auth.bearerHeader(viewerTokens.accessToken)),
+      200,
+    );
+
+    const ownerGroup = feed.find((g) => g.owner.id === owner.id);
+    expect(ownerGroup).toBeDefined();
+    expect(ownerGroup?.owner).toMatchObject({
+      id: owner.id,
+      username: expect.any(String),
+      displayName: 'Display Name',
+      avatarUrl: null,
+    });
+  });
+
   it('requires authentication', async () => {
     const create = await app.request.post('/api/stories').send({ caption: 'Anon' });
     expectError(create, 401, 'UNAUTHORIZED');

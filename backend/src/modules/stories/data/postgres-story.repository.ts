@@ -100,8 +100,8 @@ export class PostgresStoryRepository implements StoryRepository {
         .orderBy(
           desc(activeOwners.lastActivityAt),
           desc(activeOwners.ownerId),
-          asc(stories.createdAt),
-          asc(stories.id),
+          desc(stories.createdAt),
+          desc(stories.id),
         );
 
       return this.mapper.toFeedGroups(rows);

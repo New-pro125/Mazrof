@@ -4,9 +4,13 @@ import {
   createTargetInputSchema,
   targetParamsInputSchema,
 } from "@/features/notifications/contract/inputs";
-import type { NotificationTarget } from "@/features/notifications/domain/notifications";
+import type {
+  NotificationCapabilities,
+  NotificationTarget,
+} from "@/features/notifications/domain/notifications";
 import {
   createTargetCommand,
+  getCapabilitiesCommand,
   listTargetsCommand,
   revokeTargetCommand,
 } from "@/features/notifications/server/commands";
@@ -58,6 +62,15 @@ export async function revokeTargetAction(raw: unknown): Promise<ActionResult<voi
   try {
     await revokeTargetCommand(parsed.data.targetId);
     return { ok: true, data: undefined };
+  } catch (error) {
+    return { ok: false, error: toActionError(error) };
+  }
+}
+
+export async function getCapabilitiesAction(): Promise<ActionResult<NotificationCapabilities>> {
+  try {
+    const capabilities = await getCapabilitiesCommand();
+    return { ok: true, data: capabilities };
   } catch (error) {
     return { ok: false, error: toActionError(error) };
   }

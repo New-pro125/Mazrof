@@ -25,6 +25,18 @@ export class NotificationsRouter {
     this.router = routes.router;
     this.router.use(scope.handle);
 
+    routes.get(
+      '/capabilities',
+      notificationContracts.getCapabilities,
+      this.requireAuth.handle,
+      this.requireVerifiedEmail.handle,
+      (req, res, next) => {
+        return req.container
+          .get<NotificationTargetController>(NOTIFICATION_TYPES.NotificationTargetController)
+          .capabilities(req, res, next);
+      },
+    );
+
     routes.post(
       '/targets',
       notificationContracts.createTarget,

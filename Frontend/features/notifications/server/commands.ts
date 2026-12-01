@@ -1,8 +1,16 @@
 import "server-only";
 
 import type { CreateTargetInput } from "@/features/notifications/contract/inputs";
-import type { NotificationTarget } from "@/features/notifications/domain/notifications";
-import { createTarget, listTargets, revokeTarget } from "@/features/notifications/server/gateway";
+import type {
+  NotificationCapabilities,
+  NotificationTarget,
+} from "@/features/notifications/domain/notifications";
+import {
+  createTarget,
+  getCapabilities,
+  listTargets,
+  revokeTarget,
+} from "@/features/notifications/server/gateway";
 import { getAccessToken, requireSession } from "@/shared/server/auth";
 
 async function getAuthToken(): Promise<string> {
@@ -25,4 +33,9 @@ export async function listTargetsCommand(): Promise<NotificationTarget[]> {
 export async function revokeTargetCommand(targetId: string): Promise<void> {
   const token = await getAuthToken();
   return revokeTarget(token, targetId);
+}
+
+export async function getCapabilitiesCommand(): Promise<NotificationCapabilities> {
+  const token = await getAuthToken();
+  return getCapabilities(token);
 }

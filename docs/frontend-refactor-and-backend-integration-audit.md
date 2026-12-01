@@ -40,8 +40,8 @@ The newer `e2ee` and `notifications` slices compile and pass existing gates, but
 | P0 | Notifications list parsed as page object, but backend returns plain array | Target listing always fails |
 | P0 | Admin slice calls nonexistent `/api/v1/...` backend routes | Resolved by disabling `/admin-dashboard` with a 404 until a backend admin module exists |
 | P0 | Admin UI checks `status === "fail"` while gateway returns `status: "error"` | Unreachable at runtime; retained in the feature slice for the future admin module |
-| P1 | E2EE and Notifications have no UI, no tests, and no runtime browser integration | Backend capabilities remain unreachable |
-| P1 | VAPID public key / capability flags are not exposed to frontend | Web Push cannot subscribe |
+| P1 | E2EE has no UI, no tests, and no runtime browser integration | E2EE backend capabilities remain unreachable |
+| P1 | VAPID public key / capability flags are not exposed to frontend | Resolved: authenticated `/api/notifications/capabilities` exposes browser-safe web push config; frontend Settings has browser enable/disable flow |
 | P1 | Many backend message/auth/media endpoints have no frontend gateway call | Features exist only on backend |
 | P1 | Frontend validation is weaker than backend validation for web-push subscriptions | Invalid subscriptions pass client validation |
 | P1 | Legacy/app business logic and incomplete feature slices remain | Refactor debt continues to accumulate |
@@ -697,7 +697,7 @@ Convention cleanup:
 |---|---|---|
 | `NOTIFICATIONS_ENABLED` | `backend/src/core/config/app.config.ts:482-484`; `backend/.env.example:200`; module gate `backend/src/app/application.ts:118-120` | No frontend capability flag |
 | `NOTIFICATION_PROVIDER` | `backend/src/core/config/app.config.ts:485`; validation `backend/src/core/config/notification.config.ts:64-65` | No frontend consumption |
-| `NOTIFICATION_VAPID_PUBLIC_KEY` | `backend/src/core/config/app.config.ts:487`; validation `backend/src/core/config/notification.config.ts:127,133-134`; `backend/.env.example:205` | Must be browser-readable for `pushManager.subscribe({applicationServerKey})`, but no backend endpoint exposes it and frontend env only defines `NEXT_PUBLIC_API_BASE_URL` (`Frontend/shared/config/env.ts:3-11`) |
+| `NOTIFICATION_VAPID_PUBLIC_KEY` | `backend/src/core/config/app.config.ts:487`; validation `backend/src/core/config/notification.config.ts:127,133-134`; `backend/.env.example:205` | Exposed to authenticated verified frontend sessions through `GET /api/notifications/capabilities` as `webPush.vapidPublicKey`; not placed in `NEXT_PUBLIC_*` env. Server-only VAPID/private/encryption keys remain unexposed. |
 | `NOTIFICATION_VAPID_SUBJECT`, `NOTIFICATION_VAPID_PRIVATE_KEY`, `NOTIFICATION_TARGET_ENCRYPTION_KEY` | `backend/src/core/config/app.config.ts:484,486,488`; `backend/.env.example:201,204,206`; validation `backend/src/core/config/notification.config.ts:126,128-137` | Server-only; frontend should **not** receive them |
 | E2EE enablement | No E2EE flag in `backend/src/core/config/app.config.ts`; module always mounted `backend/src/app/application.ts:113`; mount path `backend/src/modules/e2ee/e2ee.module.ts:10-12` | No `NEXT_PUBLIC_E2EE_ENABLED` equivalent in `Frontend/shared/config/env.ts:3-11` |
 
@@ -709,8 +709,9 @@ Convention cleanup:
 | **P0** | E2EE `deviceId` ignored; backend uses JWT `did`, frontend sends random body value that Zod strips | `backend/src/modules/e2ee/web/e2ee.controller.ts:25,66,77,113`; `backend/src/core/auth/access-token.service.ts:112-124`; `Frontend/features/e2ee/actions/devices.ts:32,109`; `Frontend/features/e2ee/actions/prekeys.ts:26`; `Frontend/features/e2ee/server/gateway.ts:79,125,139`; `backend/src/modules/e2ee/web/dto/e2ee.schemas.ts:11-25` | Rotate/replenish cannot target selected device; may fail `E2EE_DEVICE_NOT_FOUND` |
 | **P0** | Notifications list parsed as paginated but backend returns plain array | `backend/src/modules/notifications/web/notification-target.controller.ts:29-36`; `backend/src/modules/notifications/web/dto/notification.openapi.ts:36-46`; `Frontend/features/notifications/contract/dto.ts:21-25`; `Frontend/features/notifications/server/gateway.ts:59-70` | Target listing always fails |
 | **P0** | Admin slice calls nonexistent `/api/v1/...` routes | `Frontend/app/admin-dashboard/page.tsx` (now `notFound()`); `Frontend/features/admin/client/gateway.ts:6-65`; `backend/src/app/application.ts:107-120` | Resolved by disabling the route with a 404; Admin feature is unreachable until a backend module exists |
-| **P1** | VAPID public key/capability flags unavailable to frontend | `backend/src/core/config/app.config.ts:482-495`; `Frontend/shared/config/env.ts:3-11` | Web Push UI cannot subscribe |
-| **P1** | E2EE/notifications have no UI or browser runtime integration | `Frontend/features/e2ee/index.ts:34`; `Frontend/features/e2ee/client/use-e2ee.ts:39,104,185`; `Frontend/features/notifications/index.ts:24`; `Frontend/features/notifications/client/use-notifications.ts:35,76` | Users cannot register devices or manage push targets |
+| **P1** | VAPID public key/capability flags unavailable to frontend | `backend/src/modules/notifications/web/notifications.router.ts`; `backend/src/modules/notifications/web/notification-target.controller.ts`; `Frontend/features/notifications/server/gateway.ts`; `Frontend/features/settings/ui/components/web-push-panel.tsx` | Resolved: authenticated capabilities endpoint + Settings browser push enable/disable flow |
+| **P1** | E2EE has no UI or browser runtime integration | `Frontend/features/e2ee/index.ts:34`; `Frontend/features/e2ee/client/use-e2ee.ts:39,104,185` | Users cannot register devices or manage E2EE keys from UI |
+| **P1** | Notifications beyond web push settings have no UI/runtime integration | `Frontend/features/notifications/index.ts`; `Frontend/features/notifications/client/use-notifications.ts` | Target list/management exists as actions/hooks; no notification center/inbox UI yet |
 | **P1** | Web Push input validation weaker in frontend | `backend/src/modules/notifications/web/dto/notification.schemas.ts:5-35`; `Frontend/features/notifications/contract/inputs.ts:5-26` | Invalid subscriptions pass client validation |
 | **P1** | Messages subfeatures unused: secret chat/messages, self-destruct, drafts, mentions, pins, attach-media | `backend/src/modules/messages/web/routes/messages.router.ts:294-454`; `Frontend/features/chat/server/gateway.ts:33-135`; `Frontend/features/chat/server/managed-chats.ts:50-133` | Backend capabilities unreachable |
 | **P1** | MFA management and logout-all unused | `backend/src/modules/auth/web/routes/auth.router.ts:86-96,290-325`; `Frontend/features/auth/server/gateway.ts`, `Frontend/features/auth/actions/mfa.ts`, `Frontend/features/settings/ui/components/mfa-panel.tsx` | Resolved: frontend contract/actions/gateway and Settings MFA panel/log-out-all added |
@@ -719,7 +720,7 @@ Convention cleanup:
 | **P2** | Media GET/DELETE and story-by-user unused | `backend/src/modules/media/web/routes/media.router.ts:48-54`; `backend/src/modules/stories/web/routes/story.router.ts:55-64` | Lower-priority missing UI hooks |
 | **P2** | New slices violate server-only convention and have unused imports | `Frontend/shared/server/http.ts:1`; `Frontend/features/e2ee/server/gateway.ts:1,19`; `Frontend/features/notifications/server/gateway.ts:1,16` | Cleanup; use envelope helper where pagination metadata is needed |
 
-> **Resolution status (2026-12-01):** The bounded P0 E2EE/Notifications fixes are implemented. Resolved findings are the E2EE list shape, E2EE `deviceId`, Notifications list shape, weaker Web Push validation, and server-only/unused-import cleanup. Admin `/api/v1` is no longer reachable: `/admin-dashboard` returns 404 until a backend admin module exists. MFA management and logout-all are now wired in the frontend Settings flow. See the Decision log and Verification history below.
+> **Resolution status (2026-12-01):** The bounded P0 E2EE/Notifications fixes are implemented. Resolved findings are the E2EE list shape, E2EE `deviceId`, Notifications list shape, weaker Web Push validation, and server-only/unused-import cleanup. Admin `/api/v1` is no longer reachable: `/admin-dashboard` returns 404 until a backend admin module exists. MFA management and logout-all are wired in Settings. Web Push/VAPID browser capability exposure and Settings enable/disable runtime are implemented. See the Decision log and Verification history below.
 
 ---
 
@@ -820,6 +821,14 @@ Record every decision here so future sessions can recover the reasoning.
 - **Cost if wrong:** If hidden architectural coupling appears, stop and reclassify as architectural.
 - **Status:** Approved by the user on 2026-12-01; implemented in this session.
 
+## 2026-12-01 — Web Push/VAPID runtime implemented
+
+- **Decision:** Add an authenticated, verified-email `GET /api/notifications/capabilities` endpoint exposing only browser-safe fields: `enabled`, `provider`, and `webPush.vapidPublicKey` when web push is configured. Do not expose VAPID subject/private key or target encryption key.
+- **Frontend scope:** Add notifications capability contract/gateway/command/action, a browser push service worker (`Frontend/public/sw.js`), and a Settings `WebPushPanel` for support/permission/status and enable/disable current browser. The panel registers `/sw.js`, subscribes with the backend VAPID public key, creates/revokes a web notification target, and stores the current browser target id in local storage.
+- **Boundary:** No notification center/inbox UI. No push payload content beyond IDs; service worker displays a generic open-app notification. Capabilities remain session-gated, consistent with targets.
+- **Cost if wrong:** If the stored target id drifts from the browser subscription, disable may leave an orphan target; revoke is idempotent-ish by target id and the user can re-enable. Browser permission denial must be handled as an explicit UI state.
+- **Status:** Implemented, verified locally; local commit only (no push/PR).
+
 ## 2026-12-01 — MFA management and logout-all implemented
 
 - **Decision:** Implement MFA management and logout-all as frontend-only bounded work against existing backend routes.
@@ -839,6 +848,20 @@ Record every decision here so future sessions can recover the reasoning.
 ---
 
 # Verification history
+
+## 2026-12-01 — Web Push/VAPID runtime
+
+- TDD RED: backend integration `notification-target-api.test.ts` failed with `404` for `GET /api/notifications/capabilities`; frontend contract/server tests failed because capability DTO/gateway exports were missing; `tests/settings/web-push-panel.test.tsx` failed because `WebPushPanel` did not exist.
+- TDD GREEN: after adding authenticated capability route/controller/OpenAPI/schema, frontend capability contract/domain/gateway/command/action, `WebPushPanel`, and `public/sw.js`, targeted tests passed.
+- Backend verification:
+  - `pnpm vitest run tests/integration/notifications/notification-target-api.test.ts` → 8 passed
+  - `pnpm vitest run tests/unit/notifications tests/integration/notifications` → 17 files, 67 tests passed
+- Frontend verification:
+  - `pnpm run lint:full` → passed
+  - `pnpm run typecheck:full` → passed
+  - `pnpm run format:check` → passed
+  - `pnpm test --runInBand --silent` → 124 suites, 652 tests passed
+  - `pnpm run build` → passed (no `next dev` running)
 
 ## 2026-12-01 — MFA management + logout-all
 
@@ -888,7 +911,7 @@ When resuming:
 1. Read this file first.
 2. Run `git status --short` and inspect the cited files for changes.
 3. Check the **Decision log** for unresolved decisions.
-4. The bounded E2EE/Notifications P0 design is approved and implemented; Admin is disabled via 404. Continue with the P1 gaps (Web Push/VAPID or E2EE UI) and revisit Admin only when a backend module exists.
+4. The bounded E2EE/Notifications P0 design is approved and implemented; Admin is disabled via 404. MFA and Web Push/VAPID Settings flows are implemented. Continue with remaining P1 gaps (E2EE UI/browser runtime, unused message/auth/media features) and revisit Admin only when a backend module exists.
 5. For any new behavior change, write a failing test first and review per task.
 6. Do not run `pnpm run build` while the Next dev server is live.
 7. Use `pnpm` only; never `npm`/`npx`.

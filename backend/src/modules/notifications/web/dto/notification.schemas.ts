@@ -36,6 +36,19 @@ export const createTargetSchema = z.discriminatedUnion('platform', [
 
 export const targetParamsSchema = z.object({ targetId: z.uuid() }).strict();
 
+export const notificationCapabilitiesSchema = z
+  .object({
+    enabled: z.boolean(),
+    provider: z.enum(['webpush', 'logging']),
+    webPush: z
+      .object({
+        vapidPublicKey: z.string().min(1),
+      })
+      .strict()
+      .nullable(),
+  })
+  .strict();
+
 export const targetSchema = z
   .object({
     id: z.uuid(),

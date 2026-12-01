@@ -1,6 +1,6 @@
 import { backendFetch, backendFetchEnvelope } from "@/shared/server/http";
 
-import { createTarget, listTargets, revokeTarget } from "../server/gateway";
+import { createTarget, getCapabilities, listTargets, revokeTarget } from "../server/gateway";
 
 jest.mock("server-only", () => ({}), { virtual: true });
 jest.mock("@/shared/server/http", () => ({
@@ -65,5 +65,24 @@ describe("notifications gateway", () => {
       method: "DELETE",
     });
     expect(backendFetch).not.toHaveBeenCalled();
+  });
+
+  it("fetches notification capabilities", async () => {
+    (backendFetch as jest.Mock).mockResolvedValue({
+      enabled: true,
+      provider: "webpush",
+      webPush: { vapidPublicKey: "BOrP6Q" },
+    });
+
+    await expect(getCapabilities(token)).resolves.toEqual({
+      enabled: true,
+      provider: "webpush",
+      webPush: { vapidPublicKey: "BOrP6Q" },
+    });
+
+    expect(backendFetch).toHaveBeenCalledWith("/api/notifications/capabilities", {
+      cache: "no-store",
+      token,
+    });
   });
 });

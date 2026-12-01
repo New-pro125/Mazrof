@@ -15,6 +15,7 @@ import { MfaPanel } from "../components/mfa-panel";
 import { PrivacyOptions } from "../components/privacy-options";
 import { ProfileForm } from "../components/profile-form";
 import type { SubmitStatusValue } from "../components/submit-status";
+import { WebPushPanel } from "../components/web-push-panel";
 
 import { StorageSettings } from "./storage-settings";
 
@@ -184,6 +185,7 @@ export function SettingsContainer() {
       />
       <DevicesList sessions={sessions} onRevoke={revoke} pendingId={pendingSessionId} />
       <MfaPanel />
+      <WebPushPanel />
       <StorageSettings
         storage={storage}
         status={statusFor("storage")}

@@ -18,5 +18,12 @@ export const targetDtoSchema = z.object({
   updatedAt: z.string(),
 });
 
+export const notificationCapabilitiesDtoSchema = z.object({
+  enabled: z.boolean(),
+  provider: z.enum(["webpush", "logging"]),
+  webPush: z.object({ vapidPublicKey: z.string().min(1) }).nullable(),
+});
+
 export type WebPushSubscriptionDto = z.infer<typeof webPushSubscriptionDtoSchema>;
 export type TargetDto = z.infer<typeof targetDtoSchema>;
+export type NotificationCapabilitiesDto = z.infer<typeof notificationCapabilitiesDtoSchema>;

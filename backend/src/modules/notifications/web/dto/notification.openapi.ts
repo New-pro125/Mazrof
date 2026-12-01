@@ -9,6 +9,7 @@ import {
 import type { OpenApiResponseContract, RouteContract } from '@/core/http/openapi/openapi.types.js';
 import {
   createTargetSchema,
+  notificationCapabilitiesSchema,
   targetParamsSchema,
   targetSchema,
 } from '@/modules/notifications/web/dto/notification.schemas.js';
@@ -21,6 +22,19 @@ const targetResponse = (description: string): OpenApiResponseContract => ({
 });
 
 export const notificationContracts = {
+  getCapabilities: {
+    operationId: 'notifications.getCapabilities',
+    tags: ['Notifications'],
+    summary: 'Get notification capabilities',
+    security: bearerSecurity,
+    responses: {
+      200: {
+        description: 'Notification capabilities',
+        schema: successEnvelope(notificationCapabilitiesSchema, 'NotificationCapabilitiesResponse'),
+      },
+      ...commonErrorResponses,
+    },
+  },
   createTarget: {
     operationId: 'notifications.createTarget',
     tags: ['Notifications'],

@@ -15,3 +15,9 @@ export type NotificationTarget = {
   createdAt: string;
   updatedAt: string;
 };
+
+export type NotificationCapabilities = {
+  enabled: boolean;
+  provider: "webpush" | "logging";
+  webPush: { vapidPublicKey: string } | null;
+};

@@ -2,9 +2,15 @@ import "server-only";
 
 import { z } from "zod";
 
-import { targetDtoSchema } from "@/features/notifications/contract/dto";
+import {
+  notificationCapabilitiesDtoSchema,
+  targetDtoSchema,
+} from "@/features/notifications/contract/dto";
 import type { CreateTargetInput } from "@/features/notifications/contract/inputs";
-import type { NotificationTarget } from "@/features/notifications/domain/notifications";
+import type {
+  NotificationCapabilities,
+  NotificationTarget,
+} from "@/features/notifications/domain/notifications";
 import { ContractError } from "@/shared/lib/errors";
 import { backendFetch, backendFetchEnvelope } from "@/shared/server/http";
 
@@ -55,4 +61,17 @@ export async function revokeTarget(token: string, targetId: string): Promise<voi
     token,
     method: "DELETE",
   });
+}
+
+export async function getCapabilities(token: string): Promise<NotificationCapabilities> {
+  const raw = await backendFetch<unknown>(`/api/notifications/capabilities`, {
+    cache: "no-store",
+    token,
+  });
+  const dto = parse(notificationCapabilitiesDtoSchema, raw);
+  return {
+    enabled: dto.enabled,
+    provider: dto.provider,
+    webPush: dto.webPush ? { vapidPublicKey: dto.webPush.vapidPublicKey } : null,
+  };
 }

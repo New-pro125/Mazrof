@@ -206,14 +206,46 @@ describe('notification target API', () => {
     }
   });
 
-  it('does not expose target routes when notifications are disabled', async () => {
+  it('exposes authenticated capability metadata without secrets', async () => {
+    const user = await fixture.verifiedUser('NotifyCapability');
+    const config = app.container.get<AppConfig>(CORE_TYPES.Config);
+
+    expect((await app.request.get('/api/notifications/capabilities')).status).toBe(401);
+
+    const unverified = await fixture.unverifiedUser('NotifyCapabilityUnverified');
+    expect(
+      (await app.request.get('/api/notifications/capabilities').set(unverified.headers)).status,
+    ).toBe(403);
+
+    const response = await app.request.get('/api/notifications/capabilities').set(user.headers);
+
+    expect(response.status).toBe(200);
+    expect(response.body.success).toBe(true);
+    expect(response.body.data).toEqual({
+      enabled: true,
+      provider: config.notifications.provider,
+      webPush:
+        config.notifications.provider === 'webpush' && config.notifications.vapidPublicKey
+          ? { vapidPublicKey: config.notifications.vapidPublicKey }
+          : null,
+    });
+    expect(JSON.stringify(response.body.data)).not.toContain(config.notifications.vapidPrivateKey ?? '__no_private_key__');
+    expect(response.body.data).not.toHaveProperty('vapidSubject');
+    expect(response.body.data).not.toHaveProperty('vapidPrivateKey');
+    expect(response.body.data).not.toHaveProperty('encryptionKey');
+  });
+
+  it('does not expose notification routes when notifications are disabled', async () => {
     process.env.NOTIFICATIONS_ENABLED = 'false';
     let disabledApp: TestApp | undefined;
 
     try {
       disabledApp = await TestApp.create();
-      const response = await disabledApp.request.get('/api/notifications/targets');
-      expect(response.status).toBe(404);
+      const targetResponse = await disabledApp.request.get('/api/notifications/targets');
+      expect(targetResponse.status).toBe(404);
+
+      const capabilityResponse = await disabledApp.request.get('/api/notifications/capabilities');
+      expect(capabilityResponse.status).toBe(404);
     } finally {
       await disabledApp?.close();
       delete process.env.NOTIFICATIONS_ENABLED;

@@ -1,3 +1,4 @@
+import { notificationCapabilitiesDtoSchema } from "../contract/dto";
 import { createTargetInputSchema } from "../contract/inputs";
 
 const webTarget = {
@@ -43,6 +44,37 @@ describe("createTargetInputSchema", () => {
 
   it("rejects unknown fields on a target", () => {
     const result = createTargetInputSchema.safeParse({ ...webTarget, unexpected: true });
+
+    expect(result.success).toBe(false);
+  });
+});
+
+describe("notificationCapabilitiesDtoSchema", () => {
+  it("accepts web push capabilities with a VAPID public key", () => {
+    const result = notificationCapabilitiesDtoSchema.safeParse({
+      enabled: true,
+      provider: "webpush",
+      webPush: { vapidPublicKey: "BOrP6Q" },
+    });
+
+    expect(result.success).toBe(true);
+  });
+
+  it("accepts capabilities when web push is unavailable", () => {
+    const result = notificationCapabilitiesDtoSchema.safeParse({
+      enabled: true,
+      provider: "logging",
+      webPush: null,
+    });
+
+    expect(result.success).toBe(true);
+  });
+
+  it("rejects capabilities missing required fields", () => {
+    const result = notificationCapabilitiesDtoSchema.safeParse({
+      enabled: true,
+      provider: "webpush",
+    });
 
     expect(result.success).toBe(false);
   });

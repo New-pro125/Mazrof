@@ -1,10 +1,42 @@
 {
-  "first": {
-    "text": "this is the first story",
-    "color": "green"
+  "peer": {
+    "id": "01a23072-b924-7e8c-8df0-3d750752d381",
+    "username": "cypress-peer",
+    "displayName": "Cypress Peer",
+    "avatarUrl": null
   },
-  "second": {
-    "text": "this is the first story",
-    "color": "yellow"
+  "viewerDisplayName": "Cypress Story Tester",
+  "peerStories": [
+    {
+      "id": "01a23072-b924-7e8c-8df0-3d750752d382",
+      "caption": "First story from Cypress Peer",
+      "mediaKey": null,
+      "createdAt": "2026-12-01T00:00:00.000Z",
+      "expiresAt": "2026-12-01T08:00:00.000Z"
+    },
+    {
+      "id": "01a23072-b924-7e8c-8df0-3d750752d383",
+      "caption": "Second story with media",
+      "mediaKey": "stories/cypress-peer.png",
+      "createdAt": "2026-12-01T00:05:00.000Z",
+      "expiresAt": "2026-12-01T08:00:00.000Z"
+    }
+  ],
+  "ownStory": {
+    "id": "01a23072-b924-7e8c-8df0-3d750752d384",
+    "caption": "My active Cypress story",
+    "mediaKey": null,
+    "createdAt": "2026-12-01T00:10:00.000Z",
+    "expiresAt": "2026-12-01T08:00:00.000Z"
+  },
+  "resolvedMedia": {
+    "objectKey": "stories/cypress-peer.png",
+    "downloadUrl": "http://localhost:3000/images/Avatar.png",
+    "contentType": "image/png",
+    "expiresAt": "2026-12-01T08:00:00.000Z"
+  },
+  "createdStory": {
+    "id": "01a23072-b924-7e8c-8df0-3d750752d385",
+    "caption": "Created from Cypress"
   }
 }

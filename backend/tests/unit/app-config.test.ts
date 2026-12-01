@@ -53,4 +53,21 @@ describe('AppConfig assembly (A4, A10, A11, N5)', () => {
       /HTTP_BODY_LIMIT_BYTES must be a positive integer/,
     );
   });
+
+  it('defaults LOG_PRETTY to true only in development and allows env overrides', () => {
+    expect(AppConfig.from(reader({ NODE_ENV: 'development' })).logPretty).toBe(true);
+    expect(AppConfig.from(reader({ NODE_ENV: 'test' })).logPretty).toBe(false);
+    expect(
+      AppConfig.from(
+        reader({
+          NODE_ENV: 'production',
+          ACCESS_TOKEN_PRIVATE_KEY: Buffer.alloc(32, 2).toString('base64url'),
+        }),
+      ).logPretty,
+    ).toBe(false);
+    expect(AppConfig.from(reader({ NODE_ENV: 'development', LOG_PRETTY: 'false' })).logPretty).toBe(
+      false,
+    );
+    expect(AppConfig.from(reader({ NODE_ENV: 'test', LOG_PRETTY: 'true' })).logPretty).toBe(true);
+  });
 });

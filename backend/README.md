@@ -875,7 +875,9 @@ node -e "console.log(require('node:crypto').randomBytes(32).toString('base64url'
 ```
 
 `DOCS_ENABLED` controls the OpenAPI document and Scalar UI. `METRICS_ENABLED`
-and `METRICS_TOKEN` control the Prometheus endpoint. The `HTTP_*`, `TRUST_PROXY`,
+and `METRICS_TOKEN` control the Prometheus endpoint. `LOG_LEVEL` (default `info`)
+and `LOG_PRETTY` (default `true` in `development`, `false` otherwise) control
+log verbosity and human-readable `pino-pretty` formatting. The `HTTP_*`, `TRUST_PROXY`,
 `APP_ORIGINS`, and `HEALTH_CACHE_TTL_MS` variables tune server timeouts, proxy
 trust, the CORS allowlist, and readiness caching. `SMTP_TIMEOUT_MS` bounds SMTP
 connection, greeting, and socket waits. See `.env.example` for the full list of

@@ -375,6 +375,7 @@ export class AppConfig {
   readonly tokens: TokenConfig;
 
   readonly logLevel: LogLevel;
+  readonly logPretty: boolean;
 
   readonly lockout: LockoutConfig;
   readonly otp: OtpConfig;
@@ -453,6 +454,7 @@ export class AppConfig {
     );
 
     this.logLevel = env.readEnum('LOG_LEVEL', LOG_LEVELS, 'info');
+    this.logPretty = env.readBoolean('LOG_PRETTY', this.nodeEnv === 'development');
 
     this.lockout = new LockoutConfig(
       env.readPositiveInteger('AUTH_MAX_FAILED_ATTEMPTS', 5),

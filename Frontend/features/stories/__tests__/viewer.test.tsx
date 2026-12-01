@@ -358,6 +358,52 @@ describe("StoryViewerPage", () => {
     expect(screen.queryByRole("img")).not.toBeInTheDocument();
   });
 
+  it("gives manual retry a fresh element retry budget after repeated element errors", async () => {
+    let calls = 0;
+    (resolveStoryMediaAction as jest.Mock).mockImplementation(
+      async ({ objectKey }: { objectKey: string }) => {
+        calls += 1;
+        return {
+          ok: true,
+          data: {
+            objectKey,
+            downloadUrl: `https://cdn.test/${objectKey}?v=${calls}`,
+            contentType: "image/jpeg",
+            expiresAt: "2026-11-30T13:00:00.000Z",
+          },
+        };
+      },
+    );
+    mockFeed([makeGroup([makeStory("s1", { caption: "Flaky", mediaKey: "stories/a.jpg" })])]);
+    const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
+
+    renderViewer();
+    const firstImage = await screen.findByRole("img", { name: "Flaky" });
+    expect(firstImage).toHaveAttribute("src", "https://cdn.test/stories/a.jpg?v=1");
+
+    fireEvent.error(firstImage);
+    const secondImage = await screen.findByRole("img", { name: "Flaky" });
+    expect(secondImage).toHaveAttribute("src", "https://cdn.test/stories/a.jpg?v=2");
+
+    fireEvent.error(secondImage);
+    expect(await screen.findByTestId("story-media-error")).toHaveTextContent(
+      /could not be loaded/i,
+    );
+
+    await user.click(screen.getByRole("button", { name: /retry/i }));
+    const thirdImage = await screen.findByRole("img", { name: "Flaky" });
+    expect(thirdImage).toHaveAttribute("src", "https://cdn.test/stories/a.jpg?v=3");
+
+    fireEvent.error(thirdImage);
+
+    expect(await screen.findByRole("img", { name: "Flaky" })).toHaveAttribute(
+      "src",
+      "https://cdn.test/stories/a.jpg?v=4",
+    );
+    expect(screen.queryByTestId("story-media-error")).not.toBeInTheDocument();
+    expect(resolveStoryMediaAction).toHaveBeenCalledTimes(4);
+  });
+
   it("skips stories that are already expired when the viewer opens", async () => {
     mockFeed([
       makeGroup([

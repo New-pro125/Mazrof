@@ -410,6 +410,7 @@ export function useStoryViewer({
       return;
     }
 
+    mediaElementRetries.current.delete(currentMediaKey);
     dispatch({
       type: "mediaError",
       message: mediaErrorMessage("HTTP_ERROR"),

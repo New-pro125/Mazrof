@@ -713,13 +713,13 @@ Convention cleanup:
 | **P1** | E2EE/notifications have no UI or browser runtime integration | `Frontend/features/e2ee/index.ts:34`; `Frontend/features/e2ee/client/use-e2ee.ts:39,104,185`; `Frontend/features/notifications/index.ts:24`; `Frontend/features/notifications/client/use-notifications.ts:35,76` | Users cannot register devices or manage push targets |
 | **P1** | Web Push input validation weaker in frontend | `backend/src/modules/notifications/web/dto/notification.schemas.ts:5-35`; `Frontend/features/notifications/contract/inputs.ts:5-26` | Invalid subscriptions pass client validation |
 | **P1** | Messages subfeatures unused: secret chat/messages, self-destruct, drafts, mentions, pins, attach-media | `backend/src/modules/messages/web/routes/messages.router.ts:294-454`; `Frontend/features/chat/server/gateway.ts:33-135`; `Frontend/features/chat/server/managed-chats.ts:50-133` | Backend capabilities unreachable |
-| **P1** | MFA management and logout-all unused | `backend/src/modules/auth/web/routes/auth.router.ts:86-96,290-325`; `Frontend/features/auth/server/gateway.ts:108-115` | Security settings incomplete |
+| **P1** | MFA management and logout-all unused | `backend/src/modules/auth/web/routes/auth.router.ts:86-96,290-325`; `Frontend/features/auth/server/gateway.ts`, `Frontend/features/auth/actions/mfa.ts`, `Frontend/features/settings/ui/components/mfa-panel.tsx` | Resolved: frontend contract/actions/gateway and Settings MFA panel/log-out-all added |
 | **P1** | Facebook/SSO OAuth unused; calls/global search have no backend | `backend/src/modules/auth/web/passport/facebook.strategy.ts:18`; `backend/src/modules/auth/web/passport/oidc.strategy.ts:113`; `Frontend/features/auth/ui/components/oauth.tsx:14,20`; `Frontend/features/voicecalls/ui/components/voicecall.tsx:16-37`; `Frontend/features/global-search/ui/containers/global-search-side-bar.tsx:21-40` | Configured/unimplemented features unreachable |
 | **P1** | Admin error status mismatch | `Frontend/features/admin/client/gateway.ts:16-22,33-39,49-55,69-75`; `Frontend/features/admin/ui/containers/admin-dashboard.tsx:18,33` | Unreachable at runtime after the 404 disable; fix when the backend admin module is added |
 | **P2** | Media GET/DELETE and story-by-user unused | `backend/src/modules/media/web/routes/media.router.ts:48-54`; `backend/src/modules/stories/web/routes/story.router.ts:55-64` | Lower-priority missing UI hooks |
 | **P2** | New slices violate server-only convention and have unused imports | `Frontend/shared/server/http.ts:1`; `Frontend/features/e2ee/server/gateway.ts:1,19`; `Frontend/features/notifications/server/gateway.ts:1,16` | Cleanup; use envelope helper where pagination metadata is needed |
 
-> **Resolution status (2026-12-01):** The bounded P0 E2EE/Notifications fixes are implemented. Resolved findings are the E2EE list shape, E2EE `deviceId`, Notifications list shape, weaker Web Push validation, and server-only/unused-import cleanup. Admin `/api/v1` is no longer reachable: `/admin-dashboard` returns 404 until a backend admin module exists. See the Decision log and Verification history below.
+> **Resolution status (2026-12-01):** The bounded P0 E2EE/Notifications fixes are implemented. Resolved findings are the E2EE list shape, E2EE `deviceId`, Notifications list shape, weaker Web Push validation, and server-only/unused-import cleanup. Admin `/api/v1` is no longer reachable: `/admin-dashboard` returns 404 until a backend admin module exists. MFA management and logout-all are now wired in the frontend Settings flow. See the Decision log and Verification history below.
 
 ---
 
@@ -820,6 +820,14 @@ Record every decision here so future sessions can recover the reasoning.
 - **Cost if wrong:** If hidden architectural coupling appears, stop and reclassify as architectural.
 - **Status:** Approved by the user on 2026-12-01; implemented in this session.
 
+## 2026-12-01 — MFA management and logout-all implemented
+
+- **Decision:** Implement MFA management and logout-all as frontend-only bounded work against existing backend routes.
+- **Implementation:** Added auth MFA contract/domain/gateway/commands/actions (`status`, `enroll`, `confirm`, `disable`, `regenerate recovery codes`) and `logoutAllAction`. Added `MfaPanel` in Settings for enrollment, disable/regenerate code flows, one-time recovery-code display, and confirmation-gated log-out-all.
+- **Boundary:** No backend changes. Uses existing `/api/auth/mfa/*`, `/api/auth/logout-all`, and session cookie clearing.
+- **Cost if wrong:** If backend MFA contracts drift, the new DTO parsing will fail closed with `ContractError`.
+- **Status:** Implemented, verified locally; local commit only (no push/PR).
+
 ## 2026-12-01 — Bounded P0 E2EE/Notifications fixes implemented
 
 - **Decision:** Implement the approved E2EE and Notifications contract fixes inline on local `main` without a separate spec document.
@@ -831,6 +839,18 @@ Record every decision here so future sessions can recover the reasoning.
 ---
 
 # Verification history
+
+## 2026-12-01 — MFA management + logout-all
+
+- TDD RED: `tests/auth/mfa-gateway.test.ts` failed because MFA contract/gateway functions did not exist; `tests/auth/mfa-actions.test.ts` failed because MFA actions did not exist; `tests/settings/mfa-panel.test.tsx` failed because `MfaPanel` did not exist.
+- TDD GREEN: after adding auth MFA contract/domain/gateway/commands/actions and `MfaPanel`, focused suites passed (`mfa-gateway` 8, `mfa-actions` 6, `mfa-panel` 8).
+- Regression fix: `SettingsContainer` now renders `MfaPanel`; existing settings tests that mocked `@/features/auth` needed MFA action exports added to their mocks. `settings-container` and `blocks` suites passed after mock updates.
+- Full frontend gates:
+  - `pnpm run lint:full` → passed (after fixing import-boundary/order and escaping)
+  - `pnpm run typecheck:full` → passed
+  - `pnpm run format:check` → passed
+  - `pnpm test --runInBand --silent` → 123 suites, 643 tests passed
+  - `pnpm run build` → passed
 
 ## 2026-12-01 — Admin 404 disable and stories test-clock fix
 

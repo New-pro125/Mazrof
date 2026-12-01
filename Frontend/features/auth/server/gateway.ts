@@ -1,9 +1,15 @@
 import "server-only";
 
-import { ContractError } from "@/shared/lib/errors";
+import { ContractError, UnauthorizedError } from "@/shared/lib/errors";
+import { getAccessToken } from "@/shared/server/auth";
 import { backendFetch, backendFetchEnvelope } from "@/shared/server/http";
 
 import type { LoginInput } from "../contract/login.inputs";
+import {
+  mfaEnrollmentDtoSchema,
+  mfaStatusDtoSchema,
+  recoveryCodesDtoSchema,
+} from "../contract/mfa.dto";
 import type { VerifyMfaInput } from "../contract/otp.inputs";
 import { verifiedResetTokenDtoSchema } from "../contract/password.inputs";
 import type { RegisterInput } from "../contract/register.inputs";
@@ -15,6 +21,7 @@ import {
   mfaChallengeDtoSchema,
 } from "../contract/session.dto";
 import { toDomainUser } from "../contract/session.mapper";
+import type { MfaEnrollment, MfaStatus } from "../domain/mfa";
 import type { AuthResult, IssuedTokens, MfaChallenge } from "../domain/session";
 
 function parse<T>(schema: { parse: (value: unknown) => T }, value: unknown): T {
@@ -23,6 +30,12 @@ function parse<T>(schema: { parse: (value: unknown) => T }, value: unknown): T {
   } catch (error) {
     throw new ContractError("Invalid auth response", error);
   }
+}
+
+function requireToken(): string {
+  const token = getAccessToken();
+  if (!token) throw new UnauthorizedError("Login again");
+  return token;
 }
 
 function toIssuedTokens(tokens: ReturnType<typeof issuedTokensDtoSchema.parse>): IssuedTokens {
@@ -162,4 +175,65 @@ export async function exchangeOAuthCode(code: string): Promise<AuthResult | MfaC
     return toDomainChallenge(parse(mfaChallengeDtoSchema, raw));
   }
   return toDomainResult(parse(authenticationResultDtoSchema, raw));
+}
+
+export async function getMfaStatus(): Promise<MfaStatus> {
+  const raw = await backendFetch<unknown>("/api/auth/mfa/status", {
+    cache: "no-store",
+    token: requireToken(),
+  });
+  const parsed = parse(mfaStatusDtoSchema, raw);
+  return {
+    available: parsed.available,
+    enabled: parsed.enabled,
+    enrolledAt: parsed.enrolledAt,
+    recoveryCodesRemaining: parsed.recoveryCodesRemaining,
+  };
+}
+
+export async function startMfaEnrollment(): Promise<MfaEnrollment> {
+  const raw = await backendFetch<unknown>("/api/auth/mfa/enroll", {
+    cache: "no-store",
+    method: "POST",
+    token: requireToken(),
+  });
+  const parsed = parse(mfaEnrollmentDtoSchema, raw);
+  return { secret: parsed.secret, otpauthUrl: parsed.otpauthUrl, expiresAt: parsed.expiresAt };
+}
+
+export async function confirmMfaEnrollment(code: string): Promise<string[]> {
+  const raw = await backendFetch<unknown>("/api/auth/mfa/enroll/confirm", {
+    cache: "no-store",
+    method: "POST",
+    token: requireToken(),
+    body: JSON.stringify({ code }),
+  });
+  return parse(recoveryCodesDtoSchema, raw).recoveryCodes;
+}
+
+export async function disableMfa(code: string): Promise<void> {
+  await backendFetch<null>("/api/auth/mfa/disable", {
+    cache: "no-store",
+    method: "POST",
+    token: requireToken(),
+    body: JSON.stringify({ code }),
+  });
+}
+
+export async function regenerateRecoveryCodes(code: string): Promise<string[]> {
+  const raw = await backendFetch<unknown>("/api/auth/mfa/recovery-codes/regenerate", {
+    cache: "no-store",
+    method: "POST",
+    token: requireToken(),
+    body: JSON.stringify({ code }),
+  });
+  return parse(recoveryCodesDtoSchema, raw).recoveryCodes;
+}
+
+export async function logoutAllSessions(): Promise<void> {
+  await backendFetch<null>("/api/auth/logout-all", {
+    cache: "no-store",
+    method: "POST",
+    token: requireToken(),
+  });
 }

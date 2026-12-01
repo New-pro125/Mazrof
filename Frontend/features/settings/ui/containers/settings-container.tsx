@@ -11,6 +11,7 @@ import { AvatarPicker } from "../components/avatar-picker";
 import { BlockedUsers } from "../components/blocked-users";
 import { DevicesList } from "../components/devices-list";
 import { EmailChangeForm } from "../components/email-change-form";
+import { MfaPanel } from "../components/mfa-panel";
 import { PrivacyOptions } from "../components/privacy-options";
 import { ProfileForm } from "../components/profile-form";
 import type { SubmitStatusValue } from "../components/submit-status";
@@ -182,6 +183,7 @@ export function SettingsContainer() {
         pendingId={pendingBlockedUserId}
       />
       <DevicesList sessions={sessions} onRevoke={revoke} pendingId={pendingSessionId} />
+      <MfaPanel />
       <StorageSettings
         storage={storage}
         status={statusFor("storage")}

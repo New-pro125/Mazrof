@@ -29,6 +29,14 @@ export {
 export { registerAction } from "./actions/register";
 export { getViewerAction, logoutAction } from "./actions/session";
 export {
+  confirmMfaEnrollmentAction,
+  disableMfaAction,
+  logoutAllAction,
+  mfaStatusAction,
+  regenerateRecoveryCodesAction,
+  startMfaEnrollmentAction,
+} from "./actions/mfa";
+export {
   resendVerificationAction,
   verifyEmailAction,
   verifyMfaAction,
@@ -37,6 +45,7 @@ export {
 export type { LoginInput } from "./contract/login.inputs";
 export type { RegisterInput } from "./contract/register.inputs";
 export type { AuthResult, MfaChallenge, SessionUser } from "./domain/session";
+export type { MfaEnrollment, MfaStatus } from "./domain/mfa";
 
 export { useWhoAmI } from "./client/viewer-store";
 export type { WhoAmI, useWhoAmIType } from "./domain/viewer";

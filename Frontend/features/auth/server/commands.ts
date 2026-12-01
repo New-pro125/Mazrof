@@ -8,16 +8,23 @@ import type {
   VerifyPasswordOtpInput,
 } from "../contract/password.inputs";
 import type { RegisterActionInput } from "../contract/register.inputs";
+import type { MfaEnrollment, MfaStatus } from "../domain/mfa";
 import type { AuthResult, MfaChallenge } from "../domain/session";
 
 import {
+  confirmMfaEnrollment as confirmMfaEnrollmentInGateway,
+  disableMfa as disableMfaInGateway,
   exchangeOAuthCode,
   forgotPassword,
+  getMfaStatus as getMfaStatusInGateway,
   loginWithPassword,
+  logoutAllSessions as logoutAllSessionsInGateway,
   logoutUser,
   registerUser,
+  regenerateRecoveryCodes as regenerateRecoveryCodesInGateway,
   resetPassword,
   resendVerificationEmail,
+  startMfaEnrollment as startMfaEnrollmentInGateway,
   verifyEmailCode,
   verifyMfaCode,
   verifyPasswordOtp,
@@ -64,4 +71,28 @@ export function logout(token: string, refreshToken: string): Promise<void> {
 
 export function oauthExchange(code: string): Promise<AuthResult | MfaChallenge> {
   return exchangeOAuthCode(code);
+}
+
+export function getMfaStatus(): Promise<MfaStatus> {
+  return getMfaStatusInGateway();
+}
+
+export function startMfaEnrollment(): Promise<MfaEnrollment> {
+  return startMfaEnrollmentInGateway();
+}
+
+export function confirmMfaEnrollment(code: string): Promise<string[]> {
+  return confirmMfaEnrollmentInGateway(code);
+}
+
+export function disableMfa(code: string): Promise<void> {
+  return disableMfaInGateway(code);
+}
+
+export function regenerateRecoveryCodes(code: string): Promise<string[]> {
+  return regenerateRecoveryCodesInGateway(code);
+}
+
+export function logoutAllSessions(): Promise<void> {
+  return logoutAllSessionsInGateway();
 }

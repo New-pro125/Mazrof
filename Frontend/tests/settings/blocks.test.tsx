@@ -22,7 +22,18 @@ jest.mock("@/features/settings/actions/email-change", () => ({
   requestEmailChangeAction: jest.fn(),
   verifyEmailChangeAction: jest.fn(),
 }));
-jest.mock("@/features/auth", () => ({ useOtpStore: jest.fn() }));
+jest.mock("@/features/auth", () => ({
+  useOtpStore: jest.fn(),
+  mfaStatusAction: jest.fn(async () => ({
+    ok: true,
+    data: { available: true, enabled: false, enrolledAt: null, recoveryCodesRemaining: 0 },
+  })),
+  startMfaEnrollmentAction: jest.fn(),
+  confirmMfaEnrollmentAction: jest.fn(),
+  disableMfaAction: jest.fn(),
+  regenerateRecoveryCodesAction: jest.fn(),
+  logoutAllAction: jest.fn(),
+}));
 
 const snapshot: SettingsSnapshot = {
   viewer: {

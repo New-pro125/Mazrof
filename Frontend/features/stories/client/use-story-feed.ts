@@ -1,7 +1,8 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
+import { deleteStoryAction } from "../actions/delete";
 import { listStoryFeedAction, listMyStoriesAction } from "../actions/feed";
 import type { Story, StoryFeedGroup } from "../domain/stories";
 
@@ -10,6 +11,8 @@ type StoryFeedState = {
   groups: StoryFeedGroup[];
   myStories: Story[];
   error: string | null;
+  deleteError: string | null;
+  deletingId: string | null;
 };
 
 const initialState: StoryFeedState = {
@@ -17,6 +20,8 @@ const initialState: StoryFeedState = {
   groups: [],
   myStories: [],
   error: null,
+  deleteError: null,
+  deletingId: null,
 };
 
 /**
@@ -26,12 +31,18 @@ const initialState: StoryFeedState = {
 export function useStoryFeed() {
   const [state, setState] = useState<StoryFeedState>(initialState);
   const [reloadKey, setReloadKey] = useState(0);
+  const deletingRef = useRef(false);
 
   useEffect(() => {
     let active = true;
 
     async function load() {
-      setState((previous) => ({ ...previous, status: "loading", error: null }));
+      setState((previous) => ({
+        ...previous,
+        status: "loading",
+        error: null,
+        deleteError: null,
+      }));
 
       try {
         const [feed, mine] = await Promise.all([listStoryFeedAction(), listMyStoriesAction()]);
@@ -43,6 +54,8 @@ export function useStoryFeed() {
             groups: [],
             myStories: mine.ok ? mine.data : [],
             error: "error" in feed ? feed.error.message : "Could not load stories.",
+            deleteError: null,
+            deletingId: null,
           });
           return;
         }
@@ -52,6 +65,8 @@ export function useStoryFeed() {
           groups: feed.data,
           myStories: mine.ok ? mine.data : [],
           error: null,
+          deleteError: null,
+          deletingId: null,
         });
       } catch {
         if (!active) return;
@@ -60,6 +75,8 @@ export function useStoryFeed() {
           groups: [],
           myStories: [],
           error: "Could not load stories.",
+          deleteError: null,
+          deletingId: null,
         });
       }
     }
@@ -73,5 +90,45 @@ export function useStoryFeed() {
 
   const reload = useCallback(() => setReloadKey((key) => key + 1), []);
 
-  return { ...state, reload };
+  const removeMyStory = useCallback(
+    async (id: string): Promise<boolean> => {
+      if (deletingRef.current) return false;
+
+      const previous = state.myStories;
+      deletingRef.current = true;
+      setState((current) => ({
+        ...current,
+        myStories: current.myStories.filter((story) => story.id !== id),
+        deleteError: null,
+        deletingId: id,
+      }));
+
+      try {
+        const result = await deleteStoryAction({ id });
+        if ("error" in result) {
+          setState((current) => ({
+            ...current,
+            myStories: previous,
+            deleteError: result.error.message,
+          }));
+          return false;
+        }
+        reload();
+        return true;
+      } catch {
+        setState((current) => ({
+          ...current,
+          myStories: previous,
+          deleteError: "Could not delete story. Try again.",
+        }));
+        return false;
+      } finally {
+        deletingRef.current = false;
+        setState((current) => ({ ...current, deletingId: null }));
+      }
+    },
+    [reload, state.myStories],
+  );
+
+  return { ...state, reload, removeMyStory };
 }

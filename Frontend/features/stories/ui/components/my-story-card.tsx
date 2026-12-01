@@ -7,10 +7,11 @@ export type MyStoryCardProps = {
   stories: Story[];
   onCreate: () => void;
   onViewOwn: () => void;
+  onManage: () => void;
 };
 
-/** The viewer's own story entry: always offers create, adds view when stories exist. */
-export function MyStoryCard({ stories, onCreate, onViewOwn }: MyStoryCardProps) {
+/** The viewer's own story entry: always offers create, adds view/manage when stories exist. */
+export function MyStoryCard({ stories, onCreate, onViewOwn, onManage }: MyStoryCardProps) {
   const hasStories = stories.length > 0;
 
   return (
@@ -33,9 +34,14 @@ export function MyStoryCard({ stories, onCreate, onViewOwn }: MyStoryCardProps) 
       </div>
       <div className="mt-4 flex flex-wrap gap-2">
         {hasStories ? (
-          <Button type="button" variant="outline" data-test="story-view" onClick={onViewOwn}>
-            View your story
-          </Button>
+          <>
+            <Button type="button" variant="outline" data-test="story-view" onClick={onViewOwn}>
+              View your story
+            </Button>
+            <Button type="button" variant="ghost" data-test="story-manage" onClick={onManage}>
+              Manage
+            </Button>
+          </>
         ) : null}
         <Button type="button" data-test="story-create" onClick={onCreate}>
           {hasStories ? "Add to story" : "Create story"}

@@ -1,5 +1,7 @@
 "use client";
 
+import { useState } from "react";
+
 import { useRouter } from "next/navigation";
 
 import { useSession } from "@/shared/client/session";
@@ -7,6 +9,7 @@ import { Button } from "@/shared/ui/button";
 import { Skeleton } from "@/shared/ui/skeleton";
 
 import { useStoryFeed } from "../../client/use-story-feed";
+import { MyStoriesList } from "../components/my-stories-list";
 import { MyStoryCard } from "../components/my-story-card";
 import { StoriesEmptyState } from "../components/stories-empty-state";
 import { StoryRingList } from "../components/story-ring-list";
@@ -15,12 +18,20 @@ import { StoryRingList } from "../components/story-ring-list";
 export function StoriesFeedPage() {
   const router = useRouter();
   const viewerId = useSession()?.id ?? null;
-  const { status, groups, myStories, error, reload } = useStoryFeed();
+  const [managing, setManaging] = useState(false);
+  const [confirmingId, setConfirmingId] = useState<string | null>(null);
+  const { status, groups, myStories, error, deleteError, deletingId, reload, removeMyStory } =
+    useStoryFeed();
 
   const otherGroups = viewerId ? groups.filter((group) => group.owner.id !== viewerId) : groups;
 
   function openOwner(ownerId: string) {
     router.push(`/stories/view?ownerId=${encodeURIComponent(ownerId)}`);
+  }
+
+  async function confirmDelete(id: string) {
+    await removeMyStory(id);
+    setConfirmingId(null);
   }
 
   return (
@@ -40,7 +51,26 @@ export function StoriesFeedPage() {
           onViewOwn={() => {
             if (viewerId) openOwner(viewerId);
           }}
+          onManage={() => setManaging(true)}
         />
+
+        {managing ? (
+          <MyStoriesList
+            stories={myStories}
+            confirmingId={confirmingId}
+            busy={deletingId !== null}
+            error={deleteError}
+            onAskDelete={setConfirmingId}
+            onCancelDelete={() => setConfirmingId(null)}
+            onConfirmDelete={(id) => {
+              void confirmDelete(id);
+            }}
+            onRefresh={() => {
+              setConfirmingId(null);
+              reload();
+            }}
+          />
+        ) : null}
 
         <section aria-label="Story feed" className="flex flex-col gap-3">
           <h2 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">

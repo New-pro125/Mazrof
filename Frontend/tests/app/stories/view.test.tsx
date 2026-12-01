@@ -7,6 +7,11 @@ import { listStoryFeedAction } from "@/features/stories/actions/feed";
 jest.mock("next/navigation", () => ({ useRouter: jest.fn() }));
 jest.mock("@/features/stories/actions/feed", () => ({ listStoryFeedAction: jest.fn() }));
 jest.mock("@/features/stories/actions/media", () => ({ resolveStoryMediaAction: jest.fn() }));
+jest.mock("@/features/stories/actions/delete", () => ({ deleteStoryAction: jest.fn() }));
+jest.mock("@/features/stories/actions/create", () => ({
+  createStoryAction: jest.fn(),
+  createMediaStoryAction: jest.fn(),
+}));
 
 configure({ testIdAttribute: "data-test" });
 

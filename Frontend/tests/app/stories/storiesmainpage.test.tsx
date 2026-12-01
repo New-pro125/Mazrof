@@ -14,6 +14,11 @@ jest.mock("@/features/stories/actions/feed", () => ({
   listStoryFeedAction: jest.fn(),
   listMyStoriesAction: jest.fn(),
 }));
+jest.mock("@/features/stories/actions/delete", () => ({ deleteStoryAction: jest.fn() }));
+jest.mock("@/features/stories/actions/create", () => ({
+  createStoryAction: jest.fn(),
+  createMediaStoryAction: jest.fn(),
+}));
 
 const pushMock = jest.fn();
 

@@ -16,6 +16,7 @@ jest.mock("../actions/feed", () => ({
   listStoryFeedAction: jest.fn(),
   listMyStoriesAction: jest.fn(),
 }));
+jest.mock("../actions/delete", () => ({ deleteStoryAction: jest.fn() }));
 
 const push = jest.fn();
 

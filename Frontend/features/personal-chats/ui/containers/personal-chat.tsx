@@ -11,12 +11,14 @@ import {
   UploadingAlert,
   useChatSearch,
   useChatStore,
+  useDraftSync,
 } from "@/features/chat";
 import { useSession } from "@/shared/client/session";
 
 export function PersonalChat() {
   const selectedChatRoom = useChatStore((state) => state.selectedChatRoom);
   const session = useSession();
+  useDraftSync();
   const search = useChatSearch(selectedChatRoom?.id ?? "");
   const showSearch = search.status !== "idle";
   const secret = selectedChatRoom?.type === "secret";

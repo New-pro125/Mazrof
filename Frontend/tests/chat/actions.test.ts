@@ -1,14 +1,20 @@
 import {
+  deleteDraftAction,
   deleteMessageAction,
+  getDraftAction,
   listMessagesAction,
   markReadAction,
+  saveDraftAction,
   searchMessagesAction,
   sendMediaMessageAction,
   sendMessageAction,
 } from "@/features/chat/actions/chats";
 import {
+  deleteDraft,
   deleteText,
+  getDraft,
   markChatRead,
+  saveDraft,
   sendText,
   sendUploadedMedia,
 } from "@/features/chat/server/commands";
@@ -21,8 +27,11 @@ jest.mock("@/features/chat/server/queries", () => ({
   searchMessagesPage: jest.fn(),
 }));
 jest.mock("@/features/chat/server/commands", () => ({
+  deleteDraft: jest.fn(),
   deleteText: jest.fn(),
+  getDraft: jest.fn(),
   markChatRead: jest.fn(),
+  saveDraft: jest.fn(),
   sendText: jest.fn(),
   sendUploadedMedia: jest.fn(),
 }));
@@ -184,4 +193,56 @@ describe("chat actions", () => {
       if ("error" in result) expect(result.error.code).toBe(code);
     },
   );
+
+  it("returns a draft or null without exposing tokens", async () => {
+    const draft = { body: "saved", updatedAt: "2026-12-01T00:00:00.000Z" };
+    (getDraft as jest.Mock).mockResolvedValueOnce(draft).mockResolvedValueOnce(null);
+
+    const found = await getDraftAction({ chatId: CHAT_ID });
+    const missing = await getDraftAction({ chatId: CHAT_ID });
+
+    expect(found).toEqual({ ok: true, data: draft });
+    expect(missing).toEqual({ ok: true, data: null });
+    expect(JSON.stringify(found)).not.toContain("token");
+    expect(getDraft).toHaveBeenCalledWith(CHAT_ID);
+  });
+
+  it("trims saved draft bodies and rejects whitespace-only drafts", async () => {
+    const draft = { body: "hello", updatedAt: "2026-12-01T00:00:00.000Z" };
+    (saveDraft as jest.Mock).mockResolvedValue(draft);
+
+    await expect(saveDraftAction({ chatId: CHAT_ID, body: "  hello  " })).resolves.toEqual({
+      ok: true,
+      data: draft,
+    });
+    expect(saveDraft).toHaveBeenCalledWith(CHAT_ID, "hello");
+
+    const invalid = await saveDraftAction({ chatId: CHAT_ID, body: "   " });
+    expect(invalid.ok).toBe(false);
+    if ("error" in invalid) expect(invalid.error.code).toBe("VALIDATION");
+    expect(saveDraft).toHaveBeenCalledTimes(1);
+  });
+
+  it("deletes a draft through a void action result", async () => {
+    (deleteDraft as jest.Mock).mockResolvedValue(undefined);
+
+    await expect(deleteDraftAction({ chatId: CHAT_ID })).resolves.toEqual({
+      ok: true,
+      data: undefined,
+    });
+    expect(deleteDraft).toHaveBeenCalledWith(CHAT_ID);
+
+    const invalid = await deleteDraftAction({ chatId: "not-a-uuid" });
+    expect(invalid.ok).toBe(false);
+    expect(deleteDraft).toHaveBeenCalledTimes(1);
+  });
+
+  it("surfaces draft command errors with their error code", async () => {
+    (getDraft as jest.Mock).mockRejectedValue(new AppError("E2EE_NOT_ALLOWED", "Forbidden", 403));
+
+    const result = await getDraftAction({ chatId: CHAT_ID });
+
+    expect(result.ok).toBe(false);
+    if ("error" in result) expect(result.error.code).toBe("E2EE_NOT_ALLOWED");
+  });
 });

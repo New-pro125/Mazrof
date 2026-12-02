@@ -33,6 +33,17 @@ export const searchMessagesInputSchema = z.object({
   cursor: uuid.optional(),
 });
 
+export const saveDraftInputSchema = z.object({
+  chatId: uuid,
+  body: z.string().trim().min(1).max(4096),
+});
+
+export const getDraftInputSchema = z.object({
+  chatId: uuid,
+});
+
+export const deleteDraftInputSchema = getDraftInputSchema;
+
 export type OpenDirectInput = z.infer<typeof openDirectInputSchema>;
 export type SendMessageInput = z.infer<typeof sendMessageInputSchema>;
 export type EditMessageInput = z.infer<typeof editMessageInputSchema>;

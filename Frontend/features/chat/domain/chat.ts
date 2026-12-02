@@ -68,6 +68,11 @@ export type ReadWatermark = {
   lastReadAt: string | null;
 };
 
+export type MessageDraft = {
+  body: string;
+  updatedAt: string;
+};
+
 export type Paged<T> = { items: T[]; nextCursor: string | null };
 
 export type PaginationMetaLike = {

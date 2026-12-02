@@ -6,12 +6,13 @@ import { backendFetch, backendFetchEnvelope } from "@/shared/server/http";
 
 import {
   chatListDtoSchema,
+  draftDtoSchema,
   messageListDtoSchema,
   paginationMetaDtoSchema,
   readWatermarkDtoSchema,
 } from "../contract/chat.dto";
 import { toChat, toMessage, toReadWatermark } from "../contract/chat.mapper";
-import type { Chat, Message, Paged, ReadWatermark } from "../domain/chat";
+import type { Chat, Message, MessageDraft, Paged, ReadWatermark } from "../domain/chat";
 
 function parse<T>(schema: { parse: (value: unknown) => T }, value: unknown): T {
   try {
@@ -133,4 +134,30 @@ export async function postUploadedMedia(chatId: string, formData: FormData): Pro
     body: formData,
   });
   return toMessage(parse(messageListDtoSchema, [raw])[0]);
+}
+
+export async function getDraft(chatId: string): Promise<MessageDraft | null> {
+  const raw = await backendFetch<unknown>(
+    `/api/chats/${chatId}/draft`,
+    request(requireAccessToken()),
+  );
+  if (raw === null) return null;
+  const dto = parse(draftDtoSchema, raw);
+  return { body: dto.body, updatedAt: dto.updatedAt };
+}
+
+export async function saveDraft(chatId: string, body: string): Promise<MessageDraft> {
+  const raw = await backendFetch<unknown>(
+    `/api/chats/${chatId}/draft`,
+    request(requireAccessToken(), "PUT", { body }),
+  );
+  const dto = parse(draftDtoSchema, raw);
+  return { body: dto.body, updatedAt: dto.updatedAt };
+}
+
+export async function deleteDraft(chatId: string): Promise<void> {
+  await backendFetchEnvelope<unknown>(
+    `/api/chats/${chatId}/draft`,
+    request(requireAccessToken(), "DELETE"),
+  );
 }

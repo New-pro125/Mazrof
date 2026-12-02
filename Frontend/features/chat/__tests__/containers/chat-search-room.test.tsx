@@ -11,6 +11,7 @@ jest.mock("@/features/chat", () => ({
   useChatStore: jest.fn((selector: (state: unknown) => unknown) =>
     selector({ selectedChatRoom: null }),
   ),
+  useDraftSync: jest.fn(),
   useManagedChats: jest.fn(() => ({ members: [] })),
 }));
 jest.mock("../../ui/containers/info-chat-bar", () => {

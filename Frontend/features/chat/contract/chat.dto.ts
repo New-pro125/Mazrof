@@ -87,3 +87,10 @@ export const readWatermarkDtoSchema = z
     lastReadAt: z.string().nullable(),
   })
   .passthrough();
+
+export const draftDtoSchema = z
+  .object({
+    body: z.string(),
+    updatedAt: z.string(),
+  })
+  .passthrough();

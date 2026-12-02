@@ -1,6 +1,8 @@
 import "server-only";
 
 import {
+  deleteDraft as deleteDraftGateway,
+  getDraft as getDraftGateway,
   patchMessage,
   postForward,
   postMarkRead,
@@ -8,6 +10,7 @@ import {
   postOpenDirect,
   postUploadedMedia,
   removeMessage,
+  saveDraft as saveDraftGateway,
 } from "./gateway";
 
 export async function openDirect(participantId: string) {
@@ -36,4 +39,16 @@ export async function markChatRead(chatId: string, messageId?: string) {
 
 export async function sendUploadedMedia(chatId: string, formData: FormData) {
   return postUploadedMedia(chatId, formData);
+}
+
+export async function getDraft(chatId: string) {
+  return getDraftGateway(chatId);
+}
+
+export async function saveDraft(chatId: string, body: string) {
+  return saveDraftGateway(chatId, body);
+}
+
+export async function deleteDraft(chatId: string) {
+  return deleteDraftGateway(chatId);
 }

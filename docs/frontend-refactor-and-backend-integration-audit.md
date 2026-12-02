@@ -630,7 +630,7 @@ No admin module is mounted: `backend/src/app/application.ts:107-120`.
 | Global search / contacts search | Local UI state only: `Frontend/features/global-search/ui/containers/global-search-side-bar.tsx:21-40`, `Frontend/features/contacts/ui/components/contacts-search-bar.tsx:34`; no matching backend endpoints | No user/group/channel discovery API |
 | Health/docs/metrics | `backend/src/modules/health/web/health.router.ts:72-88`, `backend/src/core/http/openapi/docs.router.ts:40-48`, `backend/src/core/metrics/metrics.router.ts:39` | Operational only; no frontend consumer expected |
 
-Partially integrated backend features with gaps: secret chat/self-destruct/drafts/mentions/pins/media attach (`backend/src/modules/messages/web/routes/messages.router.ts:294-454`), MFA management/logout-all (`backend/src/modules/auth/web/routes/auth.router.ts:86-96,290-325`), story-by-user (`backend/src/modules/stories/web/routes/story.router.ts:55-64`).
+Partially integrated backend features with gaps: secret chat/self-destruct/mentions/pins/media attach (`backend/src/modules/messages/web/routes/messages.router.ts:294-454`), MFA management/logout-all (`backend/src/modules/auth/web/routes/auth.router.ts:86-96,290-325`), story-by-user (`backend/src/modules/stories/web/routes/story.router.ts:55-64`). Direct-chat drafts are now integrated in the frontend.
 
 ## 4. E2EE and Notifications contract mismatches
 
@@ -713,7 +713,8 @@ Convention cleanup:
 | **P1** | E2EE has no UI or browser runtime integration | `Frontend/features/e2ee/index.ts:34`; `Frontend/features/e2ee/client/use-e2ee.ts:39,104,185` | Users cannot register devices or manage E2EE keys from UI |
 | **P1** | Notifications beyond web push settings have no UI/runtime integration | `Frontend/features/notifications/index.ts`; `Frontend/features/notifications/client/use-notifications.ts` | Target list/management exists as actions/hooks; no notification center/inbox UI yet |
 | **P1** | Web Push input validation weaker in frontend | `backend/src/modules/notifications/web/dto/notification.schemas.ts:5-35`; `Frontend/features/notifications/contract/inputs.ts:5-26` | Invalid subscriptions pass client validation |
-| **P1** | Messages subfeatures unused: secret chat/messages, self-destruct, drafts, mentions, pins, attach-media | `backend/src/modules/messages/web/routes/messages.router.ts:294-454`; `Frontend/features/chat/server/gateway.ts:33-135`; `Frontend/features/chat/server/managed-chats.ts:50-133` | Backend capabilities unreachable |
+| **P1** | Messages subfeatures unused: secret chat/messages, self-destruct, mentions, pins, attach-media | `backend/src/modules/messages/web/routes/messages.router.ts:294-454`; `Frontend/features/chat/server/gateway.ts`; `Frontend/features/chat/server/managed-chats.ts:50-133` | Backend capabilities unreachable; direct-chat drafts are resolved |
+| **P1** | Direct-chat drafts were not exposed to the frontend | `backend/src/modules/messages/web/draft.controller.ts`; `backend/src/modules/messages/logic/draft.service.ts`; `Frontend/features/chat/client/use-draft.ts` | Resolved: draft DTO/input/gateway/command/actions plus direct-chat composer load/autosave/clear |
 | **P1** | MFA management and logout-all unused | `backend/src/modules/auth/web/routes/auth.router.ts:86-96,290-325`; `Frontend/features/auth/server/gateway.ts`, `Frontend/features/auth/actions/mfa.ts`, `Frontend/features/settings/ui/components/mfa-panel.tsx` | Resolved: frontend contract/actions/gateway and Settings MFA panel/log-out-all added |
 | **P1** | Facebook/SSO OAuth unused; calls/global search have no backend | `backend/src/modules/auth/web/passport/facebook.strategy.ts:18`; `backend/src/modules/auth/web/passport/oidc.strategy.ts:113`; `Frontend/features/auth/ui/components/oauth.tsx:14,20`; `Frontend/features/voicecalls/ui/components/voicecall.tsx:16-37`; `Frontend/features/global-search/ui/containers/global-search-side-bar.tsx:21-40` | Configured/unimplemented features unreachable |
 | **P1** | Admin error status mismatch | `Frontend/features/admin/client/gateway.ts:16-22,33-39,49-55,69-75`; `Frontend/features/admin/ui/containers/admin-dashboard.tsx:18,33` | Unreachable at runtime after the 404 disable; fix when the backend admin module is added |
@@ -821,6 +822,14 @@ Record every decision here so future sessions can recover the reasoning.
 - **Cost if wrong:** If hidden architectural coupling appears, stop and reclassify as architectural.
 - **Status:** Approved by the user on 2026-12-01; implemented in this session.
 
+## 2026-12-02 — Chat drafts integrated
+
+- **Decision:** Integrate the existing backend draft API only for direct cloud chats. `DraftService.assertDraftable()` rejects every non-direct chat with `E2EE_NOT_ALLOWED`, so group/channel and secret chats must not call draft endpoints.
+- **Implementation:** Add frontend contract/domain/input/gateway/command/actions for `GET/PUT/DELETE /api/chats/:chatId/draft`, then wire `useDraftSync()` into `PersonalChat`. Opening a direct chat loads the caller's saved draft; edits autosave after a 700 ms debounce; emptying or sending clears the draft. Chat switches flush genuine edits only and do not overwrite unchanged server drafts.
+- **Boundary:** Backend is authoritative on open. A failed or unsupported draft lookup disables sync for that chat instead of retrying writes. No backend changes, no cross-device live sync, and no attachment drafts (backend supports text only).
+- **Cost if wrong:** A network failure during a fast chat switch can lose the last unsaved edit because the hook does not surface an error to the composer; the next successful open reloads the server draft. This is bounded to a private per-user draft.
+- **Status:** Implemented, reviewed, verified locally; local commit only (no push/PR).
+
 ## 2026-12-01 — Web Push/VAPID runtime implemented
 
 - **Decision:** Add an authenticated, verified-email `GET /api/notifications/capabilities` endpoint exposing only browser-safe fields: `enabled`, `provider`, and `webPush.vapidPublicKey` when web push is configured. Do not expose VAPID subject/private key or target encryption key.
@@ -848,6 +857,18 @@ Record every decision here so future sessions can recover the reasoning.
 ---
 
 # Verification history
+
+## 2026-12-02 — Chat drafts integrated
+
+- TDD RED: `features/chat/__tests__/draft-gateway.test.ts` failed because draft DTO/input/gateway exports were missing. After gateway/action work, `features/chat/__tests__/client/use-draft.test.tsx` failed for group-chat eligibility, unchanged-draft switching, backend rejection, and fast-switch pending-load cases until the hook was corrected.
+- TDD GREEN: targeted draft gateway, draft actions, and `useDraftSync` suites passed (27 tests), plus all chat tests (21 suites, 92 tests).
+- Mutation check: changing `isDraftEligibleChat()` from `type === "direct"` to `type !== "secret"` made the group-chat guard test fail; the original condition was restored and the suite passed again.
+- Frontend verification:
+  - `pnpm run lint:full` → passed
+  - `pnpm run typecheck:full` → passed
+  - `pnpm run format:check` → passed
+  - `pnpm test --runInBand --silent` → 126 suites, 668 tests passed
+  - `pnpm run build` → passed (no `next dev` running)
 
 ## 2026-12-01 — Web Push/VAPID runtime
 

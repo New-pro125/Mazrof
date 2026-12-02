@@ -16,6 +16,7 @@ export type {
   ChatParticipant,
   ChatType,
   Message,
+  MessageDraft,
   MessageKind,
   MessageMedia,
   MessageMention,
@@ -23,17 +24,21 @@ export type {
   ReadWatermark,
 } from "./domain/chat";
 export {
+  deleteDraftAction,
   deleteMessageAction,
   editMessageAction,
   forwardMessageAction,
+  getDraftAction,
   listChatsAction,
   listMessagesAction,
   markReadAction,
+  saveDraftAction,
   searchMessagesAction,
   openDirectAction,
   sendMessageAction,
 } from "./actions/chats";
 export { useChatSearch } from "./client/use-chat-search";
+export { useDraftSync } from "./client/use-draft";
 export type { ChatSearchStatus } from "./domain/message-presentation";
 export type { ManagedChatViewerRole } from "./domain/managed-chat";
 export { chatIdDtoSchema } from "./contract/chat.dto";

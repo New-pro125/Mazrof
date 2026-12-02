@@ -5,24 +5,30 @@ import { ZodError } from "zod";
 import { toActionError, type ActionError, type ActionResult } from "@/shared/lib/action-result";
 
 import {
+  deleteDraftInputSchema,
   deleteMessageInputSchema,
   editMessageInputSchema,
   forwardMessageInputSchema,
+  getDraftInputSchema,
   listMessagesInputSchema,
   markReadInputSchema,
   mediaInputFromFormData,
   openDirectInputSchema,
+  saveDraftInputSchema,
   searchMessagesInputSchema,
   sendMediaInputSchema,
   sendMessageInputSchema,
 } from "../contract/chat.inputs";
-import type { Chat, Message, Paged, ReadWatermark } from "../domain/chat";
+import type { Chat, Message, MessageDraft, Paged, ReadWatermark } from "../domain/chat";
 import {
+  deleteDraft,
   deleteText,
   editText,
   forwardText,
+  getDraft,
   markChatRead,
   openDirect,
+  saveDraft,
   sendText,
   sendUploadedMedia,
 } from "../server/commands";
@@ -171,6 +177,39 @@ export async function sendMediaMessageAction(
     upload.set("file", parsed.file);
 
     return { ok: true, data: await sendUploadedMedia(parsed.chatId, upload) };
+  } catch (error) {
+    return { ok: false, error: toActionFailure(error) };
+  }
+}
+
+export async function getDraftAction(input: {
+  chatId: string;
+}): Promise<ActionResult<MessageDraft | null>> {
+  try {
+    const parsed = getDraftInputSchema.parse(input);
+    return { ok: true, data: await getDraft(parsed.chatId) };
+  } catch (error) {
+    return { ok: false, error: toActionFailure(error) };
+  }
+}
+
+export async function saveDraftAction(input: {
+  chatId: string;
+  body: string;
+}): Promise<ActionResult<MessageDraft>> {
+  try {
+    const parsed = saveDraftInputSchema.parse(input);
+    return { ok: true, data: await saveDraft(parsed.chatId, parsed.body) };
+  } catch (error) {
+    return { ok: false, error: toActionFailure(error) };
+  }
+}
+
+export async function deleteDraftAction(input: { chatId: string }): Promise<ActionResult<void>> {
+  try {
+    const parsed = deleteDraftInputSchema.parse(input);
+    await deleteDraft(parsed.chatId);
+    return { ok: true, data: undefined };
   } catch (error) {
     return { ok: false, error: toActionFailure(error) };
   }

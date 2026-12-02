@@ -94,3 +94,11 @@ export const draftDtoSchema = z
     updatedAt: z.string(),
   })
   .passthrough();
+
+export const pinDtoSchema = z
+  .object({
+    messageId: chatIdDtoSchema,
+    pinnedAt: z.string(),
+    expiresAt: z.string(),
+  })
+  .passthrough();

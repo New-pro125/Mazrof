@@ -3,18 +3,24 @@ import {
   deleteMessageAction,
   getDraftAction,
   listMessagesAction,
+  listPinnedMessagesAction,
   markReadAction,
+  pinMessageAction,
   saveDraftAction,
   searchMessagesAction,
   sendMediaMessageAction,
   sendMessageAction,
+  unpinMessageAction,
 } from "@/features/chat/actions/chats";
 import {
   deleteDraft,
   deleteText,
   getDraft,
+  listPinnedMessages,
   markChatRead,
+  pinMessage,
   saveDraft,
+  unpinMessage,
   sendText,
   sendUploadedMedia,
 } from "@/features/chat/server/commands";
@@ -30,8 +36,11 @@ jest.mock("@/features/chat/server/commands", () => ({
   deleteDraft: jest.fn(),
   deleteText: jest.fn(),
   getDraft: jest.fn(),
+  listPinnedMessages: jest.fn(),
   markChatRead: jest.fn(),
+  pinMessage: jest.fn(),
   saveDraft: jest.fn(),
+  unpinMessage: jest.fn(),
   sendText: jest.fn(),
   sendUploadedMedia: jest.fn(),
 }));
@@ -244,5 +253,59 @@ describe("chat actions", () => {
 
     expect(result.ok).toBe(false);
     if ("error" in result) expect(result.error.code).toBe("E2EE_NOT_ALLOWED");
+  });
+
+  it("validates and forwards pin duration to the command", async () => {
+    const pin = {
+      messageId: MESSAGE_ID,
+      pinnedAt: "2026-12-02T10:00:00.000Z",
+      expiresAt: "2026-12-09T10:00:00.000Z",
+    };
+    (pinMessage as jest.Mock).mockResolvedValue(pin);
+
+    await expect(
+      pinMessageAction({ chatId: CHAT_ID, messageId: MESSAGE_ID, durationSeconds: 604800 }),
+    ).resolves.toEqual({ ok: true, data: pin });
+    expect(pinMessage).toHaveBeenCalledWith(CHAT_ID, MESSAGE_ID, 604800);
+
+    const invalid = await pinMessageAction({
+      chatId: CHAT_ID,
+      messageId: MESSAGE_ID,
+      durationSeconds: 59,
+    });
+    expect(invalid.ok).toBe(false);
+    if ("error" in invalid) expect(invalid.error.code).toBe("VALIDATION");
+    expect(pinMessage).toHaveBeenCalledTimes(1);
+  });
+
+  it("unpins and lists pinned messages through void and list results", async () => {
+    (unpinMessage as jest.Mock).mockResolvedValue(undefined);
+    (listPinnedMessages as jest.Mock).mockResolvedValue([message]);
+
+    await expect(unpinMessageAction({ chatId: CHAT_ID, messageId: MESSAGE_ID })).resolves.toEqual({
+      ok: true,
+      data: undefined,
+    });
+    expect(unpinMessage).toHaveBeenCalledWith(CHAT_ID, MESSAGE_ID);
+
+    await expect(listPinnedMessagesAction({ chatId: CHAT_ID })).resolves.toEqual({
+      ok: true,
+      data: [message],
+    });
+    expect(listPinnedMessages).toHaveBeenCalledWith(CHAT_ID);
+  });
+
+  it("surfaces pin conflicts without exposing token details", async () => {
+    (pinMessage as jest.Mock).mockRejectedValue(new AppError("CONFLICT", "Pin limit reached", 409));
+
+    const result = await pinMessageAction({
+      chatId: CHAT_ID,
+      messageId: MESSAGE_ID,
+      durationSeconds: 3600,
+    });
+
+    expect(result.ok).toBe(false);
+    if ("error" in result) expect(result.error.code).toBe("CONFLICT");
+    expect(JSON.stringify(result)).not.toContain("token");
   });
 });

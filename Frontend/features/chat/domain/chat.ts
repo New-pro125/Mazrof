@@ -73,6 +73,12 @@ export type MessageDraft = {
   updatedAt: string;
 };
 
+export type MessagePin = {
+  messageId: string;
+  pinnedAt: string;
+  expiresAt: string;
+};
+
 export type Paged<T> = { items: T[]; nextCursor: string | null };
 
 export type PaginationMetaLike = {

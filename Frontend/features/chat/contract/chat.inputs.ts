@@ -44,6 +44,14 @@ export const getDraftInputSchema = z.object({
 
 export const deleteDraftInputSchema = getDraftInputSchema;
 
+export const pinMessageInputSchema = z.object({
+  chatId: uuid,
+  messageId: uuid,
+  durationSeconds: z.number().int().min(60).max(604800),
+});
+export const unpinMessageInputSchema = z.object({ chatId: uuid, messageId: uuid });
+export const listPinsInputSchema = z.object({ chatId: uuid });
+
 export type OpenDirectInput = z.infer<typeof openDirectInputSchema>;
 export type SendMessageInput = z.infer<typeof sendMessageInputSchema>;
 export type EditMessageInput = z.infer<typeof editMessageInputSchema>;
@@ -52,6 +60,9 @@ export type ForwardMessageInput = z.infer<typeof forwardMessageInputSchema>;
 export type MarkReadInput = z.infer<typeof markReadInputSchema>;
 export type ListMessagesInput = z.infer<typeof listMessagesInputSchema>;
 export type SearchMessagesInput = z.infer<typeof searchMessagesInputSchema>;
+export type PinMessageInput = z.infer<typeof pinMessageInputSchema>;
+export type UnpinMessageInput = z.infer<typeof unpinMessageInputSchema>;
+export type ListPinsInput = z.infer<typeof listPinsInputSchema>;
 
 const mediaKind = z.enum(["image", "video", "document", "voice_note"]);
 

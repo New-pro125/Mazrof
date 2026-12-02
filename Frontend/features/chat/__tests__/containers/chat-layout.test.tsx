@@ -3,8 +3,13 @@ import { render, screen } from "@testing-library/react";
 import { ChatLayout } from "@/features/chat";
 import { useChatStore } from "@/features/chat/client/chat-store";
 
+const mockRefreshPinnedMessages = jest.fn();
+
 jest.mock("../../client/hooks", () => ({
-  useChatActions: () => ({ loadOlder: jest.fn() }),
+  useChatActions: () => ({
+    loadOlder: jest.fn(),
+    refreshPinnedMessages: mockRefreshPinnedMessages,
+  }),
   useMessages: jest.fn(),
 }));
 jest.mock("@/shared/client/session", () => ({ useSession: jest.fn(() => ({ id: "viewer-1" })) }));

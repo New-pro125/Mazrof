@@ -131,7 +131,6 @@ No `features/*/ui` file imports a legacy folder, and no UI file deep-imports ano
   - `Frontend/features/chat/ui/containers/message/edit-message.tsx:7`
   - `Frontend/features/chat/ui/containers/message/forward-message.tsx:7`
   - `Frontend/features/chat/ui/containers/message/message.tsx:5`
-  - `Frontend/features/chat/ui/containers/message/pinned-message.tsx:3`
 
 - **P2** `Frontend/features/global-search/domain/grouped-contacts.ts:1-2`
   - `domain` imports other features’ barrels.
@@ -713,7 +712,7 @@ Convention cleanup:
 | **P1** | E2EE has no UI or browser runtime integration | `Frontend/features/e2ee/index.ts:34`; `Frontend/features/e2ee/client/use-e2ee.ts:39,104,185` | Users cannot register devices or manage E2EE keys from UI |
 | **P1** | Notifications beyond web push settings have no UI/runtime integration | `Frontend/features/notifications/index.ts`; `Frontend/features/notifications/client/use-notifications.ts` | Target list/management exists as actions/hooks; no notification center/inbox UI yet |
 | **P1** | Web Push input validation weaker in frontend | `backend/src/modules/notifications/web/dto/notification.schemas.ts:5-35`; `Frontend/features/notifications/contract/inputs.ts:5-26` | Invalid subscriptions pass client validation |
-| **P1** | Messages subfeatures unused: secret chat/messages, self-destruct, mentions, pins, attach-media | `backend/src/modules/messages/web/routes/messages.router.ts:294-454`; `Frontend/features/chat/server/gateway.ts`; `Frontend/features/chat/server/managed-chats.ts:50-133` | Backend capabilities unreachable; direct-chat drafts are resolved |
+| **P1** | Messages subfeatures unused: secret chat/messages, self-destruct, mentions, attach-media | `backend/src/modules/messages/web/routes/messages.router.ts:294-454`; `Frontend/features/chat/server/gateway.ts`; `Frontend/features/chat/server/managed-chats.ts:50-133` | Backend capabilities unreachable; direct-chat drafts and basic per-user message pins are resolved |
 | **P1** | Direct-chat drafts were not exposed to the frontend | `backend/src/modules/messages/web/draft.controller.ts`; `backend/src/modules/messages/logic/draft.service.ts`; `Frontend/features/chat/client/use-draft.ts` | Resolved: draft DTO/input/gateway/command/actions plus direct-chat composer load/autosave/clear |
 | **P1** | MFA management and logout-all unused | `backend/src/modules/auth/web/routes/auth.router.ts:86-96,290-325`; `Frontend/features/auth/server/gateway.ts`, `Frontend/features/auth/actions/mfa.ts`, `Frontend/features/settings/ui/components/mfa-panel.tsx` | Resolved: frontend contract/actions/gateway and Settings MFA panel/log-out-all added |
 | **P1** | Facebook/SSO OAuth unused; calls/global search have no backend | `backend/src/modules/auth/web/passport/facebook.strategy.ts:18`; `backend/src/modules/auth/web/passport/oidc.strategy.ts:113`; `Frontend/features/auth/ui/components/oauth.tsx:14,20`; `Frontend/features/voicecalls/ui/components/voicecall.tsx:16-37`; `Frontend/features/global-search/ui/containers/global-search-side-bar.tsx:21-40` | Configured/unimplemented features unreachable |
@@ -721,7 +720,7 @@ Convention cleanup:
 | **P2** | Media GET/DELETE and story-by-user unused | `backend/src/modules/media/web/routes/media.router.ts:48-54`; `backend/src/modules/stories/web/routes/story.router.ts:55-64` | Lower-priority missing UI hooks |
 | **P2** | New slices violate server-only convention and have unused imports | `Frontend/shared/server/http.ts:1`; `Frontend/features/e2ee/server/gateway.ts:1,19`; `Frontend/features/notifications/server/gateway.ts:1,16` | Cleanup; use envelope helper where pagination metadata is needed |
 
-> **Resolution status (2026-12-01):** The bounded P0 E2EE/Notifications fixes are implemented. Resolved findings are the E2EE list shape, E2EE `deviceId`, Notifications list shape, weaker Web Push validation, and server-only/unused-import cleanup. Admin `/api/v1` is no longer reachable: `/admin-dashboard` returns 404 until a backend admin module exists. MFA management and logout-all are wired in Settings. Web Push/VAPID browser capability exposure and Settings enable/disable runtime are implemented. See the Decision log and Verification history below.
+> **Resolution status (2026-12-01):** The bounded P0 E2EE/Notifications fixes are implemented. Resolved findings are the E2EE list shape, E2EE `deviceId`, Notifications list shape, weaker Web Push validation, and server-only/unused-import cleanup. Admin `/api/v1` is no longer reachable: `/admin-dashboard` returns 404 until a backend admin module exists. MFA management and logout-all are wired in Settings. Web Push/VAPID browser capability exposure and Settings enable/disable runtime are implemented. Basic per-user message pins use the existing pin routes and are integrated into the message context menu and pinned-message bar. See the Decision log and Verification history below.
 
 ---
 
@@ -830,6 +829,14 @@ Record every decision here so future sessions can recover the reasoning.
 - **Cost if wrong:** A network failure during a fast chat switch can lose the last unsaved edit because the hook does not surface an error to the composer; the next successful open reloads the server draft. This is bounded to a private per-user draft.
 - **Status:** Implemented, reviewed, verified locally; local commit only (no push/PR).
 
+## 2026-12-02 — Basic message pins integrated
+
+- **Decision:** Integrate the existing backend pin API as a basic per-user bookmark slice: `POST/DELETE /api/chats/:chatId/messages/:messageId/pin` and `GET /api/chats/:chatId/pins`. Use the fixed backend-compatible 7-day duration (`604800` seconds) and keep backend authority for pin limits and ordering.
+- **Implementation:** Added pin DTO/input/domain/gateway/command/action support; `pinMessage`, `unpinMessage`, and `refreshPinnedMessages` update message `pinnedAt`/`pinExpiresAt` and the per-chat pin cache. The message context menu now opens a confirmation dialog (`PinMessage`) that pins or unpins; `PinnedMessage` loads pins when the selected chat changes, shows the newest pin and count, and jumps to the message. `pinnedByChat` is cleared when a chat is removed.
+- **Boundary:** Pins are private per-user bookmarks, not chat-wide announcements. No backend changes, no duration picker, no pin reordering/management list, and no realtime pin event handling; the list refreshes after local pin/unpin and on chat selection. A `409` pin-limit response stays in the dialog as an error. Unpin is idempotent per backend.
+- **Cost if wrong:** If users expect public pinned messages or custom durations, this v1 will feel narrower; extending it later requires a duration UI and a richer management surface. Stale pin state can persist until the next chat selection or local refresh if another client changes pins.
+- **Status:** Implemented, reviewed, verified locally; local commit only (no push/PR).
+
 ## 2026-12-01 — Web Push/VAPID runtime implemented
 
 - **Decision:** Add an authenticated, verified-email `GET /api/notifications/capabilities` endpoint exposing only browser-safe fields: `enabled`, `provider`, and `webPush.vapidPublicKey` when web push is configured. Do not expose VAPID subject/private key or target encryption key.
@@ -869,6 +876,18 @@ Record every decision here so future sessions can recover the reasoning.
   - `pnpm run format:check` → passed
   - `pnpm test --runInBand --silent` → 126 suites, 668 tests passed
   - `pnpm run build` → passed (no `next dev` running)
+
+## 2026-12-02 — Basic message pins integrated
+
+- TDD RED: `features/chat/__tests__/pin-gateway.test.ts` failed because pin DTO/input/gateway exports were missing; pin action tests failed because `pinMessageAction`/`unpinMessageAction`/`listPinnedMessagesAction` were missing; `pin-message`/`pinned-message` UI suites failed because `PinMessage` was not exported and `PinnedMessage` was still the stale stub.
+- TDD GREEN: targeted pin gateway (4), pin actions (3 new, 19 total), pin UI (8), message-dialog/message (10), and write-flow hook tests passed; targeted pin/write-flow run → 5 suites, 41 tests passed.
+- Regression fixes during gates: moved `PinnedMessage` to the client `useChatActions` hook to satisfy the layered import boundary; split the pin/unpin result handling because this repository's `strict: false` config prevents narrowing on `result.ok`; replaced the stale `chat-layout` hook mock with a stable `refreshPinnedMessages` mock to avoid an effect loop.
+- Frontend verification:
+  - `pnpm run lint:full` → no ESLint warnings or errors
+  - `pnpm run typecheck:full` → passed
+  - `pnpm run format:check` → all matched files use Prettier code style
+  - `pnpm test --runInBand --silent` → 129 suites, 685 tests passed
+  - `pnpm run build` → passed after confirming no `next dev` process was running
 
 ## 2026-12-01 — Web Push/VAPID runtime
 
@@ -932,7 +951,7 @@ When resuming:
 1. Read this file first.
 2. Run `git status --short` and inspect the cited files for changes.
 3. Check the **Decision log** for unresolved decisions.
-4. The bounded E2EE/Notifications P0 design is approved and implemented; Admin is disabled via 404. MFA and Web Push/VAPID Settings flows are implemented. Continue with remaining P1 gaps (E2EE UI/browser runtime, unused message/auth/media features) and revisit Admin only when a backend module exists.
+4. The bounded E2EE/Notifications P0 design is approved and implemented; Admin is disabled via 404. MFA, Web Push/VAPID Settings, direct-chat drafts, and basic per-user message pins are implemented. Continue with remaining P1 gaps (E2EE UI/browser runtime, unused message/auth/media features) and revisit Admin only when a backend module exists.
 5. For any new behavior change, write a failing test first and review per task.
 6. Do not run `pnpm run build` while the Next dev server is live.
 7. Use `pnpm` only; never `npm`/`npx`.

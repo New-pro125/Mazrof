@@ -20,6 +20,7 @@ export type {
   MessageKind,
   MessageMedia,
   MessageMention,
+  MessagePin,
   Paged,
   ReadWatermark,
 } from "./domain/chat";
@@ -31,11 +32,14 @@ export {
   getDraftAction,
   listChatsAction,
   listMessagesAction,
+  listPinnedMessagesAction,
   markReadAction,
+  pinMessageAction,
   saveDraftAction,
   searchMessagesAction,
   openDirectAction,
   sendMessageAction,
+  unpinMessageAction,
 } from "./actions/chats";
 export { useChatSearch } from "./client/use-chat-search";
 export { useDraftSync } from "./client/use-draft";
@@ -62,6 +66,7 @@ export { MessageDialog } from "./ui/containers/message/message-dialog";
 export { DeleteMessage } from "./ui/containers/message/delete-message";
 export { EditMessage } from "./ui/containers/message/edit-message";
 export { ForwardMessage } from "./ui/containers/message/forward-message";
+export { PinMessage } from "./ui/containers/message/pin-message";
 export { PinnedMessage } from "./ui/containers/message/pinned-message";
 export { MessageContext, useMessageContext } from "./client/message-provider";
 export { Stickers, Gifs } from "./client/stickers-data";

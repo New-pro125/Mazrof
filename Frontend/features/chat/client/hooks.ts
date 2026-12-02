@@ -13,9 +13,12 @@ import {
   forwardMessageAction,
   listChatsAction,
   listMessagesAction,
+  listPinnedMessagesAction,
   markReadAction,
+  pinMessageAction,
+  unpinMessageAction,
 } from "../actions/chats";
-import type { Chat, Message, Paged, ReadWatermark } from "../domain/chat";
+import type { Chat, Message, MessagePin, Paged, ReadWatermark } from "../domain/chat";
 
 import { useChatStore } from "./chat-store";
 import type { MediaUploadMetadata } from "./media";
@@ -180,6 +183,86 @@ export function useChatActions(session?: SessionUser | null) {
     [],
   );
 
+  const applyPinnedMessages = useCallback((chatId: string, pinned: Message[]) => {
+    const store = useChatStore.getState();
+    const byId = new Map(pinned.map((message) => [message.id, message]));
+
+    for (const message of store.getMessages(chatId)) {
+      const pinnedMessage = byId.get(message.id);
+      store.upsertMessage(chatId, {
+        ...message,
+        pinnedAt: pinnedMessage?.pinnedAt ?? null,
+        pinExpiresAt: pinnedMessage?.pinExpiresAt ?? null,
+      });
+    }
+    for (const message of pinned) store.upsertMessage(chatId, message);
+    store.setPinnedMessages(chatId, pinned);
+  }, []);
+
+  const refreshPinnedMessages = useCallback(
+    async (chatId: string): Promise<ActionResult<Message[]>> => {
+      const result = await listPinnedMessagesAction({ chatId });
+      if (result.ok) applyPinnedMessages(chatId, result.data);
+      else if (isUnauthorizedResult(result)) void handleChatUnauthorized();
+      return result;
+    },
+    [applyPinnedMessages],
+  );
+
+  const pinMessage = useCallback(
+    async (
+      chatId: string,
+      messageId: string,
+      durationSeconds: number,
+    ): Promise<ActionResult<MessagePin>> => {
+      const result = await pinMessageAction({ chatId, messageId, durationSeconds });
+      if (result.ok) {
+        const store = useChatStore.getState();
+        const message = store.getMessages(chatId).find((item) => item.id === messageId);
+        if (message) {
+          const pinned = {
+            ...message,
+            pinnedAt: result.data.pinnedAt,
+            pinExpiresAt: result.data.expiresAt,
+          };
+          const current = store.pinnedByChat[chatId] ?? [];
+          const next = [pinned, ...current.filter((item) => item.id !== messageId)].sort((a, b) =>
+            (b.pinnedAt ?? "").localeCompare(a.pinnedAt ?? ""),
+          );
+          store.upsertMessage(chatId, pinned);
+          store.setPinnedMessages(chatId, next);
+        }
+        await refreshPinnedMessages(chatId);
+      } else if (isUnauthorizedResult(result)) {
+        void handleChatUnauthorized();
+      }
+      return result;
+    },
+    [refreshPinnedMessages],
+  );
+
+  const unpinMessage = useCallback(
+    async (chatId: string, messageId: string): Promise<ActionResult<void>> => {
+      const result = await unpinMessageAction({ chatId, messageId });
+      if (result.ok) {
+        const store = useChatStore.getState();
+        const message = store.getMessages(chatId).find((item) => item.id === messageId);
+        if (message) {
+          store.upsertMessage(chatId, { ...message, pinnedAt: null, pinExpiresAt: null });
+        }
+        store.setPinnedMessages(
+          chatId,
+          (store.pinnedByChat[chatId] ?? []).filter((item) => item.id !== messageId),
+        );
+        await refreshPinnedMessages(chatId);
+      } else if (isUnauthorizedResult(result)) {
+        void handleChatUnauthorized();
+      }
+      return result;
+    },
+    [refreshPinnedMessages],
+  );
+
   return {
     sendMessage,
     sendMediaMessage,
@@ -188,5 +271,8 @@ export function useChatActions(session?: SessionUser | null) {
     editMessage,
     deleteMessage,
     forwardMessage,
+    refreshPinnedMessages,
+    pinMessage,
+    unpinMessage,
   };
 }

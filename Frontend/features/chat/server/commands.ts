@@ -3,7 +3,9 @@ import "server-only";
 import {
   deleteDraft as deleteDraftGateway,
   getDraft as getDraftGateway,
+  listPinnedMessages as listPinnedMessagesGateway,
   patchMessage,
+  pinMessage as pinMessageGateway,
   postForward,
   postMarkRead,
   postMessage,
@@ -11,6 +13,7 @@ import {
   postUploadedMedia,
   removeMessage,
   saveDraft as saveDraftGateway,
+  unpinMessage as unpinMessageGateway,
 } from "./gateway";
 
 export async function openDirect(participantId: string) {
@@ -51,4 +54,16 @@ export async function saveDraft(chatId: string, body: string) {
 
 export async function deleteDraft(chatId: string) {
   return deleteDraftGateway(chatId);
+}
+
+export async function pinMessage(chatId: string, messageId: string, durationSeconds: number) {
+  return pinMessageGateway(chatId, messageId, durationSeconds);
+}
+
+export async function unpinMessage(chatId: string, messageId: string) {
+  return unpinMessageGateway(chatId, messageId);
+}
+
+export async function listPinnedMessages(chatId: string) {
+  return listPinnedMessagesGateway(chatId);
 }

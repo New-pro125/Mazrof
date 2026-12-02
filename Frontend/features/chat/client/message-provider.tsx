@@ -5,6 +5,8 @@ import type { MessageType } from "../domain/message";
 export type MessageViewContext = MessageType & {
   id: string;
   chatId: string;
+  pinnedAt?: string | null;
+  pinExpiresAt?: string | null;
 };
 
 export const MessageContext = createContext<MessageViewContext | undefined>(undefined);

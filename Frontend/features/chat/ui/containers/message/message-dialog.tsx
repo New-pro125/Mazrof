@@ -11,6 +11,7 @@ import {
 import { DeleteMessage } from "./delete-message";
 import { EditMessage } from "./edit-message";
 import { ForwardMessage } from "./forward-message";
+import { PinMessage } from "./pin-message";
 
 export function MessageDialog() {
   const handleContextMenuItemClick = (e: MouseEvent) => {
@@ -32,7 +33,7 @@ export function MessageDialog() {
           <ForwardMessage />
         </ContextMenuItem>
         <ContextMenuItem inset onClick={handleContextMenuItemClick}>
-          Pin
+          <PinMessage />
         </ContextMenuItem>
         <ContextMenuItem inset onClick={handleContextMenuItemClick}>
           Reply

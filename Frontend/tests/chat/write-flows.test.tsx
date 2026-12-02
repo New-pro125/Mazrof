@@ -5,12 +5,16 @@ import {
   deleteMessageAction,
   editMessageAction,
   forwardMessageAction,
+  listPinnedMessagesAction,
+  pinMessageAction,
   sendMediaMessageAction,
   sendMessageAction,
+  unpinMessageAction,
 } from "@/features/chat/actions/chats";
 import { useChatStore } from "@/features/chat/client/chat-store";
 import { useChatActions } from "@/features/chat/client/hooks";
 import { createPollingTransport } from "@/features/chat/client/polling-transport";
+import type { Message } from "@/features/chat/domain/chat";
 import { createDisconnectedTransport, getSocket, setSocketTransport } from "@/shared/client/socket";
 import { toast } from "@/shared/client/use-toast";
 
@@ -19,12 +23,15 @@ jest.mock("@/shared/client/session", () => ({ useSession: jest.fn(() => ({ id: "
 jest.mock("@/features/chat/actions/chats", () => ({
   listChatsAction: jest.fn(),
   listMessagesAction: jest.fn(),
+  listPinnedMessagesAction: jest.fn(),
   markReadAction: jest.fn(),
   deleteMessageAction: jest.fn(),
+  pinMessageAction: jest.fn(),
   sendMessageAction: jest.fn(),
   sendMediaMessageAction: jest.fn(),
   editMessageAction: jest.fn(),
   forwardMessageAction: jest.fn(),
+  unpinMessageAction: jest.fn(),
 }));
 jest.mock("@/shared/client/use-toast", () => ({ toast: jest.fn() }));
 
@@ -61,6 +68,26 @@ const MEDIA_MESSAGE = {
   mentions: [],
 };
 
+const TEXT_MESSAGE: Message = {
+  id: MESSAGE_ID,
+  chatId: CHAT_ID,
+  senderId: "viewer-1",
+  type: "text",
+  body: "Hello",
+  replyToMessageId: null,
+  forwardedFromChatId: null,
+  forwardedFromMessageId: null,
+  forwardedFromTitle: null,
+  editedAt: null,
+  deletedAt: null,
+  createdAt: "2026-11-28T10:05:00.000Z",
+  readAt: null,
+  pinnedAt: null,
+  pinExpiresAt: null,
+  media: null,
+  mentions: [],
+};
+
 function deferred<T>() {
   let resolve!: (value: T) => void;
   let reject!: (reason?: unknown) => void;
@@ -75,7 +102,13 @@ describe("chat write flows", () => {
   beforeEach(() => {
     jest.clearAllMocks();
     setSocketTransport(createPollingTransport({ chatIntervalMs: 100000, listIntervalMs: 100000 }));
-    useChatStore.setState({ messagesByChat: {}, chats: [], cursorByChat: {}, watermarkByChat: {} });
+    useChatStore.setState({
+      messagesByChat: {},
+      pinnedByChat: {},
+      chats: [],
+      cursorByChat: {},
+      watermarkByChat: {},
+    });
   });
 
   afterAll(() => {
@@ -314,5 +347,59 @@ describe("chat write flows", () => {
       assignSpy.mockRestore();
       if (originalLocation) Object.defineProperty(window, "location", originalLocation);
     }
+  });
+
+  it("pins a message and refreshes the chat pin list", async () => {
+    const pinnedAt = "2026-12-02T10:00:00.000Z";
+    const pinExpiresAt = "2026-12-09T10:00:00.000Z";
+    const pinnedMessage: Message = { ...TEXT_MESSAGE, pinnedAt, pinExpiresAt };
+    useChatStore.getState().upsertMessage(CHAT_ID, TEXT_MESSAGE);
+    (pinMessageAction as jest.Mock).mockResolvedValue({
+      ok: true,
+      data: { messageId: MESSAGE_ID, pinnedAt, expiresAt: pinExpiresAt },
+    });
+    (listPinnedMessagesAction as jest.Mock).mockResolvedValue({ ok: true, data: [pinnedMessage] });
+    const { result } = renderHook(() => useChatActions(null));
+
+    await act(async () => {
+      await result.current.pinMessage(CHAT_ID, MESSAGE_ID, 604800);
+    });
+
+    expect(pinMessageAction).toHaveBeenCalledWith({
+      chatId: CHAT_ID,
+      messageId: MESSAGE_ID,
+      durationSeconds: 604800,
+    });
+    expect(listPinnedMessagesAction).toHaveBeenCalledWith({ chatId: CHAT_ID });
+    expect(useChatStore.getState().getMessages(CHAT_ID)[0]).toMatchObject({
+      id: MESSAGE_ID,
+      pinnedAt,
+      pinExpiresAt,
+    });
+    expect(useChatStore.getState().pinnedByChat[CHAT_ID]).toEqual([pinnedMessage]);
+  });
+
+  it("unpins a message and refreshes the chat pin list", async () => {
+    const pinnedAt = "2026-12-02T10:00:00.000Z";
+    const pinExpiresAt = "2026-12-09T10:00:00.000Z";
+    const pinnedMessage: Message = { ...TEXT_MESSAGE, pinnedAt, pinExpiresAt };
+    useChatStore.getState().upsertMessage(CHAT_ID, pinnedMessage);
+    useChatStore.getState().setPinnedMessages(CHAT_ID, [pinnedMessage]);
+    (unpinMessageAction as jest.Mock).mockResolvedValue({ ok: true, data: undefined });
+    (listPinnedMessagesAction as jest.Mock).mockResolvedValue({ ok: true, data: [] });
+    const { result } = renderHook(() => useChatActions(null));
+
+    await act(async () => {
+      await result.current.unpinMessage(CHAT_ID, MESSAGE_ID);
+    });
+
+    expect(unpinMessageAction).toHaveBeenCalledWith({ chatId: CHAT_ID, messageId: MESSAGE_ID });
+    expect(listPinnedMessagesAction).toHaveBeenCalledWith({ chatId: CHAT_ID });
+    expect(useChatStore.getState().getMessages(CHAT_ID)[0]).toMatchObject({
+      id: MESSAGE_ID,
+      pinnedAt: null,
+      pinExpiresAt: null,
+    });
+    expect(useChatStore.getState().pinnedByChat[CHAT_ID]).toEqual([]);
   });
 });

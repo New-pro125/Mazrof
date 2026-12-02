@@ -9,12 +9,14 @@ type ChatStore = {
   selectedChatRoom: Chat | null;
   previousChatRoom: Chat | null;
   messagesByChat: Record<string, Message[]>;
+  pinnedByChat: Record<string, Message[]>;
   cursorByChat: Record<string, string | null>;
   watermarkByChat: Record<string, ReadWatermark>;
   setChats: (chats: Chat[]) => void;
   setSelectedChat: (chat: Chat | null) => void;
   removeChat: (chatId: string) => void;
   setMessages: (chatId: string, messages: Message[]) => void;
+  setPinnedMessages: (chatId: string, messages: Message[]) => void;
   prependMessages: (chatId: string, older: Message[]) => void;
   upsertMessage: (chatId: string, message: Message) => void;
   removeMessage: (chatId: string, messageId: string) => void;
@@ -29,6 +31,7 @@ export const useChatStore = create<ChatStore>((set, get) => ({
   selectedChatRoom: null,
   previousChatRoom: null,
   messagesByChat: {},
+  pinnedByChat: {},
   cursorByChat: {},
   watermarkByChat: {},
   setChats: (chats) => set({ chats }),
@@ -37,9 +40,11 @@ export const useChatStore = create<ChatStore>((set, get) => ({
   removeChat: (chatId) =>
     set((state) => {
       const messagesByChat = { ...state.messagesByChat };
+      const pinnedByChat = { ...state.pinnedByChat };
       const cursorByChat = { ...state.cursorByChat };
       const watermarkByChat = { ...state.watermarkByChat };
       delete messagesByChat[chatId];
+      delete pinnedByChat[chatId];
       delete cursorByChat[chatId];
       delete watermarkByChat[chatId];
       return {
@@ -47,6 +52,7 @@ export const useChatStore = create<ChatStore>((set, get) => ({
         selectedChatRoom: state.selectedChatRoom?.id === chatId ? null : state.selectedChatRoom,
         previousChatRoom: state.previousChatRoom?.id === chatId ? null : state.previousChatRoom,
         messagesByChat,
+        pinnedByChat,
         cursorByChat,
         watermarkByChat,
       };
@@ -54,6 +60,10 @@ export const useChatStore = create<ChatStore>((set, get) => ({
   setMessages: (chatId, messages) =>
     set((state) => ({
       messagesByChat: { ...state.messagesByChat, [chatId]: mergeMessages([], messages) },
+    })),
+  setPinnedMessages: (chatId, messages) =>
+    set((state) => ({
+      pinnedByChat: { ...state.pinnedByChat, [chatId]: messages },
     })),
   prependMessages: (chatId, older) =>
     set((state) => ({

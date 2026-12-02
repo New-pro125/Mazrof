@@ -9,10 +9,11 @@ import {
   draftDtoSchema,
   messageListDtoSchema,
   paginationMetaDtoSchema,
+  pinDtoSchema,
   readWatermarkDtoSchema,
 } from "../contract/chat.dto";
 import { toChat, toMessage, toReadWatermark } from "../contract/chat.mapper";
-import type { Chat, Message, MessageDraft, Paged, ReadWatermark } from "../domain/chat";
+import type { Chat, Message, MessageDraft, MessagePin, Paged, ReadWatermark } from "../domain/chat";
 
 function parse<T>(schema: { parse: (value: unknown) => T }, value: unknown): T {
   try {
@@ -160,4 +161,32 @@ export async function deleteDraft(chatId: string): Promise<void> {
     `/api/chats/${chatId}/draft`,
     request(requireAccessToken(), "DELETE"),
   );
+}
+
+export async function pinMessage(
+  chatId: string,
+  messageId: string,
+  durationSeconds: number,
+): Promise<MessagePin> {
+  const raw = await backendFetch<unknown>(
+    `/api/chats/${chatId}/messages/${messageId}/pin`,
+    request(requireAccessToken(), "POST", { durationSeconds }),
+  );
+  const dto = parse(pinDtoSchema, raw);
+  return { messageId: dto.messageId, pinnedAt: dto.pinnedAt, expiresAt: dto.expiresAt };
+}
+
+export async function unpinMessage(chatId: string, messageId: string): Promise<void> {
+  await backendFetchEnvelope<unknown>(
+    `/api/chats/${chatId}/messages/${messageId}/pin`,
+    request(requireAccessToken(), "DELETE"),
+  );
+}
+
+export async function listPinnedMessages(chatId: string): Promise<Message[]> {
+  const { data } = await backendFetchEnvelope<unknown>(
+    `/api/chats/${chatId}/pins`,
+    request(requireAccessToken()),
+  );
+  return parse(messageListDtoSchema, data ?? []).map(toMessage);
 }

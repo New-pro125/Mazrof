@@ -11,26 +11,32 @@ import {
   forwardMessageInputSchema,
   getDraftInputSchema,
   listMessagesInputSchema,
+  listPinsInputSchema,
   markReadInputSchema,
   mediaInputFromFormData,
   openDirectInputSchema,
+  pinMessageInputSchema,
   saveDraftInputSchema,
   searchMessagesInputSchema,
   sendMediaInputSchema,
   sendMessageInputSchema,
+  unpinMessageInputSchema,
 } from "../contract/chat.inputs";
-import type { Chat, Message, MessageDraft, Paged, ReadWatermark } from "../domain/chat";
+import type { Chat, Message, MessageDraft, MessagePin, Paged, ReadWatermark } from "../domain/chat";
 import {
   deleteDraft,
   deleteText,
   editText,
   forwardText,
   getDraft,
+  listPinnedMessages,
   markChatRead,
   openDirect,
+  pinMessage,
   saveDraft,
   sendText,
   sendUploadedMedia,
+  unpinMessage,
 } from "../server/commands";
 import { listChats, listMessagesPage, searchMessagesPage } from "../server/queries";
 
@@ -210,6 +216,46 @@ export async function deleteDraftAction(input: { chatId: string }): Promise<Acti
     const parsed = deleteDraftInputSchema.parse(input);
     await deleteDraft(parsed.chatId);
     return { ok: true, data: undefined };
+  } catch (error) {
+    return { ok: false, error: toActionFailure(error) };
+  }
+}
+
+export async function pinMessageAction(input: {
+  chatId: string;
+  messageId: string;
+  durationSeconds: number;
+}): Promise<ActionResult<MessagePin>> {
+  try {
+    const parsed = pinMessageInputSchema.parse(input);
+    return {
+      ok: true,
+      data: await pinMessage(parsed.chatId, parsed.messageId, parsed.durationSeconds),
+    };
+  } catch (error) {
+    return { ok: false, error: toActionFailure(error) };
+  }
+}
+
+export async function unpinMessageAction(input: {
+  chatId: string;
+  messageId: string;
+}): Promise<ActionResult<void>> {
+  try {
+    const parsed = unpinMessageInputSchema.parse(input);
+    await unpinMessage(parsed.chatId, parsed.messageId);
+    return { ok: true, data: undefined };
+  } catch (error) {
+    return { ok: false, error: toActionFailure(error) };
+  }
+}
+
+export async function listPinnedMessagesAction(input: {
+  chatId: string;
+}): Promise<ActionResult<Message[]>> {
+  try {
+    const parsed = listPinsInputSchema.parse(input);
+    return { ok: true, data: await listPinnedMessages(parsed.chatId) };
   } catch (error) {
     return { ok: false, error: toActionFailure(error) };
   }

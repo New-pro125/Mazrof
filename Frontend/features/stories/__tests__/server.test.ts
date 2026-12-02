@@ -1,11 +1,15 @@
-import { ContractError } from "@/shared/lib/errors";
-import { backendFetch, backendFetchEnvelope } from "@/shared/server/http";
+import { ContractError, HttpError } from "@/shared/lib/errors";
+import { backendFetch, backendFetchEnvelope, putToExternalUrl } from "@/shared/server/http";
 
 import {
+  createMediaStoryCommand,
   createStoryCommand,
+  deleteMediaCommand,
   deleteStoryCommand,
+  getMediaCommand,
   listFeedCommand,
   listMyStoriesCommand,
+  listUserStoriesCommand,
   resolveStoryMediaCommand,
 } from "../server/commands";
 
@@ -13,6 +17,7 @@ jest.mock("server-only", () => ({}), { virtual: true });
 jest.mock("@/shared/server/http", () => ({
   backendFetch: jest.fn(),
   backendFetchEnvelope: jest.fn(),
+  putToExternalUrl: jest.fn(),
 }));
 
 const token = "access-token";
@@ -49,10 +54,36 @@ const resolvedDto = {
   expiresAt,
 };
 
+const downloadDto = {
+  mediaId: "media-1",
+  status: "ready",
+  contentType: "image/png",
+  sizeBytes: 123,
+  sha256: "a".repeat(64),
+  downloadUrl: "https://cdn.test/media/photo.png?sig=1",
+  expiresAt,
+};
+
+const uploadTicket = {
+  mediaId: "media-1",
+  objectKey: "stories/u1/media-1.png",
+  uploadUrl: "https://storage.test/upload?sig=abc",
+  headers: { "x-amz-signature": "sig" },
+};
+
+function mediaFile(): File {
+  return {
+    type: "image/png",
+    size: 5,
+    arrayBuffer: jest.fn().mockResolvedValue(new Uint8Array([1, 2, 3, 4, 5]).buffer),
+  } as unknown as File;
+}
+
 describe("stories commands", () => {
   beforeEach(() => {
     jest.clearAllMocks();
     (backendFetchEnvelope as jest.Mock).mockResolvedValue({ data: null });
+    (putToExternalUrl as jest.Mock).mockResolvedValue(undefined);
   });
 
   it("lists the feed from /api/stories/feed with no-store and the bearer token", async () => {
@@ -104,6 +135,83 @@ describe("stories commands", () => {
       token,
     });
     expect(backendFetch).not.toHaveBeenCalled();
+  });
+
+  it("lists another user's stories from the encoded user route", async () => {
+    (backendFetch as jest.Mock).mockResolvedValue([storyDto]);
+
+    const stories = await listUserStoriesCommand(token, "user/with space");
+
+    expect(stories).toEqual([storyDto]);
+    expect(backendFetch).toHaveBeenCalledWith("/api/stories/users/user%2Fwith%20space", {
+      cache: "no-store",
+      token,
+    });
+  });
+
+  it("fetches a media download ticket by id", async () => {
+    (backendFetch as jest.Mock).mockResolvedValue(downloadDto);
+
+    const media = await getMediaCommand(token, "media-1");
+
+    expect(media).toEqual({
+      mediaId: downloadDto.mediaId,
+      contentType: downloadDto.contentType,
+      sizeBytes: downloadDto.sizeBytes,
+      sha256: downloadDto.sha256,
+      downloadUrl: downloadDto.downloadUrl,
+      expiresAt: downloadDto.expiresAt,
+    });
+    expect(backendFetch).toHaveBeenCalledWith("/api/media/media-1", {
+      cache: "no-store",
+      token,
+    });
+  });
+
+  it("deletes a media object through the 204 envelope", async () => {
+    await expect(deleteMediaCommand(token, "media-1")).resolves.toBeUndefined();
+
+    expect(backendFetchEnvelope).toHaveBeenCalledWith("/api/media/media-1", {
+      cache: "no-store",
+      method: "DELETE",
+      token,
+    });
+  });
+
+  it("removes the finalized upload when creating the story fails", async () => {
+    (backendFetch as jest.Mock).mockImplementation(async (path: string) => {
+      if (path === "/api/media/uploads") return uploadTicket;
+      if (path === "/api/stories") throw new HttpError("HTTP_ERROR", "Story create failed", 500);
+      throw new Error(`Unexpected backend path: ${path}`);
+    });
+
+    await expect(
+      createMediaStoryCommand(token, { file: mediaFile(), caption: "Hello" }),
+    ).rejects.toEqual(new HttpError("HTTP_ERROR", "Story create failed", 500));
+
+    expect(backendFetchEnvelope).toHaveBeenCalledWith("/api/media/media-1", {
+      cache: "no-store",
+      method: "DELETE",
+      token,
+    });
+  });
+
+  it("keeps the original create error when media cleanup also fails", async () => {
+    (backendFetch as jest.Mock).mockImplementation(async (path: string) => {
+      if (path === "/api/media/uploads") return uploadTicket;
+      if (path === "/api/stories") throw new HttpError("HTTP_ERROR", "Story create failed", 500);
+      throw new Error(`Unexpected backend path: ${path}`);
+    });
+    (backendFetchEnvelope as jest.Mock).mockImplementation(async (path: string) => {
+      if (path === "/api/media/media-1") {
+        throw new HttpError("HTTP_ERROR", "Cleanup failed", 503);
+      }
+      return { data: null };
+    });
+
+    await expect(
+      createMediaStoryCommand(token, { file: mediaFile(), caption: "Hello" }),
+    ).rejects.toEqual(new HttpError("HTTP_ERROR", "Story create failed", 500));
   });
 
   it("resolves a ready object key through /api/media/resolve for the viewer", async () => {

@@ -321,7 +321,14 @@ export function useStoryViewer({
           dispatch({ type: "mediaReady", media: result.data });
           return;
         }
-        if (!("error" in result)) return;
+        if (!("error" in result)) {
+          dispatch({
+            type: "mediaError",
+            message: mediaErrorMessage("HTTP_ERROR"),
+            retryable: true,
+          });
+          return;
+        }
         if (result.error.code === "NOT_FOUND") {
           dispatch({ type: "removeStory", id: currentId, now: Date.now() });
           return;

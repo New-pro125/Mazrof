@@ -11,6 +11,7 @@ type StoryFeedState = {
   groups: StoryFeedGroup[];
   myStories: Story[];
   error: string | null;
+  myStoriesError: string | null;
   deleteError: string | null;
   deletingId: string | null;
 };
@@ -20,6 +21,7 @@ const initialState: StoryFeedState = {
   groups: [],
   myStories: [],
   error: null,
+  myStoriesError: null,
   deleteError: null,
   deletingId: null,
 };
@@ -54,6 +56,7 @@ export function useStoryFeed() {
             groups: [],
             myStories: mine.ok ? mine.data : [],
             error: "error" in feed ? feed.error.message : "Could not load stories.",
+            myStoriesError: "error" in mine ? mine.error.message : null,
             deleteError: null,
             deletingId: null,
           });
@@ -65,6 +68,7 @@ export function useStoryFeed() {
           groups: feed.data,
           myStories: mine.ok ? mine.data : [],
           error: null,
+          myStoriesError: "error" in mine ? mine.error.message : null,
           deleteError: null,
           deletingId: null,
         });
@@ -75,6 +79,7 @@ export function useStoryFeed() {
           groups: [],
           myStories: [],
           error: "Could not load stories.",
+          myStoriesError: null,
           deleteError: null,
           deletingId: null,
         });

@@ -20,8 +20,17 @@ export function StoriesFeedPage() {
   const viewerId = useSession()?.id ?? null;
   const [managing, setManaging] = useState(false);
   const [confirmingId, setConfirmingId] = useState<string | null>(null);
-  const { status, groups, myStories, error, deleteError, deletingId, reload, removeMyStory } =
-    useStoryFeed();
+  const {
+    status,
+    groups,
+    myStories,
+    error,
+    myStoriesError,
+    deleteError,
+    deletingId,
+    reload,
+    removeMyStory,
+  } = useStoryFeed();
 
   const otherGroups = viewerId ? groups.filter((group) => group.owner.id !== viewerId) : groups;
 
@@ -44,6 +53,18 @@ export function StoriesFeedPage() {
             Watch what people are sharing right now.
           </p>
         </header>
+
+        {myStoriesError ? (
+          <div
+            role="alert"
+            className="flex flex-col items-start gap-3 rounded-xl border border-destructive/40 bg-destructive/10 p-4"
+          >
+            <p className="text-sm text-destructive">{myStoriesError}</p>
+            <Button type="button" variant="outline" onClick={reload}>
+              Retry
+            </Button>
+          </div>
+        ) : null}
 
         <MyStoryCard
           stories={myStories}

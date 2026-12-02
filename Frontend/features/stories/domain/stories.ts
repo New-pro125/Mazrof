@@ -29,3 +29,13 @@ export type ResolvedStoryMedia = {
   contentType: string;
   expiresAt: string;
 };
+
+/** A ready media row resolved by its id to a short-lived download URL. */
+export type MediaDownload = {
+  mediaId: string;
+  contentType: string;
+  sizeBytes: number;
+  sha256: string | null;
+  downloadUrl: string;
+  expiresAt: string;
+};

@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import type { ResolvedStoryMedia, Story, StoryFeedGroup } from "../domain/stories";
+import type { MediaDownload, ResolvedStoryMedia, Story, StoryFeedGroup } from "../domain/stories";
 
 /** Story ids are strings at the contract boundary; the backend enforces UUIDs. */
 export const storyDtoSchema = z.object({
@@ -36,6 +36,17 @@ export const mediaResolveDtoSchema = z.object({
   status: z.literal("ready"),
   contentType: z.string().min(1),
   sizeBytes: z.number().int().positive(),
+  downloadUrl: z.string().url(),
+  expiresAt: z.string().datetime(),
+});
+
+/** Mirrors the backend DownloadTicket returned by GET /api/media/:id and finalize. */
+export const mediaDownloadDtoSchema = z.object({
+  mediaId: z.string().min(1),
+  status: z.literal("ready"),
+  contentType: z.string().min(1),
+  sizeBytes: z.number().int().positive(),
+  sha256: z.string().min(1).nullable(),
   downloadUrl: z.string().url(),
   expiresAt: z.string().datetime(),
 });
@@ -78,5 +89,17 @@ export function parseResolvedStoryMediaDto(value: unknown): ResolvedStoryMedia {
     downloadUrl: resolved.downloadUrl,
     contentType: resolved.contentType,
     expiresAt: resolved.expiresAt,
+  };
+}
+
+export function parseMediaDownloadDto(value: unknown): MediaDownload {
+  const media = mediaDownloadDtoSchema.parse(value);
+  return {
+    mediaId: media.mediaId,
+    contentType: media.contentType,
+    sizeBytes: media.sizeBytes,
+    sha256: media.sha256,
+    downloadUrl: media.downloadUrl,
+    expiresAt: media.expiresAt,
   };
 }

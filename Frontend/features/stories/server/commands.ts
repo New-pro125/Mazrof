@@ -10,9 +10,12 @@ import {
 import type { ResolvedStoryMedia, Story, StoryFeedGroup } from "../domain/stories";
 
 import {
+  deleteMedia,
   fetchMyStories,
   fetchStoryFeed,
+  fetchUserStories,
   finalizeStoryUpload,
+  getMedia,
   postStory,
   putStoryUpload,
   removeStory,
@@ -26,6 +29,18 @@ export async function listFeedCommand(token: string): Promise<StoryFeedGroup[]> 
 
 export async function listMyStoriesCommand(token: string): Promise<Story[]> {
   return fetchMyStories(token);
+}
+
+export async function listUserStoriesCommand(token: string, userId: string): Promise<Story[]> {
+  return fetchUserStories(token, userId);
+}
+
+export async function getMediaCommand(token: string, mediaId: string) {
+  return getMedia(token, mediaId);
+}
+
+export async function deleteMediaCommand(token: string, mediaId: string): Promise<void> {
+  return deleteMedia(token, mediaId);
 }
 
 export async function createStoryCommand(token: string, input: CreateStoryInput): Promise<Story> {
@@ -42,10 +57,15 @@ export async function createMediaStoryCommand(
   await finalizeStoryUpload(token, ticket.mediaId);
 
   const trimmedCaption = caption?.trim();
-  return postStory(token, {
-    ...(trimmedCaption ? { caption: trimmedCaption } : {}),
-    mediaKey: ticket.objectKey,
-  });
+  try {
+    return await postStory(token, {
+      ...(trimmedCaption ? { caption: trimmedCaption } : {}),
+      mediaKey: ticket.objectKey,
+    });
+  } catch (error) {
+    await deleteMedia(token, ticket.mediaId).catch(() => undefined);
+    throw error;
+  }
 }
 
 export async function deleteStoryCommand(token: string, input: DeleteStoryInput): Promise<void> {

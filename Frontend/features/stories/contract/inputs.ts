@@ -19,6 +19,8 @@ export const createStoryInputSchema = z
 
 export const deleteStoryInputSchema = z.object({ id: z.string().min(1) });
 export const resolveStoryMediaInputSchema = z.object({ objectKey: storyObjectKeySchema });
+export const mediaIdInputSchema = z.object({ mediaId: z.string().min(1) });
+export const userStoriesInputSchema = z.object({ userId: z.string().min(1) });
 
 /** Mirrors the backend MEDIA_MAX_BYTES default; the backend remains authoritative. */
 export const STORY_MEDIA_MAX_BYTES = 50 * 1024 * 1024;
@@ -58,3 +60,5 @@ export type CreateStoryInput = z.infer<typeof createStoryInputSchema>;
 export type DeleteStoryInput = z.infer<typeof deleteStoryInputSchema>;
 export type ResolveStoryMediaInput = z.infer<typeof resolveStoryMediaInputSchema>;
 export type CreateMediaStoryInput = z.infer<typeof createMediaStoryInputSchema>;
+export type MediaIdInput = z.infer<typeof mediaIdInputSchema>;
+export type UserStoriesInput = z.infer<typeof userStoriesInputSchema>;

@@ -200,6 +200,17 @@ describe("StoryViewerPage", () => {
     expect(screen.getByRole("button", { name: /retry/i })).toBeInTheDocument();
   });
 
+  it("turns a malformed media result into a retryable error", async () => {
+    (resolveStoryMediaAction as jest.Mock).mockResolvedValue({ ok: false });
+    mockFeed([makeGroup([makeStory("s1", { caption: "Broken", mediaKey: "stories/bad.jpg" })])]);
+
+    renderViewer();
+
+    const fallback = await screen.findByTestId("story-media-error");
+    expect(fallback).toHaveTextContent(/could not be loaded/i);
+    expect(screen.getByRole("button", { name: /retry/i })).toBeInTheDocument();
+  });
+
   it("does not leak raw unauthorized errors and offers a safe message", async () => {
     (resolveStoryMediaAction as jest.Mock).mockResolvedValue({
       ok: false,

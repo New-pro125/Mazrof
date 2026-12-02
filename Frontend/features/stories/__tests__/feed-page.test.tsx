@@ -91,6 +91,20 @@ describe("StoriesFeedPage", () => {
     expect(listStoryFeedAction).toHaveBeenCalledTimes(2);
   });
 
+  it("surfaces an own-stories failure without hiding the feed", async () => {
+    (listStoryFeedAction as jest.Mock).mockResolvedValue({ ok: true, data: [aliceGroup] });
+    (listMyStoriesAction as jest.Mock).mockResolvedValue({
+      ok: false,
+      error: { code: "INTERNAL", message: "Your stories unavailable" },
+    });
+
+    render(<StoriesFeedPage />);
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("Your stories unavailable");
+    expect(await screen.findByTestId("story-feed")).toBeInTheDocument();
+    expect(screen.getByTestId("story-create")).toBeInTheDocument();
+  });
+
   it("shows an error when the feed request rejects instead of returning a result", async () => {
     (listStoryFeedAction as jest.Mock).mockRejectedValue(new Error("network down"));
 

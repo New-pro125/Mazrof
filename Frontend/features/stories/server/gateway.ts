@@ -4,6 +4,7 @@ import { ContractError } from "@/shared/lib/errors";
 import { backendFetch, backendFetchEnvelope, putToExternalUrl } from "@/shared/server/http";
 
 import {
+  parseMediaDownloadDto,
   parseResolvedStoryMediaDto,
   parseStoryDto,
   parseStoryFeedDto,
@@ -34,6 +35,16 @@ export async function fetchMyStories(token: string) {
   return parseWith(
     parseStoryListDto,
     await backendFetch<unknown>("/api/stories", { cache: "no-store", token }),
+  );
+}
+
+export async function fetchUserStories(token: string, userId: string) {
+  return parseWith(
+    parseStoryListDto,
+    await backendFetch<unknown>(`/api/stories/users/${encodeURIComponent(userId)}`, {
+      cache: "no-store",
+      token,
+    }),
   );
 }
 
@@ -105,5 +116,23 @@ export async function finalizeStoryUpload(token: string, mediaId: string): Promi
     cache: "no-store",
     token,
     method: "POST",
+  });
+}
+
+export async function getMedia(token: string, mediaId: string) {
+  return parseWith(
+    parseMediaDownloadDto,
+    await backendFetch<unknown>(`/api/media/${encodeURIComponent(mediaId)}`, {
+      cache: "no-store",
+      token,
+    }),
+  );
+}
+
+export async function deleteMedia(token: string, mediaId: string): Promise<void> {
+  await backendFetchEnvelope<null>(`/api/media/${encodeURIComponent(mediaId)}`, {
+    cache: "no-store",
+    token,
+    method: "DELETE",
   });
 }

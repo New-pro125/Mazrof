@@ -3,13 +3,16 @@ import { getAccessToken, requireSession } from "@/shared/server/auth";
 
 import { createStoryAction } from "../actions/create";
 import { deleteStoryAction } from "../actions/delete";
-import { listStoryFeedAction, listMyStoriesAction } from "../actions/feed";
-import { resolveStoryMediaAction } from "../actions/media";
+import { listMyStoriesAction, listStoryFeedAction, listUserStoriesAction } from "../actions/feed";
+import { deleteMediaAction, getMediaAction, resolveStoryMediaAction } from "../actions/media";
 import {
   createStoryCommand,
+  deleteMediaCommand,
   deleteStoryCommand,
+  getMediaCommand,
   listFeedCommand,
   listMyStoriesCommand,
+  listUserStoriesCommand,
   resolveStoryMediaCommand,
 } from "../server/commands";
 
@@ -21,9 +24,12 @@ jest.mock("@/shared/server/auth", () => ({
 jest.mock("../server/commands", () => ({
   listFeedCommand: jest.fn(),
   listMyStoriesCommand: jest.fn(),
+  listUserStoriesCommand: jest.fn(),
   createStoryCommand: jest.fn(),
   deleteStoryCommand: jest.fn(),
   resolveStoryMediaCommand: jest.fn(),
+  getMediaCommand: jest.fn(),
+  deleteMediaCommand: jest.fn(),
 }));
 
 const story = {
@@ -43,10 +49,19 @@ const resolved = {
   contentType: "image/png",
   expiresAt: story.expiresAt,
 };
+const media = {
+  mediaId: "media-1",
+  contentType: "image/png",
+  sizeBytes: 123,
+  sha256: "a".repeat(64),
+  downloadUrl: "https://cdn.test/media/photo.png?sig=1",
+  expiresAt: story.expiresAt,
+};
 
 const actions = [
   ["listStoryFeedAction", () => listStoryFeedAction(), listFeedCommand],
   ["listMyStoriesAction", () => listMyStoriesAction(), listMyStoriesCommand],
+  ["listUserStoriesAction", () => listUserStoriesAction({ userId: "u2" }), listUserStoriesCommand],
   ["createStoryAction", () => createStoryAction({ caption: "Hello" }), createStoryCommand],
   ["deleteStoryAction", () => deleteStoryAction({ id: story.id }), deleteStoryCommand],
   [
@@ -54,6 +69,8 @@ const actions = [
     () => resolveStoryMediaAction({ objectKey: "media/photo.png" }),
     resolveStoryMediaCommand,
   ],
+  ["getMediaAction", () => getMediaAction({ mediaId: media.mediaId }), getMediaCommand],
+  ["deleteMediaAction", () => deleteMediaAction({ mediaId: media.mediaId }), deleteMediaCommand],
 ] as const;
 
 describe("stories actions", () => {
@@ -98,6 +115,60 @@ describe("stories actions", () => {
 
     await expect(listMyStoriesAction()).resolves.toEqual({ ok: true, data: [story] });
     expect(listMyStoriesCommand).toHaveBeenCalledWith("access-token");
+  });
+
+  it("lists another user's stories with the session token", async () => {
+    (listUserStoriesCommand as jest.Mock).mockResolvedValue([story]);
+
+    await expect(listUserStoriesAction({ userId: "u2" })).resolves.toEqual({
+      ok: true,
+      data: [story],
+    });
+    expect(listUserStoriesCommand).toHaveBeenCalledWith("access-token", "u2");
+  });
+
+  it("loads a media download ticket by id", async () => {
+    (getMediaCommand as jest.Mock).mockResolvedValue(media);
+
+    await expect(getMediaAction({ mediaId: media.mediaId })).resolves.toEqual({
+      ok: true,
+      data: media,
+    });
+    expect(getMediaCommand).toHaveBeenCalledWith("access-token", media.mediaId);
+  });
+
+  it("maps a missing media row to a NOT_FOUND action error", async () => {
+    (getMediaCommand as jest.Mock).mockRejectedValue(
+      new AppError("NOT_FOUND", "Media not found", 404),
+    );
+
+    await expect(getMediaAction({ mediaId: "missing" })).resolves.toEqual({
+      ok: false,
+      error: { code: "NOT_FOUND", message: "Media not found" },
+    });
+  });
+
+  it("deletes a media object and returns null", async () => {
+    (deleteMediaCommand as jest.Mock).mockResolvedValue(undefined);
+
+    await expect(deleteMediaAction({ mediaId: media.mediaId })).resolves.toEqual({
+      ok: true,
+      data: null,
+    });
+    expect(deleteMediaCommand).toHaveBeenCalledWith("access-token", media.mediaId);
+  });
+
+  it("rejects empty user and media ids before calling commands", async () => {
+    const userResult = await listUserStoriesAction({ userId: "" });
+    const mediaResult = await getMediaAction({ mediaId: "" });
+    const deleteResult = await deleteMediaAction({ mediaId: "" });
+
+    expect(userResult.ok).toBe(false);
+    expect(mediaResult.ok).toBe(false);
+    expect(deleteResult.ok).toBe(false);
+    expect(listUserStoriesCommand).not.toHaveBeenCalled();
+    expect(getMediaCommand).not.toHaveBeenCalled();
+    expect(deleteMediaCommand).not.toHaveBeenCalled();
   });
 
   it("creates a story from validated input", async () => {

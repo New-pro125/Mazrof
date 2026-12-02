@@ -303,8 +303,8 @@ Other `/api/auth/...`, `/api/chats/...` strings are endpoint paths prefixed by `
 - **P2** Silent fallbacks:
   - `Frontend/app/layout.tsx:58-62`
   - `Frontend/features/side-bar/ui/containers/side-bar.tsx:31-37` (unguarded `JSON.parse(localStorage...)`)
-  - `Frontend/features/stories/client/use-story-feed.ts:71,118`
-  - `Frontend/features/stories/client/use-story-viewer.ts:235`
+  - `Frontend/features/stories/client/use-story-feed.ts:71,118` — own-stories failure now surfaces via `myStoriesError` with Retry (2026-12-02)
+  - `Frontend/features/stories/client/use-story-viewer.ts:235` — malformed media result now surfaces a retryable error (2026-12-02)
   - `Frontend/features/groups/ui/containers/edit-member.tsx:67`, `delete-member.tsx:49` plus channels equivalents
   - `Frontend/features/chat/client/session-expiry.ts:17-19`
 
@@ -564,6 +564,8 @@ Stories/media:
 
 - `/api/stories/feed`, `/api/stories`, `/api/stories/:id`, media resolve/uploads/finalize
   - `Frontend/features/stories/server/gateway.ts:29,36,43,53,63,84,104`
+- `/api/stories/users/:userId`, `/api/media/:id` (GET/DELETE) — plumbing only, not yet used by UI
+  - `Frontend/features/stories/server/gateway.ts` (`fetchUserStories`, `getMedia`, `deleteMedia`)
 - `/api/media/uploads`, `/api/media/:id/finalize`
   - `Frontend/features/settings/actions/avatar.ts:58,70`
 
@@ -597,11 +599,11 @@ Messages:
 
 Media:
 
-- `GET /api/media/:id`, `DELETE /api/media/:id` — `backend/src/modules/media/web/routes/media.router.ts:48-54`
+- ~~`GET /api/media/:id`, `DELETE /api/media/:id`~~ — resolved as tested plumbing (`getMediaCommand`, `deleteMediaCommand`); no UI consumer yet
 
 Stories:
 
-- `GET /api/stories/users/:userId` — `backend/src/modules/stories/web/routes/story.router.ts:55-64`
+- ~~`GET /api/stories/users/:userId`~~ — resolved as tested plumbing (`listUserStoriesCommand`); no UI consumer yet
 
 Operational:
 
@@ -717,7 +719,7 @@ Convention cleanup:
 | **P1** | MFA management and logout-all unused | `backend/src/modules/auth/web/routes/auth.router.ts:86-96,290-325`; `Frontend/features/auth/server/gateway.ts`, `Frontend/features/auth/actions/mfa.ts`, `Frontend/features/settings/ui/components/mfa-panel.tsx` | Resolved: frontend contract/actions/gateway and Settings MFA panel/log-out-all added |
 | **P1** | Facebook/SSO OAuth unused; calls/global search have no backend | `backend/src/modules/auth/web/passport/facebook.strategy.ts:18`; `backend/src/modules/auth/web/passport/oidc.strategy.ts:113`; `Frontend/features/auth/ui/components/oauth.tsx:14,20`; `Frontend/features/voicecalls/ui/components/voicecall.tsx:16-37`; `Frontend/features/global-search/ui/containers/global-search-side-bar.tsx:21-40` | Configured/unimplemented features unreachable |
 | **P1** | Admin error status mismatch | `Frontend/features/admin/client/gateway.ts:16-22,33-39,49-55,69-75`; `Frontend/features/admin/ui/containers/admin-dashboard.tsx:18,33` | Unreachable at runtime after the 404 disable; fix when the backend admin module is added |
-| **P2** | Media GET/DELETE and story-by-user unused | `backend/src/modules/media/web/routes/media.router.ts:48-54`; `backend/src/modules/stories/web/routes/story.router.ts:55-64` | Lower-priority missing UI hooks |
+| **P2** | Media GET/DELETE and story-by-user unused | `backend/src/modules/media/web/routes/media.router.ts:48-54`; `backend/src/modules/stories/web/routes/story.router.ts:55-64` | Resolved: contract/gateway/command/action plumbing added with tests; intentionally not wired to UI yet (available for future hooks) |
 | **P2** | New slices violate server-only convention and have unused imports | `Frontend/shared/server/http.ts:1`; `Frontend/features/e2ee/server/gateway.ts:1,19`; `Frontend/features/notifications/server/gateway.ts:1,16` | Cleanup; use envelope helper where pagination metadata is needed |
 
 > **Resolution status (2026-12-01):** The bounded P0 E2EE/Notifications fixes are implemented. Resolved findings are the E2EE list shape, E2EE `deviceId`, Notifications list shape, weaker Web Push validation, and server-only/unused-import cleanup. Admin `/api/v1` is no longer reachable: `/admin-dashboard` returns 404 until a backend admin module exists. MFA management and logout-all are wired in Settings. Web Push/VAPID browser capability exposure and Settings enable/disable runtime are implemented. Basic per-user message pins use the existing pin routes and are integrated into the message context menu and pinned-message bar. See the Decision log and Verification history below.
@@ -853,6 +855,14 @@ Record every decision here so future sessions can recover the reasoning.
 - **Cost if wrong:** A user with many registered targets receives one notification per target; opaque mobile targets remain unsupported under `NOTIFICATION_PROVIDER=webpush`. Device mute requires revoking the target, so re-enabling is needed to restore that device. Cross-device target management was deferred in this slice and implemented in the next entry.
 - **Status:** Implemented, verified locally; local commit only (no push/PR).
 
+## 2026-12-02 — Stories hook quality and media/user plumbing
+
+- **Decision:** Close the bounded P2 stories/media gap by fixing two hook-quality issues and adding tested contract→gateway→command→action plumbing for the three unused backend endpoints (`GET /api/stories/users/:userId`, `GET /api/media/:id`, `DELETE /api/media/:id`). Keep the new endpoints as plumbing only; do not wire story-by-user or media GET to the UI in this slice.
+- **Implementation:** `useStoryFeed` now exposes `myStoriesError` and the feed page renders a Retry alert without hiding the feed when own-stories loading fails. `useStoryViewer` turns a malformed action result (`{ ok: false }` without `error`) into a retryable media error instead of silently dropping it. Added `mediaIdInputSchema`/`userStoriesInputSchema`, `mediaDownloadDtoSchema`/`parseMediaDownloadDto`, the `MediaDownload` domain type, `fetchUserStories`/`getMedia`/`deleteMedia` gateways, `listUserStoriesCommand`/`getMediaCommand`/`deleteMediaCommand`, and `listUserStoriesAction`/`getMediaAction`/`deleteMediaAction`. `createMediaStoryCommand` now best-effort deletes finalized media when `postStory` fails, rethrowing the original error. The completed-submission dedupe cache now expires entries after 5 minutes (still capped at 128 entries and keyed by user + client id).
+- **Boundary:** No backend/schema changes and no new `features/media` subsystem; media helpers live in the existing stories slice. Story-by-user returns stories only, so the viewer keeps using the feed for owner metadata. The dedupe cache remains process-wide and best-effort across instances. Viewer behavior changes only for the malformed-result case.
+- **Cost if wrong:** If the owner viewer later needs to fetch a single user’s stories directly, it will still depend on the feed for owner metadata. Media cleanup is best-effort, so an orphaned media row can remain if both the story create and cleanup calls fail. The in-memory dedupe cache is not shared across server instances.
+- **Status:** Implemented, verified locally; local commit only (no push/PR).
+
 ## 2026-12-02 — Notification device management integrated
 
 - **Decision:** Extend the Settings Notifications section with a “Registered devices” list backed by `GET /api/notifications/targets` and `DELETE /api/notifications/targets/:targetId`. Mark the target id stored by this browser as “This browser” and leave its removal to the existing enable/disable toggle; require an inline confirmation before removing another target, then refresh the list.
@@ -941,6 +951,17 @@ Record every decision here so future sessions can recover the reasoning.
   - `pnpm test --runInBand --silent` → 138 suites, 721 tests passed
   - `pnpm run build` → passed after confirming no `next dev` process was running
 
+## 2026-12-02 — Stories hook quality and media/user plumbing
+
+- TDD RED: contract tests failed because `mediaIdInputSchema`/`userStoriesInputSchema` and `mediaDownloadDtoSchema`/`parseMediaDownloadDto` were missing. Server tests failed on the missing user-stories/media gateway/command exports and on the new post-story cleanup expectations. Action tests failed on missing `listUserStoriesAction`/`getMediaAction`/`deleteMediaAction`. `feed-page.test.tsx` failed because the own-stories failure alert was not rendered, and `viewer.test.tsx` failed because a malformed `{ ok: false }` media result rendered no retryable error.
+- TDD GREEN: stories suites → 8 suites, 117 tests passed; `tests/app/stories` → 3 suites, 6 tests passed. The completed-submission TTL test initially failed (a second submission 6 minutes later reused the cached result) and passed after adding the 5-minute expiry.
+- Frontend verification:
+  - `pnpm run lint:full` → no ESLint warnings or errors
+  - `pnpm run typecheck:full` → passed (after narrowing own-stories failures with `"error" in mine`)
+  - `pnpm run format:check` → all matched files use Prettier code style (after formatting the four flagged files)
+  - `pnpm test --runInBand --silent` → 139 suites, 750 tests passed
+  - `pnpm run build` → passed after confirming no `next dev` process was running
+
 ## 2026-12-02 — Notification device management
 
 - TDD RED: `tests/settings/notification-targets.test.tsx` failed all 6 cases because the panel did not render the registered-device list (for example, `Unable to find an element with the text: Home browser`).
@@ -1015,7 +1036,7 @@ When resuming:
 1. Read this file first.
 2. Run `git status --short` and inspect the cited files for changes.
 3. Check the **Decision log** for unresolved decisions.
-4. The bounded E2EE/Notifications P0 design is approved and implemented; Admin is disabled via 404. MFA, Web Push/VAPID Settings, direct-chat drafts, basic per-user message pins, the sidebar Mentions inbox, all-target notification fan-out, per-browser mute, the first-run Web Push opt-in prompt, and registered notification-device management are implemented. Continue with remaining P1 gaps (E2EE UI/browser runtime, unused message/auth/media features) and revisit Admin only when a backend module exists.
+4. The bounded E2EE/Notifications P0 design is approved and implemented; Admin is disabled via 404. MFA, Web Push/VAPID Settings, direct-chat drafts, basic per-user message pins, the sidebar Mentions inbox, all-target notification fan-out, per-browser mute, the first-run Web Push opt-in prompt, registered notification-device management, and the P2 stories hook-quality fixes plus media/user plumbing are implemented. Continue with remaining P1 gaps (E2EE UI/browser runtime, unused message/auth features) and revisit Admin only when a backend module exists.
 5. For any new behavior change, write a failing test first and review per task.
 6. Do not run `pnpm run build` while the Next dev server is live.
 7. Use `pnpm` only; never `npm`/`npx`.

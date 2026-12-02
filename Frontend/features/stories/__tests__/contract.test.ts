@@ -1,4 +1,5 @@
 import {
+  parseMediaDownloadDto,
   parseResolvedStoryMediaDto,
   parseStoryDto,
   parseStoryFeedDto,
@@ -7,7 +8,9 @@ import {
 import {
   createStoryInputSchema,
   deleteStoryInputSchema,
+  mediaIdInputSchema,
   resolveStoryMediaInputSchema,
+  userStoriesInputSchema,
 } from "../contract/inputs";
 
 const createdAt = "2026-11-30T00:00:00.000Z";
@@ -144,6 +147,55 @@ describe("stories contract", () => {
       }),
     ).toThrow();
   });
+
+  it("parses a ready media download ticket into the domain shape", () => {
+    const media = parseMediaDownloadDto({
+      mediaId: "media-1",
+      status: "ready",
+      contentType: "image/png",
+      sizeBytes: 123,
+      sha256: "a".repeat(64),
+      downloadUrl: "https://cdn.test/media/photo.png?sig=1",
+      expiresAt,
+    });
+
+    expect(media).toEqual({
+      mediaId: "media-1",
+      contentType: "image/png",
+      sizeBytes: 123,
+      sha256: "a".repeat(64),
+      downloadUrl: "https://cdn.test/media/photo.png?sig=1",
+      expiresAt,
+    });
+  });
+
+  it("keeps a nullable media hash", () => {
+    const media = parseMediaDownloadDto({
+      mediaId: "media-1",
+      status: "ready",
+      contentType: "image/png",
+      sizeBytes: 123,
+      sha256: null,
+      downloadUrl: "https://cdn.test/media/photo.png?sig=1",
+      expiresAt,
+    });
+
+    expect(media.sha256).toBeNull();
+  });
+
+  it("rejects a media download ticket that is not ready", () => {
+    expect(() =>
+      parseMediaDownloadDto({
+        mediaId: "media-1",
+        status: "pending",
+        contentType: "image/png",
+        sizeBytes: 123,
+        sha256: null,
+        downloadUrl: "https://cdn.test/media/photo.png?sig=1",
+        expiresAt,
+      }),
+    ).toThrow();
+  });
 });
 
 describe("stories inputs", () => {
@@ -167,5 +219,12 @@ describe("stories inputs", () => {
   it("requires a non-empty story id and object key", () => {
     expect(deleteStoryInputSchema.safeParse({ id: "" }).success).toBe(false);
     expect(resolveStoryMediaInputSchema.safeParse({ objectKey: "" }).success).toBe(false);
+  });
+
+  it("requires non-empty media and user ids", () => {
+    expect(mediaIdInputSchema.safeParse({ mediaId: "media-1" }).success).toBe(true);
+    expect(mediaIdInputSchema.safeParse({ mediaId: "" }).success).toBe(false);
+    expect(userStoriesInputSchema.safeParse({ userId: "u1" }).success).toBe(true);
+    expect(userStoriesInputSchema.safeParse({ userId: "" }).success).toBe(false);
   });
 });

@@ -17,9 +17,15 @@ import { createMediaStoryCommand, createStoryCommand } from "../server/commands"
  * Keys include the authenticated user so one user's cached story cannot be returned to another.
  * Only successes are cached; a failed submit may be retried with the same client id.
  */
+type CompletedSubmission = {
+  result: ActionResult<Story>;
+  completedAt: number;
+};
+
 const inFlightSubmissions = new Map<string, Promise<ActionResult<Story>>>();
-const completedSubmissions = new Map<string, ActionResult<Story>>();
+const completedSubmissions = new Map<string, CompletedSubmission>();
 const MAX_TRACKED_RESULTS = 128;
+const COMPLETED_SUBMISSION_TTL_MS = 5 * 60 * 1000;
 
 export async function createStoryAction(raw: unknown): Promise<ActionResult<Story>> {
   const parsed = createStoryInputSchema.safeParse(raw);
@@ -78,7 +84,12 @@ export async function createMediaStoryAction(raw: unknown): Promise<ActionResult
   const pending = inFlightSubmissions.get(key);
   if (pending) return pending;
   const completed = completedSubmissions.get(key);
-  if (completed) return completed;
+  if (completed) {
+    if (Date.now() - completed.completedAt <= COMPLETED_SUBMISSION_TTL_MS) {
+      return completed.result;
+    }
+    completedSubmissions.delete(key);
+  }
 
   const operation: Promise<ActionResult<Story>> = (async () => {
     try {
@@ -96,7 +107,7 @@ export async function createMediaStoryAction(raw: unknown): Promise<ActionResult
       const oldest = completedSubmissions.keys().next().value;
       if (oldest !== undefined) completedSubmissions.delete(oldest);
     }
-    completedSubmissions.set(key, result);
+    completedSubmissions.set(key, { result, completedAt: Date.now() });
   }
   return result;
 }

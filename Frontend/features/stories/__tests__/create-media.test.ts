@@ -302,6 +302,22 @@ describe("createMediaStoryAction", () => {
     expect(putToExternalUrl).toHaveBeenCalledTimes(2);
   });
 
+  it("reuses a completed result only within the dedupe TTL", async () => {
+    const now = jest.spyOn(Date, "now");
+    const startedAt = Date.parse("2026-12-02T00:00:00.000Z");
+    now.mockReturnValue(startedAt);
+    const clientId = nextClientId();
+
+    const first = await createMediaStoryAction({ file: mediaFile(), clientId });
+    now.mockReturnValue(startedAt + 6 * 60 * 1000);
+    const second = await createMediaStoryAction({ file: mediaFile(), clientId });
+
+    expect(second).toEqual(first);
+    expect(backendFetch).toHaveBeenCalledTimes(4);
+    expect(putToExternalUrl).toHaveBeenCalledTimes(2);
+    now.mockRestore();
+  });
+
   it("keeps an in-flight submission when the guard's result cache fills up", async () => {
     let putStarted!: () => void;
     const started = new Promise<void>((resolve) => {

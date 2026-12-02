@@ -9,9 +9,13 @@ import {
   getStoredWebPushTargetId,
   type NotificationCapabilities,
   isWebPushSupported,
+  useNotificationTargetActions,
+  useNotificationTargets,
 } from "@/features/notifications";
 import type { ActionError, ActionResult } from "@/shared/lib/action-result";
 import { Button } from "@/shared/ui/button";
+
+import { NotificationTargetsList } from "./notification-targets-list";
 
 function isActionError<T>(result: ActionResult<T>): result is { ok: false; error: ActionError } {
   return !result.ok;
@@ -26,6 +30,16 @@ export function WebPushPanel() {
   const [capabilities, setCapabilities] = useState<NotificationCapabilities | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [isBusy, setIsBusy] = useState(false);
+  const [currentTargetId, setCurrentTargetId] = useState<string | null>(null);
+  const [pendingTargetId, setPendingTargetId] = useState<string | null>(null);
+  const [targetActionError, setTargetActionError] = useState<string | null>(null);
+  const {
+    targets,
+    isLoading: isLoadingTargets,
+    error: targetsError,
+    fetchTargets,
+  } = useNotificationTargets();
+  const { revokeTarget } = useNotificationTargetActions();
 
   const load = useCallback(async () => {
     if (!isWebPushSupported()) {
@@ -65,13 +79,20 @@ export function WebPushPanel() {
     void load();
   }, [load]);
 
+  useEffect(() => {
+    setCurrentTargetId(getStoredWebPushTargetId());
+    void fetchTargets();
+  }, [fetchTargets]);
+
   async function enable() {
     if (!capabilities) return;
     setError(null);
     setIsBusy(true);
     try {
       await enableWebPush(capabilities);
+      setCurrentTargetId(getStoredWebPushTargetId());
       setStatus("enabled");
+      await fetchTargets();
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Failed to enable notifications.");
       setStatus("error");
@@ -85,13 +106,35 @@ export function WebPushPanel() {
     setIsBusy(true);
     try {
       await disableWebPush();
+      setCurrentTargetId(null);
       setStatus("disabled");
+      await fetchTargets();
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Failed to disable notifications.");
       setStatus("error");
     } finally {
       setIsBusy(false);
     }
+  }
+
+  async function removeTarget(targetId: string) {
+    setTargetActionError(null);
+    setPendingTargetId(targetId);
+    try {
+      const result = await revokeTarget(targetId);
+      if ("error" in result) {
+        setTargetActionError(result.error.message);
+        return;
+      }
+      await fetchTargets();
+    } finally {
+      setPendingTargetId(null);
+    }
+  }
+
+  function retryTargets() {
+    setTargetActionError(null);
+    void fetchTargets();
   }
 
   const statusText: Record<WebPushStatus, string> = {
@@ -149,6 +192,15 @@ export function WebPushPanel() {
       {status === "denied" ? (
         <p className="text-sm">Allow notifications in your browser settings, then try again.</p>
       ) : null}
+      <NotificationTargetsList
+        targets={targets}
+        currentTargetId={currentTargetId}
+        isLoading={isLoadingTargets}
+        error={targetActionError ?? targetsError}
+        pendingTargetId={pendingTargetId}
+        onRevoke={(targetId) => void removeTarget(targetId)}
+        onRetry={retryTargets}
+      />
     </section>
   );
 }

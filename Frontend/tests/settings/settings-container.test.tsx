@@ -48,6 +48,12 @@ jest.mock("@/features/auth", () => ({
   regenerateRecoveryCodesAction: jest.fn(),
   logoutAllAction: jest.fn(),
 }));
+jest.mock("@/features/notifications/actions/targets", () => ({
+  createTargetAction: jest.fn(),
+  getCapabilitiesAction: jest.fn(),
+  listTargetsAction: jest.fn(async () => ({ ok: true, data: [] })),
+  revokeTargetAction: jest.fn(),
+}));
 
 const mockOtpState = {
   OTPContext: "",

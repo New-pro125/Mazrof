@@ -710,7 +710,7 @@ Convention cleanup:
 | **P0** | Admin slice calls nonexistent `/api/v1/...` routes | `Frontend/app/admin-dashboard/page.tsx` (now `notFound()`); `Frontend/features/admin/client/gateway.ts:6-65`; `backend/src/app/application.ts:107-120` | Resolved by disabling the route with a 404; Admin feature is unreachable until a backend module exists |
 | **P1** | VAPID public key/capability flags unavailable to frontend | `backend/src/modules/notifications/web/notifications.router.ts`; `backend/src/modules/notifications/web/notification-target.controller.ts`; `Frontend/features/notifications/server/gateway.ts`; `Frontend/features/settings/ui/components/web-push-panel.tsx` | Resolved: authenticated capabilities endpoint + Settings browser push enable/disable flow |
 | **P1** | E2EE has no UI or browser runtime integration | `Frontend/features/e2ee/index.ts:34`; `Frontend/features/e2ee/client/use-e2ee.ts:39,104,185` | Users cannot register devices or manage E2EE keys from UI |
-| **P1** | Notifications beyond web push settings have no UI/runtime integration | `Frontend/features/notifications/index.ts`; `Frontend/features/notifications/client/use-notifications.ts` | Target list/management exists as actions/hooks; no notification center/inbox UI yet |
+| **P1** | Notifications beyond web push settings have no UI/runtime integration | `Frontend/features/notifications/index.ts`; `Frontend/features/settings/ui/components/web-push-panel.tsx` | Resolved for target management: Settings lists registered devices and revokes them. No notification center/inbox UI yet |
 | **P1** | Web Push input validation weaker in frontend | `backend/src/modules/notifications/web/dto/notification.schemas.ts:5-35`; `Frontend/features/notifications/contract/inputs.ts:5-26` | Invalid subscriptions pass client validation |
 | **P1** | Messages subfeatures unused: secret chat/messages, self-destruct, mentions, attach-media | `backend/src/modules/messages/web/routes/messages.router.ts:294-454`; `Frontend/features/chat/server/gateway.ts`; `Frontend/features/chat/server/managed-chats.ts:50-133` | Backend capabilities unreachable; direct-chat drafts and basic per-user message pins are resolved |
 | **P1** | Direct-chat drafts were not exposed to the frontend | `backend/src/modules/messages/web/draft.controller.ts`; `backend/src/modules/messages/logic/draft.service.ts`; `Frontend/features/chat/client/use-draft.ts` | Resolved: draft DTO/input/gateway/command/actions plus direct-chat composer load/autosave/clear |
@@ -849,8 +849,16 @@ Record every decision here so future sessions can recover the reasoning.
 
 - **Decision:** Make backend notification fan-out deliver one outbox row per active target for every unmuted recipient instead of only the newest target per user. Per-chat mute stays account-wide and syncs across devices; each browser/device can separately mute itself by revoking its own notification target. Add a first-run Web Push opt-in prompt for eligible browsers.
 - **Implementation:** `NotificationPublisherService` maps every active target returned by `listActiveByUsers()` into an outbox row that shares one `eventId`; the existing delivery-time target and per-chat mute rechecks are unchanged. Direct chats wire `Mute Notifications` to the existing `MuteNotification` flow. A shared `client/web-push.ts` helper centralizes capability/decision/subscription logic, reused by Settings and the new `useNotificationOptIn` hook plus container prompt rendered on the authenticated home. The Settings panel states that toggling affects only the current browser.
-- **Boundary:** No backend schema change, no server-side per-device mute column, no mobile push provider/app code, and no remote device list/revoke UI. The `NOTIFICATION_MAX_TARGETS_PER_USER=20` cap still bounds outbox rows. The opt-in prompt stays hidden when push is unsupported, backend Web Push is unavailable, permission is denied, this browser already registered a target, or the browser dismissed the prompt.
-- **Cost if wrong:** A user with many registered targets receives one notification per target; opaque mobile targets remain unsupported under `NOTIFICATION_PROVIDER=webpush`. Device mute requires revoking the target, so re-enabling is needed to restore that device. Cross-device target management is deferred.
+- **Boundary:** No backend schema change, no server-side per-device mute column, no mobile push provider/app code, and no remote device list/revoke UI in this slice. The `NOTIFICATION_MAX_TARGETS_PER_USER=20` cap still bounds outbox rows. The opt-in prompt stays hidden when push is unsupported, backend Web Push is unavailable, permission is denied, this browser already registered a target, or the browser dismissed the prompt.
+- **Cost if wrong:** A user with many registered targets receives one notification per target; opaque mobile targets remain unsupported under `NOTIFICATION_PROVIDER=webpush`. Device mute requires revoking the target, so re-enabling is needed to restore that device. Cross-device target management was deferred in this slice and implemented in the next entry.
+- **Status:** Implemented, verified locally; local commit only (no push/PR).
+
+## 2026-12-02 — Notification device management integrated
+
+- **Decision:** Extend the Settings Notifications section with a “Registered devices” list backed by `GET /api/notifications/targets` and `DELETE /api/notifications/targets/:targetId`. Mark the target id stored by this browser as “This browser” and leave its removal to the existing enable/disable toggle; require an inline confirmation before removing another target, then refresh the list.
+- **Implementation:** `WebPushPanel` now loads notification targets alongside browser push status and refreshes them after enable/disable. A presentational `NotificationTargetsList` renders platform/label and added date, disables removal for the current browser, and uses a two-step confirm/cancel flow for other devices. Revoke failures stay in the list as an alert without removing the row.
+- **Boundary:** No backend or schema changes; no per-target mute toggle, device renaming, or label editing. The list shows only platform, optional label, added date, and current-browser state. Revoking another device stops notifications there but does not sign that device out. The current browser stays managed by the Notifications toggle above the list.
+- **Cost if wrong:** A revoked device must re-enable notifications to receive them again. Labels are only whatever was supplied at target creation, so multiple browsers without labels appear as “Browser” and are distinguished only by added date. The list fetches on mount because Settings is always rendered, adding one authenticated request on the home page.
 - **Status:** Implemented, verified locally; local commit only (no push/PR).
 
 ## 2026-12-01 — Web Push/VAPID runtime implemented
@@ -933,6 +941,18 @@ Record every decision here so future sessions can recover the reasoning.
   - `pnpm test --runInBand --silent` → 138 suites, 721 tests passed
   - `pnpm run build` → passed after confirming no `next dev` process was running
 
+## 2026-12-02 — Notification device management
+
+- TDD RED: `tests/settings/notification-targets.test.tsx` failed all 6 cases because the panel did not render the registered-device list (for example, `Unable to find an element with the text: Home browser`).
+- TDD GREEN: the new suite passed 6/6; targeted notifications + Settings run → 6 suites, 33 tests passed.
+- Regression fix during full gates: `settings-container` and `blocks` now mock `@/features/notifications/actions/targets` so the always-mounted Notifications panel does not attempt a real target fetch during unit tests.
+- Frontend verification:
+  - `pnpm run lint:full` → no ESLint warnings or errors
+  - `pnpm run typecheck:full` → passed
+  - `pnpm run format:check` → all matched files use Prettier code style
+  - `pnpm test --runInBand --silent` → 139 suites, 727 tests passed
+  - `pnpm run build` → passed after confirming no `next dev` process was running
+
 ## 2026-12-01 — Web Push/VAPID runtime
 
 - TDD RED: backend integration `notification-target-api.test.ts` failed with `404` for `GET /api/notifications/capabilities`; frontend contract/server tests failed because capability DTO/gateway exports were missing; `tests/settings/web-push-panel.test.tsx` failed because `WebPushPanel` did not exist.
@@ -995,7 +1015,7 @@ When resuming:
 1. Read this file first.
 2. Run `git status --short` and inspect the cited files for changes.
 3. Check the **Decision log** for unresolved decisions.
-4. The bounded E2EE/Notifications P0 design is approved and implemented; Admin is disabled via 404. MFA, Web Push/VAPID Settings, direct-chat drafts, basic per-user message pins, the sidebar Mentions inbox, all-target notification fan-out, per-browser mute, and the first-run Web Push opt-in prompt are implemented. Continue with remaining P1 gaps (E2EE UI/browser runtime, unused message/auth/media features) and revisit Admin only when a backend module exists.
+4. The bounded E2EE/Notifications P0 design is approved and implemented; Admin is disabled via 404. MFA, Web Push/VAPID Settings, direct-chat drafts, basic per-user message pins, the sidebar Mentions inbox, all-target notification fan-out, per-browser mute, the first-run Web Push opt-in prompt, and registered notification-device management are implemented. Continue with remaining P1 gaps (E2EE UI/browser runtime, unused message/auth/media features) and revisit Admin only when a backend module exists.
 5. For any new behavior change, write a failing test first and review per task.
 6. Do not run `pnpm run build` while the Next dev server is live.
 7. Use `pnpm` only; never `npm`/`npx`.

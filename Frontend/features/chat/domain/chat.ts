@@ -41,6 +41,26 @@ export type MessageMention = {
   displayName: string;
 };
 
+export type MentionInboxItem = {
+  id: string;
+  chatId: string;
+  messageId: string;
+  createdAt: string;
+  readAt: string | null;
+  mentionedBy: ChatParticipant;
+};
+
+export type MentionInboxPage = {
+  unreadCount: number;
+  items: MentionInboxItem[];
+  nextCursor: string | null;
+};
+
+export type MentionReadResult = {
+  id: string;
+  readAt: string;
+};
+
 export type Message = {
   id: string;
   clientId?: string;

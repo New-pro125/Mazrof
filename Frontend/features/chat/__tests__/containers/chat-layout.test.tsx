@@ -35,6 +35,7 @@ describe("ChatLayout", () => {
     useChatStore.setState({
       selectedChatRoom: chat,
       cursorByChat: { [CHAT_ID]: "cursor-2" },
+      focusMessageByChat: {},
     });
   });
 
@@ -108,5 +109,36 @@ describe("ChatLayout", () => {
     const row = screen.getByTestId(`message-row-${MESSAGE_ID}`);
     expect(row).toHaveClass("ring-2");
     expect(Element.prototype.scrollIntoView).toHaveBeenCalled();
+  });
+
+  it("scrolls to a pending mention focus once its message is loaded", () => {
+    const { useMessages } = jest.requireMock("../../client/hooks") as { useMessages: jest.Mock };
+    useMessages.mockReturnValue([
+      {
+        id: MESSAGE_ID,
+        chatId: CHAT_ID,
+        senderId: "viewer-1",
+        type: "text",
+        body: "Mention target",
+        replyToMessageId: null,
+        forwardedFromChatId: null,
+        forwardedFromMessageId: null,
+        forwardedFromTitle: null,
+        editedAt: null,
+        deletedAt: null,
+        createdAt: "2026-11-28T10:05:00.000Z",
+        readAt: null,
+        pinnedAt: null,
+        pinExpiresAt: null,
+        media: null,
+        mentions: [],
+      },
+    ]);
+    useChatStore.setState({ focusMessageByChat: { [CHAT_ID]: MESSAGE_ID } });
+
+    render(<ChatLayout />);
+
+    expect(Element.prototype.scrollIntoView).toHaveBeenCalled();
+    expect(useChatStore.getState().focusMessageByChat[CHAT_ID]).toBeNull();
   });
 });

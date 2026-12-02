@@ -16,6 +16,7 @@ describe("ChatsSearchBar", () => {
   const mockSetShowGlobalSearch: SetShowGlobalSearch = jest.fn();
   const mockNavigate = jest.fn();
   const mockPersistDarkMode = jest.fn();
+  const mockOnShowMentions = jest.fn();
 
   const sideBarProps = {
     setDarkMode: mockSetDarkMode,
@@ -26,6 +27,7 @@ describe("ChatsSearchBar", () => {
     initialDarkMode: false,
     navigate: mockNavigate,
     persistDarkMode: mockPersistDarkMode,
+    onShowMentions: mockOnShowMentions,
   };
 
   beforeEach(() => {
@@ -54,6 +56,15 @@ describe("ChatsSearchBar", () => {
     await waitFor(() => {
       expect(screen.queryByText("Settings")).not.toBeInTheDocument();
     });
+  });
+
+  test("opens the mentions view when Mentions option is clicked", () => {
+    render(<ChatsSearchBar {...sideBarProps} />);
+
+    fireEvent.click(screen.getByRole("button"));
+    fireEvent.click(screen.getByText("Mentions"));
+
+    expect(mockOnShowMentions).toHaveBeenCalledTimes(1);
   });
 
   test("navigates to 'Stories' page when Stories option is clicked", () => {

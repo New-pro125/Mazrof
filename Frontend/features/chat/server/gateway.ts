@@ -7,13 +7,25 @@ import { backendFetch, backendFetchEnvelope } from "@/shared/server/http";
 import {
   chatListDtoSchema,
   draftDtoSchema,
+  mentionInboxDtoSchema,
+  mentionMarkReadDtoSchema,
+  mentionReadDtoSchema,
   messageListDtoSchema,
   paginationMetaDtoSchema,
   pinDtoSchema,
   readWatermarkDtoSchema,
 } from "../contract/chat.dto";
-import { toChat, toMessage, toReadWatermark } from "../contract/chat.mapper";
-import type { Chat, Message, MessageDraft, MessagePin, Paged, ReadWatermark } from "../domain/chat";
+import { toChat, toMentionInboxItem, toMessage, toReadWatermark } from "../contract/chat.mapper";
+import type {
+  Chat,
+  MentionInboxPage,
+  MentionReadResult,
+  Message,
+  MessageDraft,
+  MessagePin,
+  Paged,
+  ReadWatermark,
+} from "../domain/chat";
 
 function parse<T>(schema: { parse: (value: unknown) => T }, value: unknown): T {
   try {
@@ -189,4 +201,37 @@ export async function listPinnedMessages(chatId: string): Promise<Message[]> {
     request(requireAccessToken()),
   );
   return parse(messageListDtoSchema, data ?? []).map(toMessage);
+}
+
+export async function fetchMentions(cursor?: string, limit = 30): Promise<MentionInboxPage> {
+  const query = new URLSearchParams({ limit: String(limit) });
+  if (cursor) query.set("cursor", cursor);
+  const { data, meta } = await backendFetchEnvelope<unknown>(
+    `/api/chats/mentions?${query.toString()}`,
+    request(requireAccessToken()),
+  );
+  const inbox = parse(mentionInboxDtoSchema, data);
+  const pagination = parse(paginationMetaDtoSchema, meta ?? { pagination: { nextCursor: null } });
+  return {
+    unreadCount: inbox.unreadCount,
+    items: inbox.mentions.map(toMentionInboxItem),
+    nextCursor: pagination.pagination.nextCursor,
+  };
+}
+
+export async function postReadMention(mentionId: string): Promise<MentionReadResult> {
+  const raw = await backendFetch<unknown>(
+    `/api/chats/mentions/${mentionId}/read`,
+    request(requireAccessToken(), "POST"),
+  );
+  const dto = parse(mentionReadDtoSchema, raw);
+  return { id: dto.id, readAt: dto.readAt };
+}
+
+export async function postReadMentions(mentionIds: string[]): Promise<number> {
+  const raw = await backendFetch<unknown>(
+    "/api/chats/mentions/read",
+    request(requireAccessToken(), "POST", { mentionIds }),
+  );
+  return parse(mentionMarkReadDtoSchema, raw).marked;
 }

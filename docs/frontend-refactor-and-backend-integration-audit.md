@@ -829,6 +829,14 @@ Record every decision here so future sessions can recover the reasoning.
 - **Cost if wrong:** A network failure during a fast chat switch can lose the last unsaved edit because the hook does not surface an error to the composer; the next successful open reloads the server draft. This is bounded to a private per-user draft.
 - **Status:** Implemented, reviewed, verified locally; local commit only (no push/PR).
 
+## 2026-12-02 — Mentions inbox integrated
+
+- **Decision:** Add a Mentions inbox as a sidebar panel, not a dedicated page or header popover. Use the existing authenticated backend routes: `GET /api/chats/mentions` (cursor page with `unreadCount`), `POST /api/chats/mentions/:mentionId/read`, and `POST /api/chats/mentions/read` (`{ mentionIds }`, 1–100 UUIDs).
+- **Implementation:** Added mention domain/DTO/input/mapper/gateway/command/action support; `useMentions()` loads the first page, appends cursor pages with id de-duplication, marks one mention read, and bulk-reads loaded unread rows. The sidebar `Mentions` menu swaps the chat list for `MentionsPanel` and back. Clicking a mention marks it read, selects the related chat, and requests focus by `messageId`; `ChatLayout` scrolls to the message when it is already loaded.
+- **Boundary:** No backend changes. No realtime mention push or sidebar badge, no full notification center, and no notification preferences. Bulk read applies only to currently loaded unread rows; older history is paged explicitly. Focus does not fetch older pages when the mentioned message is not already loaded, so that click opens the chat without scrolling.
+- **Cost if wrong:** Users expecting a live unread badge or old-context auto-load will find v1 narrower; extending it later requires realtime mention events or an older-history load loop in the focus path.
+- **Status:** Implemented, verified locally; local commit only (no push/PR).
+
 ## 2026-12-02 — Basic message pins integrated
 
 - **Decision:** Integrate the existing backend pin API as a basic per-user bookmark slice: `POST/DELETE /api/chats/:chatId/messages/:messageId/pin` and `GET /api/chats/:chatId/pins`. Use the fixed backend-compatible 7-day duration (`604800` seconds) and keep backend authority for pin limits and ordering.
@@ -876,6 +884,18 @@ Record every decision here so future sessions can recover the reasoning.
   - `pnpm run format:check` → passed
   - `pnpm test --runInBand --silent` → 126 suites, 668 tests passed
   - `pnpm run build` → passed (no `next dev` running)
+
+## 2026-12-02 — Mentions inbox integrated
+
+- TDD RED: mention gateway/action/contract suites failed because mention DTO/input/gateway/command/action exports were missing; `use-mentions`, `mentions-panel`, `side-bar-mentions`, and the `chat-layout` focus case failed because the hook, panel, sidebar view, and message-focus store behavior did not exist.
+- TDD GREEN: targeted mentions/sidebar/chat-layout run → 16 suites, 48 tests passed.
+- Regression fix during gates: because this repository uses `strict: false`, `useMentions()` narrows the action result with `"error" in result` instead of `result.ok` before reading the error message; test selectors were adjusted to satisfy `testing-library` lint rules.
+- Frontend verification:
+  - `pnpm run lint:full` → no ESLint warnings or errors
+  - `pnpm run typecheck:full` → passed
+  - `pnpm run format:check` → all matched files use Prettier code style
+  - `pnpm test --runInBand --silent` → 135 suites, 710 tests passed
+  - `pnpm run build` → passed after confirming no `next dev` process was running
 
 ## 2026-12-02 — Basic message pins integrated
 
@@ -951,7 +971,7 @@ When resuming:
 1. Read this file first.
 2. Run `git status --short` and inspect the cited files for changes.
 3. Check the **Decision log** for unresolved decisions.
-4. The bounded E2EE/Notifications P0 design is approved and implemented; Admin is disabled via 404. MFA, Web Push/VAPID Settings, direct-chat drafts, and basic per-user message pins are implemented. Continue with remaining P1 gaps (E2EE UI/browser runtime, unused message/auth/media features) and revisit Admin only when a backend module exists.
+4. The bounded E2EE/Notifications P0 design is approved and implemented; Admin is disabled via 404. MFA, Web Push/VAPID Settings, direct-chat drafts, basic per-user message pins, and the sidebar Mentions inbox are implemented. Continue with remaining P1 gaps (E2EE UI/browser runtime, unused message/auth/media features) and revisit Admin only when a backend module exists.
 5. For any new behavior change, write a failing test first and review per task.
 6. Do not run `pnpm run build` while the Next dev server is live.
 7. Use `pnpm` only; never `npm`/`npx`.

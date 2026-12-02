@@ -12,6 +12,7 @@ type ChatStore = {
   pinnedByChat: Record<string, Message[]>;
   cursorByChat: Record<string, string | null>;
   watermarkByChat: Record<string, ReadWatermark>;
+  focusMessageByChat: Record<string, string | null>;
   setChats: (chats: Chat[]) => void;
   setSelectedChat: (chat: Chat | null) => void;
   removeChat: (chatId: string) => void;
@@ -22,6 +23,8 @@ type ChatStore = {
   removeMessage: (chatId: string, messageId: string) => void;
   setCursor: (chatId: string, cursor: string | null) => void;
   setWatermark: (watermark: ReadWatermark) => void;
+  requestMessageFocus: (chatId: string, messageId: string) => void;
+  clearMessageFocus: (chatId: string) => void;
   getChat: (chatId: string) => Chat | undefined;
   getMessages: (chatId: string) => Message[];
 };
@@ -34,6 +37,7 @@ export const useChatStore = create<ChatStore>((set, get) => ({
   pinnedByChat: {},
   cursorByChat: {},
   watermarkByChat: {},
+  focusMessageByChat: {},
   setChats: (chats) => set({ chats }),
   setSelectedChat: (chat) =>
     set((state) => ({ previousChatRoom: state.selectedChatRoom, selectedChatRoom: chat })),
@@ -43,10 +47,12 @@ export const useChatStore = create<ChatStore>((set, get) => ({
       const pinnedByChat = { ...state.pinnedByChat };
       const cursorByChat = { ...state.cursorByChat };
       const watermarkByChat = { ...state.watermarkByChat };
+      const focusMessageByChat = { ...state.focusMessageByChat };
       delete messagesByChat[chatId];
       delete pinnedByChat[chatId];
       delete cursorByChat[chatId];
       delete watermarkByChat[chatId];
+      delete focusMessageByChat[chatId];
       return {
         chats: state.chats.filter((chat) => chat.id !== chatId),
         selectedChatRoom: state.selectedChatRoom?.id === chatId ? null : state.selectedChatRoom,
@@ -55,6 +61,7 @@ export const useChatStore = create<ChatStore>((set, get) => ({
         pinnedByChat,
         cursorByChat,
         watermarkByChat,
+        focusMessageByChat,
       };
     }),
   setMessages: (chatId, messages) =>
@@ -91,6 +98,14 @@ export const useChatStore = create<ChatStore>((set, get) => ({
   setWatermark: (watermark) =>
     set((state) => ({
       watermarkByChat: { ...state.watermarkByChat, [watermark.chatId]: watermark },
+    })),
+  requestMessageFocus: (chatId, messageId) =>
+    set((state) => ({
+      focusMessageByChat: { ...state.focusMessageByChat, [chatId]: messageId },
+    })),
+  clearMessageFocus: (chatId) =>
+    set((state) => ({
+      focusMessageByChat: { ...state.focusMessageByChat, [chatId]: null },
     })),
   getChat: (chatId) => get().chats.find((chat) => chat.id === chatId),
   getMessages: (chatId) => get().messagesByChat[chatId] ?? [],

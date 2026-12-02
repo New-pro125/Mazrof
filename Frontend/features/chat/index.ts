@@ -17,6 +17,9 @@ export type {
   ChatType,
   Message,
   MessageDraft,
+  MentionInboxItem,
+  MentionInboxPage,
+  MentionReadResult,
   MessageKind,
   MessageMedia,
   MessageMention,
@@ -31,10 +34,13 @@ export {
   forwardMessageAction,
   getDraftAction,
   listChatsAction,
+  listMentionsAction,
   listMessagesAction,
   listPinnedMessagesAction,
   markReadAction,
   pinMessageAction,
+  readMentionAction,
+  readMentionsAction,
   saveDraftAction,
   searchMessagesAction,
   openDirectAction,
@@ -43,6 +49,8 @@ export {
 } from "./actions/chats";
 export { useChatSearch } from "./client/use-chat-search";
 export { useDraftSync } from "./client/use-draft";
+export { useMentions } from "./client/use-mentions";
+export type { MentionsController, MentionsStatus } from "./client/use-mentions";
 export type { ChatSearchStatus } from "./domain/message-presentation";
 export type { ManagedChatViewerRole } from "./domain/managed-chat";
 export { chatIdDtoSchema } from "./contract/chat.dto";
@@ -108,6 +116,7 @@ export { ShowUploadedFiles } from "./ui/containers/input-message/show-uploaded-f
 export { UploadingAlert } from "./ui/containers/input-message/uploading-alert";
 export { InputMessage } from "./ui/containers/input-message/input-message";
 export { ChatLayout } from "./ui/containers/chat-layout";
+export { MentionsPanel } from "./ui/containers/mentions-panel";
 export { ManagedComposer } from "./ui/containers/managed-composer";
 export { InfoChatBar, type InfoChatBarSearchProps } from "./ui/containers/info-chat-bar";
 

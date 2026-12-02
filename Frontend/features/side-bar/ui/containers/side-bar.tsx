@@ -1,9 +1,9 @@
 "use client";
-import { useCallback } from "react";
+import { useCallback, useState } from "react";
 
 import { useRouter } from "next/navigation";
 
-import { useChatStore } from "@/features/chat";
+import { MentionsPanel, useChatStore } from "@/features/chat";
 import { useSettingsPageType } from "@/features/settings";
 import {
   DarkMode,
@@ -38,6 +38,7 @@ function readStoredDarkMode(): boolean {
 
 export function SideBar(sideBarProp: SideBarProp) {
   const router = useRouter();
+  const [view, setView] = useState<"chats" | "mentions">("chats");
   const navigate = useCallback((path: string) => router.push(path), [router]);
   const persistDarkMode = useCallback((darkMode: boolean) => {
     localStorage.setItem("darkMode", JSON.stringify(darkMode));
@@ -60,11 +61,18 @@ export function SideBar(sideBarProp: SideBarProp) {
           initialDarkMode={readStoredDarkMode()}
           navigate={navigate}
           persistDarkMode={persistDarkMode}
+          onShowMentions={() => setView("mentions")}
         />
-        <ChatList />
-        <div className="absolute bottom-12 right-4 opacity-0 group-hover:opacity-100">
-          <NewChatButton />
-        </div>
+        {view === "mentions" ? (
+          <MentionsPanel onBack={() => setView("chats")} />
+        ) : (
+          <>
+            <ChatList />
+            <div className="absolute bottom-12 right-4 opacity-0 group-hover:opacity-100">
+              <NewChatButton />
+            </div>
+          </>
+        )}
       </div>
     </div>
   );

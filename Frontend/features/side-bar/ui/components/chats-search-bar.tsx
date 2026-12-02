@@ -21,6 +21,7 @@ type ChatsSearchBarProps = {
   initialDarkMode: boolean;
   navigate: (path: string) => void;
   persistDarkMode: (darkMode: boolean) => void;
+  onShowMentions: () => void;
 };
 
 export function ChatsSearchBar({
@@ -32,6 +33,7 @@ export function ChatsSearchBar({
   initialDarkMode,
   navigate,
   persistDarkMode,
+  onShowMentions,
 }: ChatsSearchBarProps) {
   const { setPageName } = useSettingsPageType();
   const [darkMode, setDarkModeState] = useState(initialDarkMode);
@@ -126,6 +128,14 @@ export function ChatsSearchBar({
                   className="rounded-full"
                 />
                 Settings
+              </li>
+              <li
+                className="flex cursor-pointer gap-2 rounded-xl px-4 py-2 hover:bg-[#eaeaea] dark:bg-[#201f1f] dark:hover:bg-[#2B2B2B]"
+                onClick={onShowMentions}
+                data-test="sidebar-mentions"
+              >
+                <span>@</span>
+                Mentions
               </li>
               <li
                 className="flex cursor-pointer gap-2 rounded-xl px-4 py-2 hover:bg-[#eaeaea] dark:bg-[#201f1f] dark:hover:bg-[#2B2B2B]"

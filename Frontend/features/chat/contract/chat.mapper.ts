@@ -1,10 +1,16 @@
-import type { Chat, Message, ReadWatermark } from "../domain/chat";
+import type { Chat, MentionInboxItem, Message, ReadWatermark } from "../domain/chat";
 
-import type { chatViewDtoSchema, messageViewDtoSchema, readWatermarkDtoSchema } from "./chat.dto";
+import type {
+  chatViewDtoSchema,
+  mentionDtoSchema,
+  messageViewDtoSchema,
+  readWatermarkDtoSchema,
+} from "./chat.dto";
 
 type ChatDto = ReturnType<typeof chatViewDtoSchema.parse>;
 type MessageDto = ReturnType<typeof messageViewDtoSchema.parse>;
 type ReadWatermarkDto = ReturnType<typeof readWatermarkDtoSchema.parse>;
+type MentionDto = ReturnType<typeof mentionDtoSchema.parse>;
 
 export function toChat(dto: ChatDto): Chat {
   return {
@@ -71,5 +77,21 @@ export function toReadWatermark(dto: ReadWatermarkDto): ReadWatermark {
     chatId: dto.chatId,
     lastReadMessageId: dto.lastReadMessageId,
     lastReadAt: dto.lastReadAt,
+  };
+}
+
+export function toMentionInboxItem(dto: MentionDto): MentionInboxItem {
+  return {
+    id: dto.id,
+    chatId: dto.chatId,
+    messageId: dto.messageId,
+    createdAt: dto.createdAt,
+    readAt: dto.readAt,
+    mentionedBy: {
+      userId: dto.mentionedBy.userId,
+      username: dto.mentionedBy.username,
+      displayName: dto.mentionedBy.displayName,
+      avatarKey: dto.mentionedBy.avatarKey,
+    },
   };
 }

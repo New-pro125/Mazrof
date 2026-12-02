@@ -26,6 +26,10 @@ export function ChatLayout({ highlightedMessageId = null }: ChatLayoutProps) {
   const session = useSession();
   const chatId = useChatStore((state) => state.selectedChatRoom?.id ?? null);
   const cursor = useChatStore((state) => (chatId ? (state.cursorByChat[chatId] ?? null) : null));
+  const focusedMessageId = useChatStore((state) =>
+    chatId ? (state.focusMessageByChat[chatId] ?? null) : null,
+  );
+  const clearMessageFocus = useChatStore((state) => state.clearMessageFocus);
   const messages = useMessages(chatId ?? undefined);
   const { loadOlder } = useChatActions();
 
@@ -33,6 +37,14 @@ export function ChatLayout({ highlightedMessageId = null }: ChatLayoutProps) {
     if (!highlightedMessageId) return;
     document.getElementById(`message-${highlightedMessageId}`)?.scrollIntoView({ block: "center" });
   }, [highlightedMessageId, messages]);
+
+  useEffect(() => {
+    if (!chatId || !focusedMessageId) return;
+    const row = document.getElementById(`message-${focusedMessageId}`);
+    if (!row) return;
+    row.scrollIntoView({ block: "center" });
+    clearMessageFocus(chatId);
+  }, [chatId, focusedMessageId, messages, clearMessageFocus]);
 
   const jumpToMessage = (messageId: string) => {
     document.getElementById(`message-${messageId}`)?.scrollIntoView({ block: "center" });
@@ -58,9 +70,11 @@ export function ChatLayout({ highlightedMessageId = null }: ChatLayoutProps) {
               id={`message-${message.id}`}
               data-testid={`message-row-${message.id}`}
               data-message-id={message.id}
-              className={`container ${
-                message.senderId === session?.id ? "ml-auto" : "mr-auto"
-              } ${message.id === highlightedMessageId ? "ring-2 ring-blue-500" : ""} w-1/2 px-5 lg:w-1/3`}
+              className={`container ${message.senderId === session?.id ? "ml-auto" : "mr-auto"} ${
+                message.id === highlightedMessageId || message.id === focusedMessageId
+                  ? "ring-2 ring-blue-500"
+                  : ""
+              } w-1/2 px-5 lg:w-1/3`}
               key={message.id}
             >
               {isTombstone(message) ? (

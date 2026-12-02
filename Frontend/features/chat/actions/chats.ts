@@ -10,29 +10,44 @@ import {
   editMessageInputSchema,
   forwardMessageInputSchema,
   getDraftInputSchema,
+  listMentionsInputSchema,
   listMessagesInputSchema,
   listPinsInputSchema,
   markReadInputSchema,
   mediaInputFromFormData,
   openDirectInputSchema,
   pinMessageInputSchema,
+  readMentionInputSchema,
+  readMentionsInputSchema,
   saveDraftInputSchema,
   searchMessagesInputSchema,
   sendMediaInputSchema,
   sendMessageInputSchema,
   unpinMessageInputSchema,
 } from "../contract/chat.inputs";
-import type { Chat, Message, MessageDraft, MessagePin, Paged, ReadWatermark } from "../domain/chat";
+import type {
+  Chat,
+  MentionInboxPage,
+  MentionReadResult,
+  Message,
+  MessageDraft,
+  MessagePin,
+  Paged,
+  ReadWatermark,
+} from "../domain/chat";
 import {
   deleteDraft,
   deleteText,
   editText,
   forwardText,
   getDraft,
+  listMentions,
   listPinnedMessages,
   markChatRead,
   openDirect,
   pinMessage,
+  readMention,
+  readMentions,
   saveDraft,
   sendText,
   sendUploadedMedia,
@@ -256,6 +271,43 @@ export async function listPinnedMessagesAction(input: {
   try {
     const parsed = listPinsInputSchema.parse(input);
     return { ok: true, data: await listPinnedMessages(parsed.chatId) };
+  } catch (error) {
+    return { ok: false, error: toActionFailure(error) };
+  }
+}
+
+export async function listMentionsAction(input: {
+  cursor?: string;
+  limit?: number;
+}): Promise<ActionResult<MentionInboxPage>> {
+  try {
+    const parsed = listMentionsInputSchema.parse(input);
+    return {
+      ok: true,
+      data: await listMentions(parsed.cursor, parsed.limit),
+    };
+  } catch (error) {
+    return { ok: false, error: toActionFailure(error) };
+  }
+}
+
+export async function readMentionAction(input: {
+  mentionId: string;
+}): Promise<ActionResult<MentionReadResult>> {
+  try {
+    const parsed = readMentionInputSchema.parse(input);
+    return { ok: true, data: await readMention(parsed.mentionId) };
+  } catch (error) {
+    return { ok: false, error: toActionFailure(error) };
+  }
+}
+
+export async function readMentionsAction(input: {
+  mentionIds: string[];
+}): Promise<ActionResult<number>> {
+  try {
+    const parsed = readMentionsInputSchema.parse(input);
+    return { ok: true, data: await readMentions(parsed.mentionIds) };
   } catch (error) {
     return { ok: false, error: toActionFailure(error) };
   }

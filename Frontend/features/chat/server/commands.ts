@@ -2,6 +2,7 @@ import "server-only";
 
 import {
   deleteDraft as deleteDraftGateway,
+  fetchMentions as fetchMentionsGateway,
   getDraft as getDraftGateway,
   listPinnedMessages as listPinnedMessagesGateway,
   patchMessage,
@@ -10,6 +11,8 @@ import {
   postMarkRead,
   postMessage,
   postOpenDirect,
+  postReadMention,
+  postReadMentions,
   postUploadedMedia,
   removeMessage,
   saveDraft as saveDraftGateway,
@@ -66,4 +69,16 @@ export async function unpinMessage(chatId: string, messageId: string) {
 
 export async function listPinnedMessages(chatId: string) {
   return listPinnedMessagesGateway(chatId);
+}
+
+export async function listMentions(cursor?: string, limit = 30) {
+  return fetchMentionsGateway(cursor, limit);
+}
+
+export async function readMention(mentionId: string) {
+  return postReadMention(mentionId);
+}
+
+export async function readMentions(mentionIds: string[]) {
+  return postReadMentions(mentionIds);
 }

@@ -102,3 +102,34 @@ export const pinDtoSchema = z
     expiresAt: z.string(),
   })
   .passthrough();
+
+export const mentionDtoSchema = z
+  .object({
+    id: chatIdDtoSchema,
+    chatId: chatIdDtoSchema,
+    messageId: chatIdDtoSchema,
+    createdAt: z.string(),
+    readAt: z.string().nullable(),
+    mentionedBy: chatParticipantDtoSchema,
+  })
+  .passthrough();
+
+export const mentionInboxDtoSchema = z
+  .object({
+    unreadCount: z.number().int().nonnegative(),
+    mentions: z.array(mentionDtoSchema),
+  })
+  .passthrough();
+
+export const mentionReadDtoSchema = z
+  .object({
+    id: chatIdDtoSchema,
+    readAt: z.string(),
+  })
+  .passthrough();
+
+export const mentionMarkReadDtoSchema = z
+  .object({
+    marked: z.number().int().nonnegative(),
+  })
+  .passthrough();

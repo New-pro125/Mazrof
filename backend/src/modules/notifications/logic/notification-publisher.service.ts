@@ -8,7 +8,6 @@ import {
 import type { NotificationMuteReader } from '@/core/notifications/notification-mute.reader.js';
 import type { NotificationPublisher } from '@/core/notifications/notification-publisher.js';
 import type { NotificationRecipientReader } from '@/core/notifications/notification-recipient.reader.js';
-import type { NotificationTargetRecord } from '@/modules/notifications/logic/entities/notification-target-record.js';
 import type { NotificationPayloadCodec } from '@/modules/notifications/logic/notification-payload.codec.js';
 import type { NotificationEnqueuer } from '@/modules/notifications/logic/ports/notification-enqueuer.js';
 import type {
@@ -49,22 +48,13 @@ export class NotificationPublisherService implements NotificationPublisher {
     }
 
     const targets = await this.targets.listActiveByUsers(unmuted);
-    const newestByUser = new Map<string, NotificationTargetRecord>();
 
-    for (const target of targets) {
-      const existing = newestByUser.get(target.userId);
-
-      if (existing === undefined || target.createdAt.getTime() > existing.createdAt.getTime()) {
-        newestByUser.set(target.userId, target);
-      }
-    }
-
-    if (newestByUser.size === 0) {
+    if (targets.length === 0) {
       return;
     }
 
     const eventId = await this.outbox.nextEventId();
-    const rows: CreateOutboxRow[] = [...newestByUser.values()].map((target) => ({
+    const rows: CreateOutboxRow[] = targets.map((target) => ({
       eventId,
       targetId: target.id,
       userId: target.userId,

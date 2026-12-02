@@ -172,6 +172,20 @@ describe("WebPushPanel", () => {
     expect(subscription.unsubscribe).toHaveBeenCalled();
   });
 
+  it("states that the setting applies to this browser only", async () => {
+    mockBrowserPush({
+      endpoint: "https://push.example.com/sub",
+      toJSON: () => ({
+        endpoint: "https://push.example.com/sub",
+        keys: { p256dh: "p", auth: "a" },
+      }),
+      unsubscribe: jest.fn().mockResolvedValue(true),
+    });
+    render(<WebPushPanel />);
+
+    expect(await screen.findByText(/other devices are not affected/i)).toBeInTheDocument();
+  });
+
   it("shows an error when notification permission is denied", async () => {
     mockBrowserPush({
       endpoint: "https://push.example.com/sub",

@@ -7,6 +7,7 @@ import { getViewerAction, useWhoAmI } from "@/features/auth";
 import { ChatSyncProvider } from "@/features/chat";
 import { ContactsSideBar } from "@/features/contacts";
 import { GlobalSearchSideBar } from "@/features/global-search";
+import { NotificationOptInPrompt } from "@/features/notifications";
 import { SettingsContainer } from "@/features/settings";
 import { SideBar } from "@/features/side-bar";
 import { SessionContext } from "@/shared/client/session";
@@ -60,6 +61,7 @@ export default function Home() {
           )}
           <SettingsContainer />
           <ChatRoomShell />
+          <NotificationOptInPrompt />
         </div>
       </ChatSyncProvider>
     </SessionContext.Provider>

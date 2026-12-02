@@ -23,3 +23,12 @@ export {
 } from "./actions/targets";
 
 export { useNotificationTargets, useNotificationTargetActions } from "./client/use-notifications";
+
+export {
+  disableWebPush,
+  enableWebPush,
+  getStoredWebPushTargetId,
+  isWebPushSupported,
+} from "./client/web-push";
+
+export { NotificationOptInPrompt } from "./ui/containers/notification-opt-in-prompt";

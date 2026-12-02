@@ -845,6 +845,14 @@ Record every decision here so future sessions can recover the reasoning.
 - **Cost if wrong:** If users expect public pinned messages or custom durations, this v1 will feel narrower; extending it later requires a duration UI and a richer management surface. Stale pin state can persist until the next chat selection or local refresh if another client changes pins.
 - **Status:** Implemented, reviewed, verified locally; local commit only (no push/PR).
 
+## 2026-12-02 — Notification fan-out and per-device mute integrated
+
+- **Decision:** Make backend notification fan-out deliver one outbox row per active target for every unmuted recipient instead of only the newest target per user. Per-chat mute stays account-wide and syncs across devices; each browser/device can separately mute itself by revoking its own notification target. Add a first-run Web Push opt-in prompt for eligible browsers.
+- **Implementation:** `NotificationPublisherService` maps every active target returned by `listActiveByUsers()` into an outbox row that shares one `eventId`; the existing delivery-time target and per-chat mute rechecks are unchanged. Direct chats wire `Mute Notifications` to the existing `MuteNotification` flow. A shared `client/web-push.ts` helper centralizes capability/decision/subscription logic, reused by Settings and the new `useNotificationOptIn` hook plus container prompt rendered on the authenticated home. The Settings panel states that toggling affects only the current browser.
+- **Boundary:** No backend schema change, no server-side per-device mute column, no mobile push provider/app code, and no remote device list/revoke UI. The `NOTIFICATION_MAX_TARGETS_PER_USER=20` cap still bounds outbox rows. The opt-in prompt stays hidden when push is unsupported, backend Web Push is unavailable, permission is denied, this browser already registered a target, or the browser dismissed the prompt.
+- **Cost if wrong:** A user with many registered targets receives one notification per target; opaque mobile targets remain unsupported under `NOTIFICATION_PROVIDER=webpush`. Device mute requires revoking the target, so re-enabling is needed to restore that device. Cross-device target management is deferred.
+- **Status:** Implemented, verified locally; local commit only (no push/PR).
+
 ## 2026-12-01 — Web Push/VAPID runtime implemented
 
 - **Decision:** Add an authenticated, verified-email `GET /api/notifications/capabilities` endpoint exposing only browser-safe fields: `enabled`, `provider`, and `webPush.vapidPublicKey` when web push is configured. Do not expose VAPID subject/private key or target encryption key.
@@ -909,6 +917,22 @@ Record every decision here so future sessions can recover the reasoning.
   - `pnpm test --runInBand --silent` → 129 suites, 685 tests passed
   - `pnpm run build` → passed after confirming no `next dev` process was running
 
+## 2026-12-02 — Notification fan-out, per-browser mute, and opt-in prompt
+
+- TDD RED: publisher target test failed `expected [...] to have a length of 2 but got 1`; direct-chat menu test failed `Unable to find an element by: [data-testid="mute-notification"]`; shared helper test failed `Cannot find module '../client/web-push'`; prompt test failed `Element type is invalid ... got: undefined`; Settings copy test failed `Unable to find an element with the text: /other devices are not affected/i`.
+- TDD GREEN: publisher 6/6; direct-chat menu 1/1; helper 6/6; prompt 3/3 after mocking `Notification.requestPermission` as `"granted"`; targeted notifications/personal-chats/Settings run → 8 suites, 34 tests; after the boundary split → 6 suites, 28 tests.
+- Gate fixes: split the prompt into `client/use-notification-opt-in.ts`, presentational `ui/components`, and `ui/containers` to respect layer boundaries; imported Settings Web Push helpers through the notifications public API; used `"error" in result` for `strict: false`; fixed pre-existing backend gate nits (unused `asc` import, async capabilities handler without `await`, rate-limit assertion and formatting).
+- Backend verification:
+  - `pnpm test` → 164 files, 785 tests passed
+  - `pnpm run typecheck` → passed
+  - `pnpm run lint` → passed
+- Frontend verification:
+  - `pnpm run lint:full` → no ESLint warnings or errors
+  - `pnpm run typecheck:full` → passed
+  - `pnpm run format:check` → all matched files use Prettier code style
+  - `pnpm test --runInBand --silent` → 138 suites, 721 tests passed
+  - `pnpm run build` → passed after confirming no `next dev` process was running
+
 ## 2026-12-01 — Web Push/VAPID runtime
 
 - TDD RED: backend integration `notification-target-api.test.ts` failed with `404` for `GET /api/notifications/capabilities`; frontend contract/server tests failed because capability DTO/gateway exports were missing; `tests/settings/web-push-panel.test.tsx` failed because `WebPushPanel` did not exist.
@@ -971,7 +995,7 @@ When resuming:
 1. Read this file first.
 2. Run `git status --short` and inspect the cited files for changes.
 3. Check the **Decision log** for unresolved decisions.
-4. The bounded E2EE/Notifications P0 design is approved and implemented; Admin is disabled via 404. MFA, Web Push/VAPID Settings, direct-chat drafts, basic per-user message pins, and the sidebar Mentions inbox are implemented. Continue with remaining P1 gaps (E2EE UI/browser runtime, unused message/auth/media features) and revisit Admin only when a backend module exists.
+4. The bounded E2EE/Notifications P0 design is approved and implemented; Admin is disabled via 404. MFA, Web Push/VAPID Settings, direct-chat drafts, basic per-user message pins, the sidebar Mentions inbox, all-target notification fan-out, per-browser mute, and the first-run Web Push opt-in prompt are implemented. Continue with remaining P1 gaps (E2EE UI/browser runtime, unused message/auth/media features) and revisit Admin only when a backend module exists.
 5. For any new behavior change, write a failing test first and review per task.
 6. Do not run `pnpm run build` while the Next dev server is live.
 7. Use `pnpm` only; never `npm`/`npx`.

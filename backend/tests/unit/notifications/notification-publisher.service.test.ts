@@ -43,6 +43,7 @@ function setup() {
     createMany: vi.fn(
       async (
         _rows: readonly {
+          eventId?: string;
           userId: string;
           targetId: string;
           type?: string;
@@ -115,18 +116,21 @@ describe('NotificationPublisherService', () => {
     expect(rows[0]?.type).toBe('message_reply');
   });
 
-  it('selects the newest active target per user', async () => {
-    const { service, outbox, targets } = setup();
+  it('creates one outbox row per active target for each user', async () => {
+    const { service, outbox, queue, targets } = setup();
     targets.listActiveByUsers.mockResolvedValue([
-      target(aliceId, 'older-target', '2026-11-01T00:00:00.000Z'),
-      target(aliceId, 'newer-target', '2026-11-20T00:00:00.000Z'),
+      target(aliceId, 'alice-browser', '2026-11-01T00:00:00.000Z'),
+      target(aliceId, 'alice-phone', '2026-11-20T00:00:00.000Z'),
     ]);
 
     await service.publish({ type: 'message_created', ...ids, occurredAt: at });
 
     const rows = outbox.createMany.mock.calls[0]?.[0] ?? [];
-    expect(rows).toHaveLength(1);
-    expect(rows[0]?.targetId).toBe('newer-target');
+    expect(rows).toHaveLength(2);
+    expect(rows.map((row) => row.targetId)).toEqual(['alice-browser', 'alice-phone']);
+    expect(new Set(rows.map((row) => row.eventId)).size).toBe(1);
+    expect(queue.enqueue).toHaveBeenCalledWith('row1');
+    expect(queue.enqueue).toHaveBeenCalledWith('row2');
   });
 
   it('logs enqueue failures without failing publish', async () => {

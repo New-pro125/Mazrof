@@ -21,7 +21,7 @@ export class NotificationTargetController {
     @inject(CORE_TYPES.Config) private readonly config: AppConfig,
   ) {}
 
-  capabilities: RequestHandler = async (req, res) => {
+  capabilities: RequestHandler = (req, res) => {
     this.requireUser(req);
     const { enabled, provider, vapidPublicKey } = this.config.notifications;
 

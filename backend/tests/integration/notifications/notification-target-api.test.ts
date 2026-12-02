@@ -229,7 +229,9 @@ describe('notification target API', () => {
           ? { vapidPublicKey: config.notifications.vapidPublicKey }
           : null,
     });
-    expect(JSON.stringify(response.body.data)).not.toContain(config.notifications.vapidPrivateKey ?? '__no_private_key__');
+    expect(JSON.stringify(response.body.data)).not.toContain(
+      config.notifications.vapidPrivateKey ?? '__no_private_key__',
+    );
     expect(response.body.data).not.toHaveProperty('vapidSubject');
     expect(response.body.data).not.toHaveProperty('vapidPrivateKey');
     expect(response.body.data).not.toHaveProperty('encryptionKey');

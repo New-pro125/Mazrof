@@ -21,6 +21,8 @@ describe('protected MFA route order (A8)', () => {
     const response = await app.request.post('/api/auth/mfa/recovery-codes/regenerate');
 
     expectError(response, 401, 'UNAUTHORIZED');
-    expect(response.headers['ratelimit']).toContain('r=19');
+    expect(response.headers).toMatchObject({
+      ratelimit: expect.stringContaining('r=19'),
+    });
   });
 });

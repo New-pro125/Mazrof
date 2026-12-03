@@ -903,6 +903,28 @@ Record every decision here so future sessions can recover the reasoning.
 - **Cost if wrong:** If a hidden consumer depended on the old page-shaped Notifications response, it must move to the array shape. No such consumer was found in this repository.
 - **Status:** Implemented, reviewed, and verified locally; local commit only (no push/PR).
 
+## 2026-12-03 — Automatic E2EE device setup
+
+- **Decision:** E2EE devices are created automatically from the browser after a verified session loads. No manual registration prompt exists. The browser generates Ed25519 signing and X25519 identity/prekey material with native WebCrypto, stores private keys as non-extractable `CryptoKey` objects in IndexedDB (`mazrof-e2ee`), and registers only public keys and signatures.
+- **Backend:** Added `GET /api/e2ee/devices/current` (`e2ee.currentDevice`) returning `{ deviceId, device: E2eeDevice | null }`. It uses the token-derived device id, the existing verified-email gate, and the E2EE rate limiter. No schema change or migration.
+- **Frontend:** Added `features/e2ee/client/{crypto,key-store,bootstrap,e2ee-dependencies,use-e2ee-bootstrap}` and a read-only Settings panel. The global provider mounts under `SessionProvider` in `app/layout.tsx`; setup is asynchronous and never blocks chat.
+- **Key lifecycle:** Missing or mismatched local keys produce `keys_missing` and never auto-rotate. Reset requires explicit confirmation, writes a `pendingRotation` record before calling rotate, and reconciles against the current server device so a lost response is recovered on the next load.
+- **Scope:** Device setup only. Secret-chat message crypto, send/receive, prekey replenishment, and media remain out of scope.
+- **Verification (Task 10, from `Frontend/`):**
+  - `pnpm test --runInBand --silent` → 145 suites, 803 tests passed (exit 0). The full run initially exposed a jsdom `TextEncoder is not defined` regression from a module-scope `new TextEncoder()` in `features/e2ee/client/crypto.ts`; the encoder is now created inside `signLabeled`, and the suite is green.
+  - `pnpm run lint:full` → no ESLint warnings or errors (exit 0).
+  - `pnpm run typecheck:full` → exit 0.
+  - `pnpm run format:check` → all matched files use Prettier code style (exit 0).
+  - `pnpm run build` → exit 0 (Next.js production build, 15 routes).
+- **Verification (Task 10, from `backend/`):**
+  - `pnpm test` → 165 files, 789 tests passed (exit 0). A prior run failed only the S3 media suites with `ECONNREFUSED 127.0.0.1:9000`; starting the compose `minio` and `storage-init` services resolved them.
+  - `pnpm run typecheck` → exit 0.
+  - `pnpm run lint` → Biome checked 537 files, no fixes applied (exit 0).
+  - `pnpm run build` → exit 0.
+- **Smoke evidence:** `tests/integration/e2ee/e2ee-api.test.ts` exercises `GET /api/e2ee/devices/current` through the real app harness for registered, unregistered, anonymous, and unverified callers. A direct `curl` was not run because no local API process was started; the integration coverage is the smoke evidence.
+- **Leak check:** `grep -R "privateKey" features/e2ee/server features/e2ee/actions` → no matches.
+- **Status:** Implemented, reviewed, and verified locally; local commits only (no push/PR).
+
 ---
 
 # Verification history

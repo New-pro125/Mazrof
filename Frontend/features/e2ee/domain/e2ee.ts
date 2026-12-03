@@ -15,6 +15,24 @@ export type E2eeCurrentDevice = {
   device: E2eeDevice | null;
 };
 
+export type E2eeBootstrapStatus =
+  | "idle"
+  | "checking"
+  | "generating"
+  | "registering"
+  | "ready"
+  | "keys_missing"
+  | "unsupported"
+  | "storage_unavailable"
+  | "error";
+
+export type E2eeBootstrapState = {
+  status: E2eeBootstrapStatus;
+  message: string | null;
+  registeredAt: string | null;
+  deviceId: string | null;
+};
+
 export type E2eeBundle = {
   deviceId: string;
   userId: string;

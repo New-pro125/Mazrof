@@ -34,3 +34,6 @@ export {
 export { replenishPrekeysAction, fetchBundleAction } from "./actions/prekeys";
 
 export { useE2eeDevices, useE2eeDeviceActions, useE2eeBundle } from "./client/use-e2ee";
+
+export { E2eeBootstrapProvider, useE2eeBootstrap } from "./client/use-e2ee-bootstrap";
+export type { E2eeBootstrapState, E2eeBootstrapStatus } from "./domain/e2ee";

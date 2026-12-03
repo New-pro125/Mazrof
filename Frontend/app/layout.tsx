@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import localFont from "next/font/local";
 
 import "./globals.css";
+import { E2eeBootstrapProvider } from "@/features/e2ee";
 import { SettingsProvider, type SettingsSnapshot } from "@/features/settings";
 import { getSettingsSnapshot } from "@/features/settings/index.server";
 import { SessionProvider } from "@/shared/client/session";
@@ -70,9 +71,11 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
       </head>
       <body className={`${geistSans.variable} ${geistMono.variable} antialiased`}>
         <SessionProvider session={session}>
-          <SettingsProvider initial={initial} initialError={initialError}>
-            {children}
-          </SettingsProvider>
+          <E2eeBootstrapProvider session={session}>
+            <SettingsProvider initial={initial} initialError={initialError}>
+              {children}
+            </SettingsProvider>
+          </E2eeBootstrapProvider>
         </SessionProvider>
         <Toaster />
       </body>

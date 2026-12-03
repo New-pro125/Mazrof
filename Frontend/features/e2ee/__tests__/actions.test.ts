@@ -1,6 +1,9 @@
-import { registerDeviceAction, rotateDeviceAction } from "../actions/devices";
+import { AppError } from "@/shared/lib/errors";
+
+import { getCurrentDeviceAction, registerDeviceAction, rotateDeviceAction } from "../actions/devices";
 import { replenishPrekeysAction } from "../actions/prekeys";
 import {
+  getCurrentDeviceCommand,
   listMyDevicesCommand,
   listUserDevicesCommand,
   registerDeviceCommand,
@@ -11,6 +14,7 @@ import {
 
 jest.mock("server-only", () => ({}), { virtual: true });
 jest.mock("../server/commands", () => ({
+  getCurrentDeviceCommand: jest.fn(),
   listMyDevicesCommand: jest.fn(),
   listUserDevicesCommand: jest.fn(),
   registerDeviceCommand: jest.fn(),
@@ -49,6 +53,26 @@ const replenishmentInput = { oneTimePrekeys: [{ id: 2, publicKey: "G".repeat(43)
 describe("e2ee actions device-id boundary", () => {
   beforeEach(() => {
     jest.clearAllMocks();
+  });
+
+  it("returns the current device from the command", async () => {
+    (getCurrentDeviceCommand as jest.Mock).mockResolvedValue({ deviceId, device });
+
+    await expect(getCurrentDeviceAction()).resolves.toEqual({
+      ok: true,
+      data: { deviceId, device },
+    });
+  });
+
+  it("surfaces a current-device lookup failure", async () => {
+    (getCurrentDeviceCommand as jest.Mock).mockRejectedValue(
+      new AppError("UNAUTHORIZED", "Authentication required", 401),
+    );
+
+    await expect(getCurrentDeviceAction()).resolves.toEqual({
+      ok: false,
+      error: { code: "UNAUTHORIZED", message: "Authentication required", fieldErrors: undefined },
+    });
   });
 
   it("does not forward a caller-supplied deviceId from registerDeviceAction", async () => {

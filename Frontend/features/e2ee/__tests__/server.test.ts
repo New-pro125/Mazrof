@@ -1,6 +1,7 @@
 import { backendFetch, backendFetchEnvelope } from "@/shared/server/http";
 
 import {
+  getCurrentDevice,
   listMyDevices,
   listUserDevices,
   registerDevice,
@@ -78,6 +79,22 @@ describe("e2ee gateway", () => {
       `/api/e2ee/users/${userId}/devices?limit=50`,
       { cache: "no-store", token },
     );
+  });
+
+  it("maps a current device with no registration", async () => {
+    (backendFetch as jest.Mock).mockResolvedValue({ deviceId, device: null });
+
+    await expect(getCurrentDevice(token)).resolves.toEqual({ deviceId, device: null });
+    expect(backendFetch).toHaveBeenCalledWith("/api/e2ee/devices/current", {
+      cache: "no-store",
+      token,
+    });
+  });
+
+  it("maps a current registered device", async () => {
+    (backendFetch as jest.Mock).mockResolvedValue({ deviceId, device: deviceDto });
+
+    await expect(getCurrentDevice(token)).resolves.toEqual({ deviceId, device: deviceDto });
   });
 
   it("does not send a deviceId in register, rotate, or prekey bodies", async () => {

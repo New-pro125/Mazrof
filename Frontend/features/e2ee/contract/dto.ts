@@ -21,6 +21,11 @@ export const deviceDtoSchema = z.object({
   createdAt: z.string(),
 });
 
+export const currentDeviceDtoSchema = z.object({
+  deviceId: z.string().regex(uuidRegex),
+  device: deviceDtoSchema.nullable(),
+});
+
 export const listPaginationDtoSchema = z.object({
   nextCursor: z.string().nullable(),
   pageSize: z.number().int().nonnegative(),
@@ -45,5 +50,6 @@ export const bundleDtoSchema = z.object({
 
 export type OneTimePrekeyDto = z.infer<typeof oneTimePrekeyDtoSchema>;
 export type DeviceDto = z.infer<typeof deviceDtoSchema>;
+export type CurrentDeviceDto = z.infer<typeof currentDeviceDtoSchema>;
 export type ListPaginationDto = z.infer<typeof listPaginationDtoSchema>;
 export type BundleDto = z.infer<typeof bundleDtoSchema>;

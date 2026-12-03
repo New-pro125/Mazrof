@@ -5,9 +5,15 @@ import type {
   PrekeyReplenishmentInput,
   DeviceListQueryInput,
 } from "@/features/e2ee/contract/inputs";
-import type { E2eeDevice, E2eeBundle, E2eeDevicePage } from "@/features/e2ee/domain/e2ee";
+import type {
+  E2eeDevice,
+  E2eeBundle,
+  E2eeDevicePage,
+  E2eeCurrentDevice,
+} from "@/features/e2ee/domain/e2ee";
 import {
   registerDevice,
+  getCurrentDevice,
   listMyDevices,
   listUserDevices,
   rotateDevice,
@@ -31,6 +37,11 @@ export async function registerDeviceCommand(input: DeviceRegistrationInput): Pro
 export async function listMyDevicesCommand(query?: DeviceListQueryInput): Promise<E2eeDevicePage> {
   const token = await getAuthToken();
   return listMyDevices(token, query);
+}
+
+export async function getCurrentDeviceCommand(): Promise<E2eeCurrentDevice> {
+  const token = await getAuthToken();
+  return getCurrentDevice(token);
 }
 
 export async function listUserDevicesCommand(

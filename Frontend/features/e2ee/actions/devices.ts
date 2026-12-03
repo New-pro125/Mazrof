@@ -5,8 +5,9 @@ import {
   deviceListQueryInputSchema,
   userParamsInputSchema,
 } from "@/features/e2ee/contract/inputs";
-import type { E2eeDevice, E2eeDevicePage } from "@/features/e2ee/domain/e2ee";
+import type { E2eeDevice, E2eeDevicePage, E2eeCurrentDevice } from "@/features/e2ee/domain/e2ee";
 import {
+  getCurrentDeviceCommand,
   registerDeviceCommand,
   listMyDevicesCommand,
   listUserDevicesCommand,
@@ -30,6 +31,15 @@ export async function registerDeviceAction(raw: unknown): Promise<ActionResult<E
   try {
     const device = await registerDeviceCommand(parsed.data);
     return { ok: true, data: device };
+  } catch (error) {
+    return { ok: false, error: toActionError(error) };
+  }
+}
+
+export async function getCurrentDeviceAction(): Promise<ActionResult<E2eeCurrentDevice>> {
+  try {
+    const current = await getCurrentDeviceCommand();
+    return { ok: true, data: current };
   } catch (error) {
     return { ok: false, error: toActionError(error) };
   }

@@ -4,6 +4,7 @@ import { z } from "zod";
 
 import {
   bundleDtoSchema,
+  currentDeviceDtoSchema,
   deviceDtoSchema,
   listPaginationDtoSchema,
 } from "@/features/e2ee/contract/dto";
@@ -12,7 +13,12 @@ import type {
   PrekeyReplenishmentInput,
   DeviceListQueryInput,
 } from "@/features/e2ee/contract/inputs";
-import type { E2eeDevice, E2eeBundle, E2eeDevicePage } from "@/features/e2ee/domain/e2ee";
+import type {
+  E2eeDevice,
+  E2eeBundle,
+  E2eeDevicePage,
+  E2eeCurrentDevice,
+} from "@/features/e2ee/domain/e2ee";
 import { ContractError } from "@/shared/lib/errors";
 import { backendFetch, backendFetchEnvelope } from "@/shared/server/http";
 
@@ -113,6 +119,19 @@ export async function listUserDevices(
   query?: DeviceListQueryInput,
 ): Promise<E2eeDevicePage> {
   return listDevices(`/api/e2ee/users/${userId}/devices`, token, query);
+}
+
+export async function getCurrentDevice(token: string): Promise<E2eeCurrentDevice> {
+  const raw = await backendFetch<unknown>(`/api/e2ee/devices/current`, {
+    cache: "no-store",
+    token,
+  });
+  const dto = parse(currentDeviceDtoSchema, raw);
+
+  return {
+    deviceId: dto.deviceId,
+    device: dto.device ? toDomainDevice(dto.device) : null,
+  };
 }
 
 export async function rotateDevice(

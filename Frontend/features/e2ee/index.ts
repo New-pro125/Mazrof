@@ -1,4 +1,4 @@
-export type { E2eeDevice, E2eeBundle, E2eeDevicePage } from "./domain/e2ee";
+export type { E2eeDevice, E2eeBundle, E2eeDevicePage, E2eeCurrentDevice } from "./domain/e2ee";
 
 export type {
   DeviceRegistrationInput,
@@ -19,12 +19,14 @@ export {
 export {
   oneTimePrekeyDtoSchema,
   deviceDtoSchema,
+  currentDeviceDtoSchema,
   listPaginationDtoSchema,
   bundleDtoSchema,
 } from "./contract/dto";
 
 export {
   registerDeviceAction,
+  getCurrentDeviceAction,
   listMyDevicesAction,
   listUserDevicesAction,
   rotateDeviceAction,

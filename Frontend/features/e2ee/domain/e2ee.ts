@@ -10,6 +10,11 @@ export type E2eeDevice = {
   createdAt: string;
 };
 
+export type E2eeCurrentDevice = {
+  deviceId: string;
+  device: E2eeDevice | null;
+};
+
 export type E2eeBundle = {
   deviceId: string;
   userId: string;

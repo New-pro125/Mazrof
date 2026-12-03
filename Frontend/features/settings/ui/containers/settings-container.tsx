@@ -3,6 +3,7 @@
 import { useRef, useState } from "react";
 
 import { useOtpStore } from "@/features/auth";
+import { E2eeStatus } from "@/features/e2ee";
 import type { ActionResult } from "@/shared/lib/action-result";
 
 import { useSettings, useSettingsActions } from "../../client/use-settings";
@@ -184,6 +185,7 @@ export function SettingsContainer() {
         pendingId={pendingBlockedUserId}
       />
       <DevicesList sessions={sessions} onRevoke={revoke} pendingId={pendingSessionId} />
+      <E2eeStatus />
       <MfaPanel />
       <WebPushPanel />
       <StorageSettings

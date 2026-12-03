@@ -40,6 +40,7 @@ jest.mock("@/features/notifications/actions/targets", () => ({
   listTargetsAction: jest.fn(async () => ({ ok: true, data: [] })),
   revokeTargetAction: jest.fn(),
 }));
+jest.mock("@/features/e2ee", () => ({ E2eeStatus: () => null }));
 
 const snapshot: SettingsSnapshot = {
   viewer: {

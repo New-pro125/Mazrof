@@ -18,6 +18,7 @@ import {
   revokeInviteAction,
   searchMembersAction,
   setChatMuteAction,
+  setChatSelfDestructAction,
   setMemberRoleAction,
   setVisibilityAction,
   subscribeChannelAction,
@@ -239,6 +240,19 @@ export function useManagedChats(chatId?: string) {
     [run],
   );
 
+  const setSelfDestruct = useCallback(
+    (id: string, preset: "24h" | "7d" | "90d" | null) =>
+      run(async () => {
+        const result = await setChatSelfDestructAction({ chatId: id, preset });
+        const current = useChatStore.getState().getChat(id);
+        if (result.ok && current) {
+          replaceChat({ ...current, selfDestructPreset: result.data.preset });
+        }
+        return result;
+      }),
+    [run],
+  );
+
   const searchMemberRefs = useCallback(
     (id: string, query: string) => run(() => searchMembersAction({ chatId: id, query })),
     [run],
@@ -263,6 +277,7 @@ export function useManagedChats(chatId?: string) {
     leaveChat,
     deleteChat,
     setMute,
+    setSelfDestruct,
     searchMemberRefs,
   };
 }

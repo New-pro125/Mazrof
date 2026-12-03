@@ -4,6 +4,7 @@ import {
   createGroupAction,
   deleteChatAction,
   listMembersAction,
+  setChatSelfDestructAction,
 } from "@/features/chat/actions/managed-chats";
 import { useChatStore } from "@/features/chat/client/chat-store";
 import { useManagedChats } from "@/features/chat/client/managed-chats";
@@ -28,6 +29,7 @@ jest.mock("@/features/chat/actions/managed-chats", () => ({
   setMemberRoleAction: jest.fn(),
   leaveChatAction: jest.fn(),
   setChatMuteAction: jest.fn(),
+  setChatSelfDestructAction: jest.fn(),
 }));
 
 const ID = "018f4e5a-7c2b-7c3d-8a1b-2c3d4e5f6a7b";
@@ -94,6 +96,24 @@ describe("useManagedChats", () => {
     });
     expect(listMembersAction).toHaveBeenCalledWith({ chatId: ID });
     expect(result.current.members).toEqual([]);
+  });
+
+  it("updates the chat self-destruct preset after saving", async () => {
+    useChatStore.setState({
+      chats: [{ ...chat, selfDestructPreset: "24h" } as never],
+      selectedChatRoom: null,
+      messagesByChat: {},
+    });
+    (setChatSelfDestructAction as jest.Mock).mockResolvedValue({
+      ok: true,
+      data: { preset: "7d" },
+    });
+    const { result } = renderHook(() => useManagedChats(ID));
+    await act(async () => {
+      await result.current.setSelfDestruct(ID, "7d");
+    });
+    expect(setChatSelfDestructAction).toHaveBeenCalledWith({ chatId: ID, preset: "7d" });
+    expect(useChatStore.getState().getChat(ID)?.selfDestructPreset).toBe("7d");
   });
 
   it("keeps pending true until the last overlapping action settles", async () => {

@@ -12,12 +12,19 @@ import {
   memberInputSchema,
   memberSearchInputSchema,
   muteInputSchema,
+  selfDestructInputSchema,
   setRoleInputSchema,
   tokenInputSchema,
   visibilityInputSchema,
 } from "../contract/managed-chat.inputs";
 import type { Chat } from "../domain/chat";
-import type { InviteIssue, InviteMeta, Member, MuteSetting } from "../domain/managed-chat";
+import type {
+  InviteIssue,
+  InviteMeta,
+  Member,
+  MuteSetting,
+  SelfDestructSetting,
+} from "../domain/managed-chat";
 import {
   deleteAdmin,
   deleteInvite,
@@ -26,6 +33,7 @@ import {
   getInvite,
   getMembers,
   patchMute,
+  patchSelfDestruct,
   patchVisibility,
   postAddMembers,
   postCreateChannel,
@@ -210,6 +218,18 @@ export async function setChatMuteAction(input: {
   try {
     const parsed = muteInputSchema.parse(input);
     return { ok: true, data: await patchMute(parsed.chatId, parsed.preset) };
+  } catch (error) {
+    return { ok: false, error: fail(error) };
+  }
+}
+
+export async function setChatSelfDestructAction(input: {
+  chatId: string;
+  preset: "24h" | "7d" | "90d" | null;
+}): Promise<ActionResult<SelfDestructSetting>> {
+  try {
+    const parsed = selfDestructInputSchema.parse(input);
+    return { ok: true, data: await patchSelfDestruct(parsed.chatId, parsed.preset) };
   } catch (error) {
     return { ok: false, error: fail(error) };
   }

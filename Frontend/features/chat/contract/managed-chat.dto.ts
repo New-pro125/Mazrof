@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { chatIdDtoSchema } from "./chat.dto";
+import { chatIdDtoSchema, selfDestructPresetSchema } from "./chat.dto";
 
 export const memberDtoSchema = z
   .object({
@@ -27,4 +27,8 @@ export const inviteIssueDtoSchema = inviteMetaDtoSchema.extend({
 
 export const muteSettingDtoSchema = z
   .object({ chatId: chatIdDtoSchema, muted: z.boolean(), muteExpiresAt: z.string().nullable() })
+  .passthrough();
+
+export const selfDestructSettingDtoSchema = z
+  .object({ preset: selfDestructPresetSchema.nullable() })
   .passthrough();

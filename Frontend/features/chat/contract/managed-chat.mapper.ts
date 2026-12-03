@@ -1,10 +1,17 @@
-import type { InviteIssue, InviteMeta, Member, MuteSetting } from "../domain/managed-chat";
+import type {
+  InviteIssue,
+  InviteMeta,
+  Member,
+  MuteSetting,
+  SelfDestructSetting,
+} from "../domain/managed-chat";
 
 import type {
   inviteIssueDtoSchema,
   inviteMetaDtoSchema,
   memberDtoSchema,
   muteSettingDtoSchema,
+  selfDestructSettingDtoSchema,
 } from "./managed-chat.dto";
 
 export function toMember(dto: ReturnType<typeof memberDtoSchema.parse>): Member {
@@ -25,4 +32,9 @@ export function toInviteIssue(dto: ReturnType<typeof inviteIssueDtoSchema.parse>
 }
 export function toMuteSetting(dto: ReturnType<typeof muteSettingDtoSchema.parse>): MuteSetting {
   return { chatId: dto.chatId, muted: dto.muted, muteExpiresAt: dto.muteExpiresAt };
+}
+export function toSelfDestructSetting(
+  dto: ReturnType<typeof selfDestructSettingDtoSchema.parse>,
+): SelfDestructSetting {
+  return { preset: dto.preset };
 }

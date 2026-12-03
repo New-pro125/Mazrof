@@ -11,6 +11,9 @@ jest.mock("@/features/chat", () => {
   return {
     __mockAddMembers: addMembers,
     __mockLeaveChat: leaveChat,
+    SelfDestructDialog: ({ chatId, isOpen }: { chatId: string; isOpen: boolean }) => (
+      <div data-testid="self-destruct-dialog" data-chat-id={chatId} data-open={String(isOpen)} />
+    ),
     useManagedChats: () => ({
       members: [],
       addMembers,
@@ -183,5 +186,17 @@ describe("GroupDropDownMenu", () => {
     expect(screen.queryByText(/join (group|channel)/i)).not.toBeInTheDocument();
     expect(mockAddMembers).not.toHaveBeenCalled();
     expect(mockLeaveChat).not.toHaveBeenCalled();
+  });
+
+  it("opens the self-destruct dialog for a member", async () => {
+    const user = userEvent.setup();
+    render(<GroupDropDownMenu chatId={CHAT_ID} role="member" />);
+
+    expect(screen.getByTestId("self-destruct-dialog")).toHaveAttribute("data-open", "false");
+
+    await user.click(screen.getByText("Self-destruct"));
+
+    expect(screen.getByTestId("self-destruct-dialog")).toHaveAttribute("data-open", "true");
+    expect(screen.getByTestId("self-destruct-dialog")).toHaveAttribute("data-chat-id", CHAT_ID);
   });
 });

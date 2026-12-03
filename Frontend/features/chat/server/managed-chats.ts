@@ -11,20 +11,29 @@ import {
   inviteMetaDtoSchema,
   memberListDtoSchema,
   muteSettingDtoSchema,
+  selfDestructSettingDtoSchema,
 } from "../contract/managed-chat.dto";
 import type {
   CreateChannelInput,
   CreateGroupInput,
   MuteInput,
+  SelfDestructInput,
 } from "../contract/managed-chat.inputs";
 import {
   toInviteIssue,
   toInviteMeta,
   toMember,
   toMuteSetting,
+  toSelfDestructSetting,
 } from "../contract/managed-chat.mapper";
 import type { Chat as ChatView } from "../domain/chat";
-import type { InviteIssue, InviteMeta, Member, MuteSetting } from "../domain/managed-chat";
+import type {
+  InviteIssue,
+  InviteMeta,
+  Member,
+  MuteSetting,
+  SelfDestructSetting,
+} from "../domain/managed-chat";
 
 function parse<T>(schema: { parse: (value: unknown) => T }, value: unknown): T {
   try {
@@ -131,4 +140,15 @@ export async function patchMute(chatId: string, preset: MuteInput["preset"]): Pr
     request("PATCH", { preset }),
   );
   return toMuteSetting(parse(muteSettingDtoSchema, raw));
+}
+
+export async function patchSelfDestruct(
+  chatId: string,
+  preset: SelfDestructInput["preset"],
+): Promise<SelfDestructSetting> {
+  const raw = await backendFetch<unknown>(
+    `/api/chats/${chatId}/self-destruct`,
+    request("PATCH", { preset }),
+  );
+  return toSelfDestructSetting(parse(selfDestructSettingDtoSchema, raw));
 }

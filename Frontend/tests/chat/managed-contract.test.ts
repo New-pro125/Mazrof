@@ -1,13 +1,17 @@
 import { chatViewDtoSchema } from "@/features/chat/contract/chat.dto";
 import { toChat } from "@/features/chat/contract/chat.mapper";
-import { memberDtoSchema } from "@/features/chat/contract/managed-chat.dto";
+import {
+  memberDtoSchema,
+  selfDestructSettingDtoSchema,
+} from "@/features/chat/contract/managed-chat.dto";
 import {
   addMembersInputSchema,
   createGroupInputSchema,
   memberRefSchema,
   muteInputSchema,
+  selfDestructInputSchema,
 } from "@/features/chat/contract/managed-chat.inputs";
-import { toMember } from "@/features/chat/contract/managed-chat.mapper";
+import { toMember, toSelfDestructSetting } from "@/features/chat/contract/managed-chat.mapper";
 
 const ID = "018f4e5a-7c2b-7c3d-8a1b-2c3d4e5f6a7b";
 
@@ -35,6 +39,20 @@ describe("managed chat contracts", () => {
     expect(addMembersInputSchema.safeParse({ chatId: ID, members: [] }).success).toBe(false);
     expect(muteInputSchema.safeParse({ chatId: ID, preset: "8h" }).success).toBe(true);
     expect(muteInputSchema.safeParse({ chatId: ID, preset: "30d" }).success).toBe(false);
+  });
+
+  it("accepts supported self-destruct presets and rejects unknown ones", () => {
+    expect(selfDestructInputSchema.safeParse({ chatId: ID, preset: "24h" }).success).toBe(true);
+    expect(selfDestructInputSchema.safeParse({ chatId: ID, preset: "90d" }).success).toBe(true);
+    expect(selfDestructInputSchema.safeParse({ chatId: ID, preset: null }).success).toBe(true);
+    expect(selfDestructInputSchema.safeParse({ chatId: ID, preset: "30d" }).success).toBe(false);
+  });
+
+  it("maps a self-destruct setting without inventing a chat id", () => {
+    const dto = selfDestructSettingDtoSchema.parse({ preset: "7d" });
+    expect(toSelfDestructSetting(dto)).toEqual({ preset: "7d" });
+    expect(selfDestructSettingDtoSchema.parse({ preset: null })).toEqual({ preset: null });
+    expect(selfDestructSettingDtoSchema.safeParse({ preset: "forever" }).success).toBe(false);
   });
 
   it("maps member DTOs without converting timestamps or inventing values", () => {
@@ -75,5 +93,21 @@ describe("managed chat contracts", () => {
       muted: true,
       muteExpiresAt: "2026-11-29T10:00:00.000Z",
     });
+  });
+
+  it("preserves the caller self-destruct preset on the shared Chat DTO", () => {
+    const dto = chatViewDtoSchema.parse({
+      id: ID,
+      type: "direct",
+      visibility: null,
+      description: null,
+      title: null,
+      unreadCount: 0,
+      selfDestructPreset: "7d",
+      participants: [],
+      createdAt: "2026-11-28T10:00:00.000Z",
+      updatedAt: "2026-11-28T10:00:00.000Z",
+    });
+    expect(toChat(dto)).toMatchObject({ id: ID, selfDestructPreset: "7d" });
   });
 });

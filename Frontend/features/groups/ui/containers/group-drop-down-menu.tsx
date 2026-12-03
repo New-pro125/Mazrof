@@ -1,6 +1,6 @@
 import { useState } from "react";
 
-import type { ManagedChatViewerRole } from "@/features/chat";
+import { SelfDestructDialog, type ManagedChatViewerRole } from "@/features/chat";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -32,6 +32,7 @@ export function GroupDropDownMenu({ chatId, role }: groupDropMenuProps) {
   const [isLeaveGroupOpen, setIsLeaveGroupOpen] = useState(false);
   const [isMembersListOpen, setIsMembersListOpen] = useState(false);
   const [isMuteNotificationsOpen, setIsMuteNotificationsOpen] = useState(false);
+  const [isSelfDestructOpen, setIsSelfDestructOpen] = useState(false);
 
   const canManage = role === "owner";
   const isMember = role !== "none";
@@ -65,6 +66,11 @@ export function GroupDropDownMenu({ chatId, role }: groupDropMenuProps) {
           {isMember && (
             <DropdownMenuItem onClick={() => setIsMuteNotificationsOpen(true)}>
               Mute Notifications
+            </DropdownMenuItem>
+          )}
+          {isMember && (
+            <DropdownMenuItem onClick={() => setIsSelfDestructOpen(true)}>
+              Self-destruct
             </DropdownMenuItem>
           )}
           {canManage && (
@@ -104,6 +110,11 @@ export function GroupDropDownMenu({ chatId, role }: groupDropMenuProps) {
           chatId={chatId}
           isOpen={isMuteNotificationsOpen}
           onClose={() => setIsMuteNotificationsOpen(false)}
+        />
+        <SelfDestructDialog
+          chatId={chatId}
+          isOpen={isSelfDestructOpen}
+          onClose={() => setIsSelfDestructOpen(false)}
         />
         <DeleteMember
           chatId={chatId}

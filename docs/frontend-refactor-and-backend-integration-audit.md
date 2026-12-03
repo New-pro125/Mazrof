@@ -591,7 +591,7 @@ Messages:
 
 - Secret chat — `backend/src/modules/messages/web/routes/messages.router.ts:339-346`
 - Secret messages — `:429-436`
-- Self-destruct — `:366-373`
+- ~~Self-destruct~~ — resolved: per-user preset setting (`PATCH /api/chats/:chatId/self-destruct`) with direct/group dialog; no countdown/expiry rendering
 - Drafts — `:375-400`
 - Mentions — `:294-319`
 - Pins — `:402-427`
@@ -631,7 +631,7 @@ No admin module is mounted: `backend/src/app/application.ts:107-120`.
 | Global search / contacts search | Local UI state only: `Frontend/features/global-search/ui/containers/global-search-side-bar.tsx:21-40`, `Frontend/features/contacts/ui/components/contacts-search-bar.tsx:34`; no matching backend endpoints | No user/group/channel discovery API |
 | Health/docs/metrics | `backend/src/modules/health/web/health.router.ts:72-88`, `backend/src/core/http/openapi/docs.router.ts:40-48`, `backend/src/core/metrics/metrics.router.ts:39` | Operational only; no frontend consumer expected |
 
-Partially integrated backend features with gaps: secret chat/self-destruct/mentions/pins/media attach (`backend/src/modules/messages/web/routes/messages.router.ts:294-454`), MFA management/logout-all (`backend/src/modules/auth/web/routes/auth.router.ts:86-96,290-325`), story-by-user (`backend/src/modules/stories/web/routes/story.router.ts:55-64`). Direct-chat drafts are now integrated in the frontend.
+Partially integrated backend features with gaps: secret chat/messages and attach-media (`backend/src/modules/messages/web/routes/messages.router.ts:294-454`), MFA management/logout-all (`backend/src/modules/auth/web/routes/auth.router.ts:86-96,290-325`), story-by-user (`backend/src/modules/stories/web/routes/story.router.ts:55-64`). Direct-chat drafts, mentions, pins, and the per-user self-destruct preset are now integrated in the frontend.
 
 ## 4. E2EE and Notifications contract mismatches
 
@@ -714,7 +714,7 @@ Convention cleanup:
 | **P1** | E2EE has no UI or browser runtime integration | `Frontend/features/e2ee/index.ts:34`; `Frontend/features/e2ee/client/use-e2ee.ts:39,104,185` | Users cannot register devices or manage E2EE keys from UI |
 | **P1** | Notifications beyond web push settings have no UI/runtime integration | `Frontend/features/notifications/index.ts`; `Frontend/features/settings/ui/components/web-push-panel.tsx` | Resolved for target management: Settings lists registered devices and revokes them. No notification center/inbox UI yet |
 | **P1** | Web Push input validation weaker in frontend | `backend/src/modules/notifications/web/dto/notification.schemas.ts:5-35`; `Frontend/features/notifications/contract/inputs.ts:5-26` | Invalid subscriptions pass client validation |
-| **P1** | Messages subfeatures unused: secret chat/messages, self-destruct, mentions, attach-media | `backend/src/modules/messages/web/routes/messages.router.ts:294-454`; `Frontend/features/chat/server/gateway.ts`; `Frontend/features/chat/server/managed-chats.ts:50-133` | Backend capabilities unreachable; direct-chat drafts and basic per-user message pins are resolved |
+| **P1** | Messages subfeatures unused: secret chat/messages, self-destruct, mentions, attach-media | `backend/src/modules/messages/web/routes/messages.router.ts:294-454`; `Frontend/features/chat/server/gateway.ts`; `Frontend/features/chat/server/managed-chats.ts:50-133` | Self-destruct per-user preset and the mentions inbox are resolved; secret chat/messages and attach-media remain unreachable |
 | **P1** | Direct-chat drafts were not exposed to the frontend | `backend/src/modules/messages/web/draft.controller.ts`; `backend/src/modules/messages/logic/draft.service.ts`; `Frontend/features/chat/client/use-draft.ts` | Resolved: draft DTO/input/gateway/command/actions plus direct-chat composer load/autosave/clear |
 | **P1** | MFA management and logout-all unused | `backend/src/modules/auth/web/routes/auth.router.ts:86-96,290-325`; `Frontend/features/auth/server/gateway.ts`, `Frontend/features/auth/actions/mfa.ts`, `Frontend/features/settings/ui/components/mfa-panel.tsx` | Resolved: frontend contract/actions/gateway and Settings MFA panel/log-out-all added |
 | **P1** | Facebook/SSO OAuth unused; calls/global search have no backend | `backend/src/modules/auth/web/passport/facebook.strategy.ts:18`; `backend/src/modules/auth/web/passport/oidc.strategy.ts:113`; `Frontend/features/auth/ui/components/oauth.tsx:14,20`; `Frontend/features/voicecalls/ui/components/voicecall.tsx:16-37`; `Frontend/features/global-search/ui/containers/global-search-side-bar.tsx:21-40` | Configured/unimplemented features unreachable |
@@ -722,7 +722,7 @@ Convention cleanup:
 | **P2** | Media GET/DELETE and story-by-user unused | `backend/src/modules/media/web/routes/media.router.ts:48-54`; `backend/src/modules/stories/web/routes/story.router.ts:55-64` | Resolved: contract/gateway/command/action plumbing added with tests; intentionally not wired to UI yet (available for future hooks) |
 | **P2** | New slices violate server-only convention and have unused imports | `Frontend/shared/server/http.ts:1`; `Frontend/features/e2ee/server/gateway.ts:1,19`; `Frontend/features/notifications/server/gateway.ts:1,16` | Cleanup; use envelope helper where pagination metadata is needed |
 
-> **Resolution status (2026-12-01):** The bounded P0 E2EE/Notifications fixes are implemented. Resolved findings are the E2EE list shape, E2EE `deviceId`, Notifications list shape, weaker Web Push validation, and server-only/unused-import cleanup. Admin `/api/v1` is no longer reachable: `/admin-dashboard` returns 404 until a backend admin module exists. MFA management and logout-all are wired in Settings. Web Push/VAPID browser capability exposure and Settings enable/disable runtime are implemented. Basic per-user message pins use the existing pin routes and are integrated into the message context menu and pinned-message bar. See the Decision log and Verification history below.
+> **Resolution status (2026-12-01):** The bounded P0 E2EE/Notifications fixes are implemented. Resolved findings are the E2EE list shape, E2EE `deviceId`, Notifications list shape, weaker Web Push validation, and server-only/unused-import cleanup. Admin `/api/v1` is no longer reachable: `/admin-dashboard` returns 404 until a backend admin module exists. MFA management and logout-all are wired in Settings. Web Push/VAPID browser capability exposure and Settings enable/disable runtime are implemented. Basic per-user message pins use the existing pin routes and are integrated into the message context menu and pinned-message bar. The per-user self-destruct preset is integrated in the direct and group chat menus (setting only; no countdown rendering). See the Decision log and Verification history below.
 
 ---
 
@@ -871,6 +871,14 @@ Record every decision here so future sessions can recover the reasoning.
 - **Cost if wrong:** A revoked device must re-enable notifications to receive them again. Labels are only whatever was supplied at target creation, so multiple browsers without labels appear as “Browser” and are distinguished only by added date. The list fetches on mount because Settings is always rendered, adding one authenticated request on the home page.
 - **Status:** Implemented, verified locally; local commit only (no push/PR).
 
+## 2026-12-03 — Per-user self-destruct preset integrated
+
+- **Decision:** Add a per-user self-destruct timer setting for direct and group chats using the existing `PATCH /api/chats/:chatId/self-destruct` route. Presets are `Off` (null), `24h`, `7d`, and `90d`. A shared dialog preselects the chat’s current preset, and menu items in both the direct-chat and group dropdowns open it. The setting affects only messages the caller sends after saving.
+- **Implementation:** Added `SELF_DESTRUCT_PRESETS`/`SelfDestructPreset`/`SelfDestructSetting` and preserved the optional `selfDestructPreset` on the shared `Chat` DTO/mapper. Added `selfDestructSettingDtoSchema`/`selfDestructInputSchema` and `toSelfDestructSetting`, the `patchSelfDestruct` gateway, `setChatSelfDestructAction`, and `useManagedChats().setSelfDestruct` (updates the chat store on success). `SelfDestructDialog` reads the current preset from the chat store, saves via the hook, and closes; `PersonalDropDownMenu` and `GroupDropDownMenu` (members only) render the menu item and dialog.
+- **Boundary:** No backend or schema changes. No countdown, expiry timestamp, or disappearing-message rendering; the UI only persists the preset. Existing messages are unchanged, and no per-message or secret-chat self-destruct behavior is added. The group menu shows the setting to any member; the backend remains authoritative for eligibility.
+- **Cost if wrong:** Users may expect visible countdowns or immediate expiry after saving, but this slice only persists the setting; backend enforcement and any expiry rendering would be a follow-up. Because the preset is per caller, saving in a group does not change other participants’ view.
+- **Status:** Implemented, verified locally; local commit only (no push/PR).
+
 ## 2026-12-01 — Web Push/VAPID runtime implemented
 
 - **Decision:** Add an authenticated, verified-email `GET /api/notifications/capabilities` endpoint exposing only browser-safe fields: `enabled`, `provider`, and `webPush.vapidPublicKey` when web push is configured. Do not expose VAPID subject/private key or target encryption key.
@@ -898,6 +906,18 @@ Record every decision here so future sessions can recover the reasoning.
 ---
 
 # Verification history
+
+## 2026-12-03 — Per-user self-destruct preset
+
+- TDD RED: `tests/chat/managed-contract.test.ts` failed because `selfDestructInputSchema`/`selfDestructSettingDtoSchema` and `toSelfDestructSetting` were missing; `tests/chat/managed-server.test.ts` failed with `patchSelfDestruct is not a function`; `tests/chat/managed-actions.test.ts` failed with `setChatSelfDestructAction is not a function`; `tests/chat/managed-hooks.test.tsx` failed because `setSelfDestruct` was missing; the dialog suite failed on the missing `self-destruct-dialog` module; the personal and group menu suites failed to find `[data-testid="self-destruct-dialog"]`.
+- TDD GREEN: contract 8/8, gateway 7/7, actions 7/7, hook 6/6, dialog 3/3, personal menu 2/2, and group menu 8/8. Targeted chat/groups/personal run → 50 suites, 266 tests passed.
+- Gate fixes: the personal menu now imports `SelfDestructDialog` through the public `@/features/chat` barrel (the leaf deep import violated `import/no-restricted-paths`); the dialog test’s radio-group mock now reads the event target with a cast to satisfy the repository’s `strict: false` typecheck; Prettier formatted the changed mappers, dialog, and contract test.
+- Frontend verification:
+  - `pnpm run lint:full` → no ESLint warnings or errors
+  - `pnpm run typecheck:full` → passed
+  - `pnpm run format:check` → all matched files use Prettier code style
+  - `pnpm test --runInBand --silent` → 140 suites, 763 tests passed
+  - `pnpm run build` → passed after confirming no `next dev` process was running
 
 ## 2026-12-02 — Chat drafts integrated
 
@@ -1036,7 +1056,7 @@ When resuming:
 1. Read this file first.
 2. Run `git status --short` and inspect the cited files for changes.
 3. Check the **Decision log** for unresolved decisions.
-4. The bounded E2EE/Notifications P0 design is approved and implemented; Admin is disabled via 404. MFA, Web Push/VAPID Settings, direct-chat drafts, basic per-user message pins, the sidebar Mentions inbox, all-target notification fan-out, per-browser mute, the first-run Web Push opt-in prompt, registered notification-device management, and the P2 stories hook-quality fixes plus media/user plumbing are implemented. Continue with remaining P1 gaps (E2EE UI/browser runtime, unused message/auth features) and revisit Admin only when a backend module exists.
+4. The bounded E2EE/Notifications P0 design is approved and implemented; Admin is disabled via 404. MFA, Web Push/VAPID Settings, direct-chat drafts, basic per-user message pins, the sidebar Mentions inbox, all-target notification fan-out, per-browser mute, the first-run Web Push opt-in prompt, registered notification-device management, the P2 stories hook-quality fixes plus media/user plumbing, and the per-user self-destruct preset are implemented. Continue with remaining P1 gaps (E2EE UI/browser runtime, secret chat/messages, attach-media) and revisit Admin only when a backend module exists.
 5. For any new behavior change, write a failing test first and review per task.
 6. Do not run `pnpm run build` while the Next dev server is live.
 7. Use `pnpm` only; never `npm`/`npx`.

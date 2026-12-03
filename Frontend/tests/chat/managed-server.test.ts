@@ -3,6 +3,7 @@ import {
   getInvite,
   getMembers,
   patchMute,
+  patchSelfDestruct,
   patchVisibility,
   postAddMembers,
   postCreateChannel,
@@ -119,6 +120,16 @@ describe("managed chat gateway", () => {
     (backendFetch as jest.Mock).mockResolvedValueOnce(muteDto);
     await patchMute(ID, "8h");
     expectCall(`/api/chats/${ID}/mute`, "PATCH", { preset: "8h" });
+  });
+
+  it("sets and clears the caller self-destruct preset", async () => {
+    (backendFetch as jest.Mock).mockResolvedValueOnce({ preset: "7d" });
+    await expect(patchSelfDestruct(ID, "7d")).resolves.toEqual({ preset: "7d" });
+    expectCall(`/api/chats/${ID}/self-destruct`, "PATCH", { preset: "7d" });
+
+    (backendFetch as jest.Mock).mockResolvedValueOnce({ preset: null });
+    await expect(patchSelfDestruct(ID, null)).resolves.toEqual({ preset: null });
+    expectCall(`/api/chats/${ID}/self-destruct`, "PATCH", { preset: null });
   });
 
   it("rejects malformed member payloads with a contract error", async () => {

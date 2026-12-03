@@ -117,6 +117,7 @@ export { UploadingAlert } from "./ui/containers/input-message/uploading-alert";
 export { InputMessage } from "./ui/containers/input-message/input-message";
 export { ChatLayout } from "./ui/containers/chat-layout";
 export { MentionsPanel } from "./ui/containers/mentions-panel";
+export { SelfDestructDialog } from "./ui/containers/self-destruct-dialog";
 export { ManagedComposer } from "./ui/containers/managed-composer";
 export { InfoChatBar, type InfoChatBarSearchProps } from "./ui/containers/info-chat-bar";
 

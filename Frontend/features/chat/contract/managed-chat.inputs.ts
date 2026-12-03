@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { chatIdDtoSchema } from "./chat.dto";
+import { chatIdDtoSchema, selfDestructPresetSchema } from "./chat.dto";
 
 export const memberRefSchema = z
   .string()
@@ -42,8 +42,13 @@ export const muteInputSchema = z.object({
   chatId: chatIdDtoSchema,
   preset: z.enum(["8h", "7d", "forever"]).nullable(),
 });
+export const selfDestructInputSchema = z.object({
+  chatId: chatIdDtoSchema,
+  preset: selfDestructPresetSchema.nullable(),
+});
 
 export type CreateGroupInput = z.infer<typeof createGroupInputSchema>;
 export type CreateChannelInput = z.infer<typeof createChannelInputSchema>;
 export type AddMembersInput = z.infer<typeof addMembersInputSchema>;
 export type MuteInput = z.infer<typeof muteInputSchema>;
+export type SelfDestructInput = z.infer<typeof selfDestructInputSchema>;

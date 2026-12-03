@@ -1,5 +1,6 @@
 import { useState } from "react";
 
+import { SelfDestructDialog } from "@/features/chat";
 import { MuteNotification } from "@/features/groups";
 import {
   DropdownMenu,
@@ -15,6 +16,7 @@ type PersonalDropDownMenuProps = {
 
 export function PersonalDropDownMenu({ chatId }: PersonalDropDownMenuProps) {
   const [isMuteNotificationsOpen, setIsMuteNotificationsOpen] = useState(false);
+  const [isSelfDestructOpen, setIsSelfDestructOpen] = useState(false);
 
   return (
     <>
@@ -27,6 +29,9 @@ export function PersonalDropDownMenu({ chatId }: PersonalDropDownMenuProps) {
           <DropdownMenuItem onClick={() => setIsMuteNotificationsOpen(true)}>
             Mute Notifications
           </DropdownMenuItem>
+          <DropdownMenuItem onClick={() => setIsSelfDestructOpen(true)}>
+            Self-destruct
+          </DropdownMenuItem>
           <DropdownMenuItem>Forward Message</DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
@@ -35,6 +40,11 @@ export function PersonalDropDownMenu({ chatId }: PersonalDropDownMenuProps) {
           chatId={chatId}
           isOpen={isMuteNotificationsOpen}
           onClose={() => setIsMuteNotificationsOpen(false)}
+        />
+        <SelfDestructDialog
+          chatId={chatId}
+          isOpen={isSelfDestructOpen}
+          onClose={() => setIsSelfDestructOpen(false)}
         />
       </div>
     </>

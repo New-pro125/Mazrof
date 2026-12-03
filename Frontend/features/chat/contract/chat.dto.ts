@@ -1,8 +1,12 @@
 import { z } from "zod";
 
+import { SELF_DESTRUCT_PRESETS } from "../domain/chat";
+
 const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 export const chatIdDtoSchema = z.string().regex(uuidRegex);
+
+export const selfDestructPresetSchema = z.enum(SELF_DESTRUCT_PRESETS);
 
 export const chatParticipantDtoSchema = z
   .object({
@@ -21,6 +25,7 @@ export const chatViewDtoSchema = z
     description: z.string().nullable(),
     title: z.string().nullable(),
     unreadCount: z.number().int().nonnegative(),
+    selfDestructPreset: selfDestructPresetSchema.nullable().optional(),
     muted: z.boolean().optional(),
     muteExpiresAt: z.string().nullable().optional(),
     participants: z.array(chatParticipantDtoSchema),

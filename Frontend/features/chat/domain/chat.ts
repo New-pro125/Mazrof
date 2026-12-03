@@ -1,6 +1,9 @@
 export type ChatType = "direct" | "secret" | "group" | "channel";
 export type MessageKind = "text" | "system" | "secret" | "media";
 
+export const SELF_DESTRUCT_PRESETS = ["24h", "7d", "90d"] as const;
+export type SelfDestructPreset = (typeof SELF_DESTRUCT_PRESETS)[number];
+
 export type ChatParticipant = {
   userId: string;
   username: string | null;
@@ -15,6 +18,7 @@ export type Chat = {
   description: string | null;
   title: string | null;
   unreadCount: number;
+  selfDestructPreset?: SelfDestructPreset | null;
   participants: ChatParticipant[];
   createdAt: string;
   updatedAt: string;

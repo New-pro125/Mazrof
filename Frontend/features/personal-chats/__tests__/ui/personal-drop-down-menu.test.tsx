@@ -11,6 +11,12 @@ jest.mock("@/features/groups", () => ({
   ),
 }));
 
+jest.mock("@/features/chat/ui/containers/self-destruct-dialog", () => ({
+  SelfDestructDialog: ({ chatId, isOpen }: { chatId: string; isOpen: boolean }) => (
+    <div data-testid="self-destruct-dialog" data-chat-id={chatId} data-open={String(isOpen)} />
+  ),
+}));
+
 jest.mock("@/shared/ui/dropdown-menu", () => ({
   DropdownMenu: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
   DropdownMenuContent: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
@@ -39,5 +45,17 @@ describe("PersonalDropDownMenu", () => {
 
     expect(screen.getByTestId("mute-notification")).toHaveAttribute("data-open", "true");
     expect(screen.getByTestId("mute-notification")).toHaveAttribute("data-chat-id", CHAT_ID);
+  });
+
+  it("opens the self-destruct dialog for the selected direct chat", async () => {
+    const user = userEvent.setup();
+    render(<PersonalDropDownMenu chatId={CHAT_ID} />);
+
+    expect(screen.getByTestId("self-destruct-dialog")).toHaveAttribute("data-open", "false");
+
+    await user.click(screen.getByRole("button", { name: "Self-destruct" }));
+
+    expect(screen.getByTestId("self-destruct-dialog")).toHaveAttribute("data-open", "true");
+    expect(screen.getByTestId("self-destruct-dialog")).toHaveAttribute("data-chat-id", CHAT_ID);
   });
 });

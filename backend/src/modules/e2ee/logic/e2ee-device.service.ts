@@ -69,6 +69,21 @@ export class E2eeDeviceService {
     };
   }
 
+  async findForDevice(userId: string, deviceId: string): Promise<E2eeDeviceListing | null> {
+    const device = await this.registry.findByUserAndDevice(userId, deviceId);
+
+    if (!device) {
+      return null;
+    }
+
+    const counts = await this.registry.countOneTimePrekeysByDevices(userId);
+
+    return {
+      device,
+      hasOneTimePreKeys: (counts.get(device.deviceId) ?? 0) > 0,
+    };
+  }
+
   async rotate(userId: string, deviceId: string, input: E2eeRegistrationInput) {
     this.assertKeys(input);
     const existing = await this.registry.findByUserAndDevice(userId, deviceId);

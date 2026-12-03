@@ -37,6 +37,18 @@ describe("typed errors", () => {
     });
   });
 
+  it("keeps an E2EE device conflict distinct from rate limiting", () => {
+    expect(
+      toActionError(new AppError("E2EE_DEVICE_CONFLICT", "already registered", 409)),
+    ).toMatchObject({
+      code: "E2EE_DEVICE_CONFLICT",
+      message: "already registered",
+    });
+    expect(toActionError(new AppError("RATE_LIMITED", "slow down", 429))).toMatchObject({
+      code: "CONFLICT",
+    });
+  });
+
   it.each([
     ["NOT_CHAT_MEMBER", "Not a chat member"],
     ["USER_BLOCKED", "Conversation blocked"],

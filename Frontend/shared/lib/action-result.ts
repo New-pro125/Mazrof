@@ -8,6 +8,7 @@ export type ActionErrorCode =
   | "NOT_CHAT_MEMBER"
   | "USER_BLOCKED"
   | "E2EE_NOT_ALLOWED"
+  | "E2EE_DEVICE_CONFLICT"
   | "NOT_FOUND"
   | "HTTP_ERROR"
   | "CONTRACT_ERROR"
@@ -46,6 +47,7 @@ export function toActionError(error: unknown): ActionError {
       NOT_CHAT_MEMBER: "NOT_CHAT_MEMBER",
       USER_BLOCKED: "USER_BLOCKED",
       E2EE_NOT_ALLOWED: "E2EE_NOT_ALLOWED",
+      E2EE_DEVICE_CONFLICT: "E2EE_DEVICE_CONFLICT",
       NOT_FOUND: "NOT_FOUND",
       CONTRACT_ERROR: "CONTRACT_ERROR",
     };

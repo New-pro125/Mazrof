@@ -46,6 +46,16 @@ export class E2eeController {
     );
   };
 
+  current: RequestHandler = async (req, res) => {
+    const { userId, deviceId } = this.requireAuth(req);
+    const listing = await this.devices.findForDevice(userId, deviceId);
+
+    this.response.ok(res, {
+      deviceId,
+      device: listing ? this.presentDevice(listing) : null,
+    });
+  };
+
   /** Public device discovery for a peer; the peer never needs to authenticate. */
   listUserDevices: RequestHandler = async (req, res) => {
     this.requireAuth(req);

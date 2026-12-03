@@ -48,6 +48,16 @@ export class E2eeRouter {
     );
 
     routes.get(
+      '/devices/current',
+      e2eeContracts.currentDevice,
+      this.requireAuth.handle,
+      this.requireVerifiedEmail.handle,
+      this.limiter.handle,
+      (req, res, next) =>
+        req.container.get<E2eeController>(E2EE_TYPES.E2eeController).current(req, res, next),
+    );
+
+    routes.get(
       '/users/:userId/devices',
       e2eeContracts.listUserDevices,
       this.requireAuth.handle,

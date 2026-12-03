@@ -101,6 +101,65 @@ describe('/api/e2ee', () => {
     }
   });
 
+  it('reports the current token device and its registration without private material', async () => {
+    const app = await TestApp.create();
+    const fixture = new MessagingApiFixture(app);
+
+    try {
+      await app.clearDatabase();
+      const user = await fixture.verifiedUser('Current E2EE Device User');
+
+      const before = await app.request.get('/api/e2ee/devices/current').set(user.headers);
+      expect(before.status).toBe(200);
+      expect(before.body.data.deviceId).toMatch(
+        /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i,
+      );
+      expect(before.body.data.device).toBeNull();
+
+      const created = await app.request
+        .post('/api/e2ee/devices')
+        .set(user.headers)
+        .send(makeE2eeRegistration(2));
+      expect(created.status).toBe(201);
+
+      const after = await app.request.get('/api/e2ee/devices/current').set(user.headers);
+      expect(after.status).toBe(200);
+      expect(after.body.data).toMatchObject({
+        deviceId: created.body.data.deviceId,
+        device: {
+          deviceId: created.body.data.deviceId,
+          userId: user.id,
+          identityPublicKey: created.body.data.identityPublicKey,
+          signingPublicKey: created.body.data.signingPublicKey,
+          identitySignature: created.body.data.identitySignature,
+          signedPrekeyId: created.body.data.signedPrekeyId,
+          hasOneTimePreKeys: true,
+          rotatedAt: null,
+        },
+      });
+      expect(after.body.data.device).not.toHaveProperty('signedPrekeyPublicKey');
+      expect(after.body.data.device).not.toHaveProperty('oneTimePrekeys');
+    } finally {
+      await app.close();
+    }
+  });
+
+  it('documents the current-device operation in OpenAPI', async () => {
+    const app = await TestApp.create();
+
+    try {
+      const docs = await app.request.get('/api/openapi.json');
+      expect(docs.status).toBe(200);
+      const paths = docs.body.paths as Record<
+        string,
+        { get?: { operationId?: string } } | undefined
+      >;
+      expect(paths['/api/e2ee/devices/current']?.get?.operationId).toBe('e2ee.currentDevice');
+    } finally {
+      await app.close();
+    }
+  });
+
   it('requires bearer authentication and a verified email', async () => {
     const app = await TestApp.create();
     const fixture = new MessagingApiFixture(app);
@@ -115,6 +174,15 @@ describe('/api/e2ee', () => {
       const unverifiedResponse = await app.request.get('/api/e2ee/devices').set(unverified.headers);
       expect(unverifiedResponse.status).toBe(403);
       expect(unverifiedResponse.body.error.code).toBe('EMAIL_NOT_VERIFIED');
+
+      const anonymousCurrent = await app.request.get('/api/e2ee/devices/current');
+      expect(anonymousCurrent.status).toBe(401);
+
+      const unverifiedCurrent = await app.request
+        .get('/api/e2ee/devices/current')
+        .set(unverified.headers);
+      expect(unverifiedCurrent.status).toBe(403);
+      expect(unverifiedCurrent.body.error.code).toBe('EMAIL_NOT_VERIFIED');
     } finally {
       await app.close();
     }

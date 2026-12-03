@@ -49,6 +49,13 @@ const bundleSchema = z
 const deviceResponse = successEnvelope(deviceSchema, 'E2eeDeviceResponse');
 const deviceListResponse = successEnvelope(z.array(deviceSchema), 'E2eeDeviceListResponse');
 const bundleResponse = successEnvelope(bundleSchema, 'E2eeBundleResponse');
+const currentDeviceSchema = z
+  .object({
+    deviceId: z.uuid(),
+    device: deviceSchema.nullable(),
+  })
+  .meta({ id: 'E2eeCurrentDevice' });
+const currentDeviceResponse = successEnvelope(currentDeviceSchema, 'E2eeCurrentDeviceResponse');
 
 export const e2eeContracts = {
   registerDevice: {
@@ -75,6 +82,18 @@ export const e2eeContracts = {
     request: { query: deviceListQuerySchema },
     responses: {
       200: { description: 'Registered devices', schema: deviceListResponse },
+      ...commonErrorResponses,
+    },
+  },
+  currentDevice: {
+    operationId: 'e2ee.currentDevice',
+    tags: ['E2EE'],
+    summary: 'Get the current token device and its registration',
+    description:
+      'Returns the device id derived from the access token and the caller device registration, or null when the current device has not registered. This endpoint never returns private keys, prekey contents, or another user devices.',
+    security: bearerSecurity,
+    responses: {
+      200: { description: 'The current device registration', schema: currentDeviceResponse },
       ...commonErrorResponses,
     },
   },

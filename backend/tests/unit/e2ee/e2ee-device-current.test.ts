@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
-import { E2eeDeviceRecord } from '@/modules/e2ee/logic/entities/e2ee-device-record.js';
 import { E2eeDeviceService } from '@/modules/e2ee/logic/e2ee-device.service.js';
+import { E2eeDeviceRecord } from '@/modules/e2ee/logic/entities/e2ee-device-record.js';
 
 const at = new Date('2026-12-03T00:00:00.000Z');
 const deviceId = '00000000-0000-7000-8000-000000000001';

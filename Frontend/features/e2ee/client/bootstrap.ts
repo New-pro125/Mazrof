@@ -1,5 +1,6 @@
-import type { GeneratedE2eeKeyMaterial } from "./crypto";
-import type { E2eeKeyMaterial, E2eeKeyStore, StoredE2eeKeyBundle } from "./key-store";
+import type { ActionResult } from "@/shared/lib/action-result";
+import type { SessionUser } from "@/shared/lib/session";
+
 import type { DeviceRegistrationInput } from "../contract/inputs";
 import type {
   E2eeBootstrapState,
@@ -7,8 +8,9 @@ import type {
   E2eeCurrentDevice,
   E2eeDevice,
 } from "../domain/e2ee";
-import type { ActionResult } from "@/shared/lib/action-result";
-import type { SessionUser } from "@/shared/lib/session";
+
+import type { GeneratedE2eeKeyMaterial } from "./crypto";
+import type { E2eeKeyMaterial, E2eeKeyStore, StoredE2eeKeyBundle } from "./key-store";
 
 export type E2eeBootstrapDeps = {
   crypto: {
@@ -43,10 +45,7 @@ function recordId(userId: string, deviceId: string): string {
   return `${userId}:${deviceId}`;
 }
 
-function storedMaterial(
-  material: GeneratedE2eeKeyMaterial,
-  createdAt: string,
-): E2eeKeyMaterial {
+function storedMaterial(material: GeneratedE2eeKeyMaterial, createdAt: string): E2eeKeyMaterial {
   return { ...material, createdAt };
 }
 
@@ -135,10 +134,7 @@ export function createE2eeBootstrap(deps: E2eeBootstrapDeps) {
           return emit(emitState, state("storage_unavailable", { deviceId }));
         }
 
-        return emit(
-          emitState,
-          state("ready", { registeredAt: promoted.registeredAt, deviceId }),
-        );
+        return emit(emitState, state("ready", { registeredAt: promoted.registeredAt, deviceId }));
       }
 
       const cleared: StoredE2eeKeyBundle = { ...record, pendingRotation: null };
@@ -242,10 +238,7 @@ export function createE2eeBootstrap(deps: E2eeBootstrapDeps) {
         return emit(emitState, state("storage_unavailable", { deviceId }));
       }
 
-      return emit(
-        emitState,
-        state("ready", { registeredAt: registered.registeredAt, deviceId }),
-      );
+      return emit(emitState, state("ready", { registeredAt: registered.registeredAt, deviceId }));
     }
 
     const active = record?.active;
@@ -271,10 +264,7 @@ export function createE2eeBootstrap(deps: E2eeBootstrapDeps) {
     return emit(emitState, state("ready", { registeredAt, deviceId }));
   }
 
-  async function run(
-    session: SessionUser | null,
-    emitState?: Emit,
-  ): Promise<E2eeBootstrapState> {
+  async function run(session: SessionUser | null, emitState?: Emit): Promise<E2eeBootstrapState> {
     if (!session || !session.emailVerifiedAt) {
       return emit(emitState, state("idle"));
     }
@@ -316,10 +306,7 @@ export function createE2eeBootstrap(deps: E2eeBootstrapDeps) {
     return promise;
   }
 
-  async function reset(
-    session: SessionUser | null,
-    emitState?: Emit,
-  ): Promise<E2eeBootstrapState> {
+  async function reset(session: SessionUser | null, emitState?: Emit): Promise<E2eeBootstrapState> {
     if (!session || !session.emailVerifiedAt) {
       return emit(emitState, state("idle"));
     }
@@ -431,10 +418,7 @@ export function createE2eeBootstrap(deps: E2eeBootstrapDeps) {
         return emit(emitState, state("storage_unavailable", { deviceId }));
       }
 
-      return emit(
-        emitState,
-        state("ready", { registeredAt: promoted.registeredAt, deviceId }),
-      );
+      return emit(emitState, state("ready", { registeredAt: promoted.registeredAt, deviceId }));
     }
 
     const cleared: StoredE2eeKeyBundle = { ...record, pendingRotation: null };
@@ -448,9 +432,10 @@ export function createE2eeBootstrap(deps: E2eeBootstrapDeps) {
     return emit(
       emitState,
       state("error", {
-        message: rotation.ok === false
-          ? rotation.error.message
-          : "Encryption key reset was not applied. Try again.",
+        message:
+          rotation.ok === false
+            ? rotation.error.message
+            : "Encryption key reset was not applied. Try again.",
         deviceId,
       }),
     );

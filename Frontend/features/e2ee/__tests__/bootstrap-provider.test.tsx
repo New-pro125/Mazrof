@@ -3,10 +3,10 @@ import userEvent from "@testing-library/user-event";
 
 import type { SessionUser } from "@/shared/lib/session";
 
-import { E2eeBootstrapProvider, useE2eeBootstrap } from "../client/use-e2ee-bootstrap";
 import type { E2eeBootstrapDeps } from "../client/bootstrap";
 import type { GeneratedE2eeKeyMaterial } from "../client/crypto";
 import type { E2eeKeyStore, StoredE2eeKeyBundle } from "../client/key-store";
+import { E2eeBootstrapProvider, useE2eeBootstrap } from "../client/use-e2ee-bootstrap";
 
 jest.mock("../client/e2ee-dependencies", () => ({
   createDefaultE2eeDependencies: jest.fn(),

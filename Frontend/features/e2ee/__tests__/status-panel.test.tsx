@@ -53,9 +53,9 @@ describe("E2eeStatusPanel", () => {
   });
 
   it("offers retry for storage and setup failures", async () => {
-    const storage = renderPanel("storage_unavailable");
+    const { onRetry } = renderPanel("storage_unavailable");
     await userEvent.click(screen.getByRole("button", { name: "Retry" }));
-    expect(storage.onRetry).toHaveBeenCalledTimes(1);
+    expect(onRetry).toHaveBeenCalledTimes(1);
   });
 
   it("requires confirmation before resetting keys and never auto-rotates", async () => {

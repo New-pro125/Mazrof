@@ -1,6 +1,10 @@
 import { AppError } from "@/shared/lib/errors";
 
-import { getCurrentDeviceAction, registerDeviceAction, rotateDeviceAction } from "../actions/devices";
+import {
+  getCurrentDeviceAction,
+  registerDeviceAction,
+  rotateDeviceAction,
+} from "../actions/devices";
 import { replenishPrekeysAction } from "../actions/prekeys";
 import {
   getCurrentDeviceCommand,

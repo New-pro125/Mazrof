@@ -1,6 +1,5 @@
 "use client";
 
-import type { E2eeBootstrapStatus } from "../../domain/e2ee";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -13,6 +12,8 @@ import {
   AlertDialogTrigger,
 } from "@/shared/ui/alert-dialog";
 import { Button } from "@/shared/ui/button";
+
+import type { E2eeBootstrapStatus } from "../../domain/e2ee";
 
 export type E2eeStatusPanelProps = {
   status: E2eeBootstrapStatus;

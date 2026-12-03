@@ -1,6 +1,5 @@
 const ONE_TIME_PREKEY_COUNT = 50;
 const MAX_31_BIT_ID = 2_147_483_647;
-const encoder = new TextEncoder();
 
 export type GeneratedE2eeKeyMaterial = {
   signingPrivateKey: CryptoKey;
@@ -91,7 +90,7 @@ async function signLabeled(
   label: string,
   payload: Uint8Array,
 ): Promise<Uint8Array> {
-  const prefix = encoder.encode(label);
+  const prefix = new TextEncoder().encode(label);
   const data = new Uint8Array(prefix.length + payload.length);
   data.set(prefix);
   data.set(payload, prefix.length);

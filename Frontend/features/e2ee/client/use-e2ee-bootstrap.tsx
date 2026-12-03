@@ -11,10 +11,12 @@ import {
   type ReactNode,
 } from "react";
 
-import { createDefaultE2eeDependencies } from "./e2ee-dependencies";
-import { createE2eeBootstrap, type E2eeBootstrapDeps } from "./bootstrap";
-import type { E2eeBootstrapState } from "../domain/e2ee";
 import type { SessionUser } from "@/shared/lib/session";
+
+import type { E2eeBootstrapState } from "../domain/e2ee";
+
+import { createE2eeBootstrap, type E2eeBootstrapDeps } from "./bootstrap";
+import { createDefaultE2eeDependencies } from "./e2ee-dependencies";
 
 export type E2eeBootstrapContextValue = E2eeBootstrapState & {
   retry: () => void;

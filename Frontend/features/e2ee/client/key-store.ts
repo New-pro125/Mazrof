@@ -141,8 +141,7 @@ export class IndexedDbE2eeKeyStore implements E2eeKeyStore {
         request.onsuccess = () => resolve(request.result);
         request.onerror = () =>
           reject(new E2eeStorageError("IndexedDB could not be opened", request.error));
-        request.onblocked = () =>
-          reject(new E2eeStorageError("IndexedDB upgrade was blocked"));
+        request.onblocked = () => reject(new E2eeStorageError("IndexedDB upgrade was blocked"));
       });
     }
 

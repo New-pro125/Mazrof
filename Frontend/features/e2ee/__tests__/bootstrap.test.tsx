@@ -131,9 +131,9 @@ describe("E2EE bootstrap", () => {
     const { runner, actions, emit, deps } = setup();
 
     await expect(runner.run(null, emit)).resolves.toMatchObject({ status: "idle" });
-    await expect(
-      runner.run({ ...session, emailVerifiedAt: null }, emit),
-    ).resolves.toMatchObject({ status: "idle" });
+    await expect(runner.run({ ...session, emailVerifiedAt: null }, emit)).resolves.toMatchObject({
+      status: "idle",
+    });
     expect(deps.crypto.isSupported).not.toHaveBeenCalled();
     expect(actions.getCurrentDevice).not.toHaveBeenCalled();
   });
